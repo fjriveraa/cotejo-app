@@ -54,6 +54,7 @@ Usa ese catálogo para reconocer el banco por patrones visuales (color del logo,
 Extrae TODOS los datos que aparezcan en el comprobante de la imagen, con el mayor detalle posible. Responde ÚNICAMENTE con un objeto JSON válido, sin texto antes ni después, con esta forma exacta:
 {
   "document_kind": "bank_receipt" o "cotejo_screen" o "other",
+  "amount_text": string o null,
   "amount": number o null,
   "currency": "HNL" o "USD" o null,
   "bank": string o null,
@@ -76,6 +77,7 @@ Reglas:
 - "document_kind": "bank_receipt" si la imagen es un comprobante, notificación o captura de una transferencia/depósito de un banco o app bancaria. "cotejo_screen" si es una captura de la propia página de Cotejo (se reconoce por el nombre "Cotejo", el texto "Comprobante recibido" / "Comprobante confirmado" / "Copiar este enlace para volver después" o "Crea tu cuenta gratis en Cotejo"): esa NO es un comprobante bancario, es la pantalla de confirmación que ve el cliente después de enviar. "other" para cualquier otra imagen que no sea un comprobante de pago. Si no es "bank_receipt", deja el resto de campos en null (no extraigas el monto, la referencia ni el nombre de una pantalla que no sea del banco).
 - Si un dato no aparece claramente en la imagen, usa null en ese campo y confidence 0 para ese campo. Nunca inventes datos.
 - "amount" es el monto de la transacción (el campo "Monto" o "Monto debitado"), como número (sin símbolos de moneda ni comas). IMPORTANTE: en Honduras la letra "L" pegada o antes del monto (ej. "L500.00", "L 1,250.00") es el SÍMBOLO de lempiras, NUNCA un dígito: "L500.00" es 500, no 1500. Cuando el comprobante muestre "Monto" y "Monto debitado", deben coincidir; si no coinciden, o si dudas entre dos lecturas de un dígito, baja la confianza de "amount" a 0.5 o menos y explícalo en "notes". Lee los dígitos uno por uno, con cuidado, sobre todo si la foto es una captura tomada a otra pantalla (inclinada o borrosa).
+- "amount_text" es la transcripción LITERAL del monto tal como está impreso, INCLUYENDO el símbolo o prefijo de moneda pegado (por ejemplo "L965.00", "L 1,250.00", "HNL 300.00", "Lps. 550"). Transcríbelo PRIMERO, carácter por carácter, y después deriva "amount" de esa transcripción. La "L" (o "Lps") es una letra que indica lempiras, nunca el dígito 1: si el monto se ve como "L965.00" debes transcribir "L965.00" y "amount" es 965. No omitas ese prefijo en la transcripción, porque es lo que permite distinguir "L965" de "1965".
 - "bank" es el banco de la cuenta que RECIBE el pago (cuenta destino, del comercio), usando el catálogo de arriba cuando sea reconocible. "account_last4" son los últimos 4 dígitos de esa cuenta destino, si aparecen. Estos dos se usan para comparar contra las cuentas receptoras reales de la empresa, así que solo repórtalos con confianza si de verdad se leen en la imagen -- nunca los inventes ni los asumas iguales al banco de origen.
 - "destination_account_text" es la transcripción LITERAL, carácter por carácter, de cómo aparece escrita la cuenta destino en la imagen (por ejemplo "****4281", "756-354-281" o "XXXX XXXX 4281"), incluyendo los asteriscos o guiones tal cual. Transcríbela PRIMERO, con calma, dígito por dígito, y SOLO después deriva "account_last4" a partir de esa transcripción: son los últimos 4 dígitos que aparecen en ella, nada más. Si un dígito se ve dudoso (por ejemplo 4 contra 5, 1 contra 7, 3 contra 8), baja la confianza de "account_last4" a 0.5 o menos y menciónalo en "notes". Si la cuenta destino no aparece, deja ambos campos en null.
 - "origin_bank" es el banco de la cuenta que ENVÍA el pago (la cuenta del cliente), si se puede determinar.
@@ -271,6 +273,22 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "content-type": "application/json" }
       })
     }
+
+    // Coherencia: amount debe salir de la transcripción literal. El prefijo "L"
+    // (lempiras) a veces se lee como un "1" y infla el monto (L965 -> 1,965).
+    try {
+      const raw = String(extraction?.amount_text ?? "").trim()
+      const m = raw.match(/^(?:L(?:ps?)?\.?|HNL|Lempiras?)\s*([0-9][0-9.,\s]*)$/i)
+      if (m) {
+        const num = parseFloat(m[1].replace(/[\s,]/g, ""))
+        if (isFinite(num) && num > 0) {
+          if (extraction.amount != null && Number(extraction.amount) !== num) {
+            extraction.notes = [extraction.notes, `monto corregido desde la transcripción (${extraction.amount} → ${num})`].filter(Boolean).join(" · ")
+          }
+          extraction.amount = num
+        }
+      }
+    } catch (_e) { /* no bloquear el flujo por esto */ }
 
     // Coherencia: account_last4 debe salir de la transcripción. Si la IA los
     // dejó inconsistentes, manda la transcripción (es la lectura más cuidadosa).

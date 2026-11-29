@@ -49,6 +49,7 @@ Usa ese catálogo para reconocer el banco por patrones visuales (color del logo,
 
 Extrae TODOS los datos que aparezcan en el comprobante de la imagen, con el mayor detalle posible. Responde ÚNICAMENTE con un objeto JSON válido, sin texto antes ni después, con esta forma exacta:
 {
+  "amount_text": string o null,
   "amount": number o null,
   "currency": "HNL" o "USD" o null,
   "bank": string o null,
@@ -71,7 +72,8 @@ Extrae TODOS los datos que aparezcan en el comprobante de la imagen, con el mayo
 
 Reglas:
 - Si un dato no aparece claramente en la imagen, usa null en ese campo y confidence 0 para ese campo. Nunca inventes datos.
-- "amount" es el monto de la transacción (el campo "Monto" o "Monto debitado"), como número (sin símbolos de moneda ni comas).
+- "amount" es el monto de la transacción (el campo "Monto" o "Monto debitado"), como número (sin símbolos de moneda ni comas). IMPORTANTE: en Honduras la letra "L" pegada o antes del monto (ej. "L500.00", "L 1,250.00") es el SÍMBOLO de lempiras, NUNCA un dígito: "L500.00" es 500, no 1500. Lee los dígitos uno por uno, con cuidado.
+- "amount_text" es la transcripción LITERAL del monto tal como está impreso, INCLUYENDO el símbolo o prefijo de moneda pegado (por ejemplo "L965.00", "L 1,250.00", "HNL 300.00", "Lps. 550"). Transcríbelo PRIMERO, carácter por carácter, y después deriva "amount" de esa transcripción. La "L" (o "Lps") es una letra que indica lempiras, nunca el dígito 1: si se ve "L965.00", transcribe "L965.00" y "amount" es 965. No omitas el prefijo, porque es lo que distingue "L965" de "1965".
 - "bank" es el banco de la cuenta que RECIBE el pago (cuenta destino), usando el catálogo de arriba cuando sea reconocible. "bank_country" es el país de ese banco (HN o GT) si se puede determinar. "account_last4" son los últimos 4 dígitos de esa cuenta destino, si aparecen.
 - "origin_bank" es el banco de la cuenta que ENVÍA el pago, si se puede determinar (puede ser el mismo banco que "bank" si es transferencia interna). "origin_bank_country" es su país (HN o GT) si se puede determinar.
 - "origin_account_holder" es el nombre completo de la persona o empresa titular de la cuenta ORIGEN (quien envía), tal como aparece en "Cuenta origen".
@@ -254,6 +256,22 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "content-type": "application/json" }
       })
     }
+
+    // Coherencia: amount debe salir de la transcripción literal. El prefijo "L"
+    // (lempiras) a veces se lee como un "1" y infla el monto (L965 -> 1,965).
+    try {
+      const rawAmt = String(extraction?.amount_text ?? "").trim()
+      const m = rawAmt.match(/^(?:L(?:ps?)?\.?|HNL|Lempiras?)\s*([0-9][0-9.,\s]*)$/i)
+      if (m) {
+        const num = parseFloat(m[1].replace(/[\s,]/g, ""))
+        if (isFinite(num) && num > 0) {
+          if (extraction.amount != null && Number(extraction.amount) !== num) {
+            extraction.notes = [extraction.notes, `monto corregido desde la transcripción (${extraction.amount} → ${num})`].filter(Boolean).join(" · ")
+          }
+          extraction.amount = num
+        }
+      }
+    } catch (_e) { /* no bloquear el flujo por esto */ }
 
     return new Response(JSON.stringify({ extraction }), {
       headers: { ...corsHeaders, "content-type": "application/json" }
