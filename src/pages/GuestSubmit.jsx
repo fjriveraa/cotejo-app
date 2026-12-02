@@ -542,7 +542,7 @@ export default function GuestSubmit() {
             )}
             {!needsPick && qtyCfg.allow && (
               <div style={{ margin: '2px 0 10px', padding: '10px 16px', borderRadius: 14, border: '1px solid rgba(0,0,0,0.12)', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                <div style={{ fontSize: 15, fontWeight: 600 }}>{qtyCfg.label ? `¿Cuántas ${qtyCfg.label}?` : 'Cantidad'}</div>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>{qtyCfg.label ? `Cantidad de ${qtyCfg.label}` : 'Cantidad'}</div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <button type="button" aria-label="Menos" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} style={{ width: 44, height: 44, borderRadius: 12, border: '1px solid #2B6459', background: '#fff', color: '#2B6459', fontSize: 24, fontWeight: 700, cursor: 'pointer', opacity: qty <= 1 ? 0.35 : 1 }}>−</button>
                   <span style={{ minWidth: 40, textAlign: 'center', fontSize: 24, fontWeight: 700, fontFamily: 'var(--font-display, Fraunces, serif)' }}>{qty}</span>
