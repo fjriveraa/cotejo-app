@@ -1515,7 +1515,8 @@ select.org-select { padding: 6px 28px 6px 10px; border-radius: 10px; }
    En el teléfono sube desde abajo como hoja; en pantalla grande aparece al centro. */
 .dlg-backdrop {
   position: fixed; inset: 0; z-index: 80;
-  background: rgba(20, 17, 12, 0.5);
+  background: rgba(20, 17, 12, 0.32);
+  backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
   display: flex; align-items: flex-end; justify-content: center;
   padding: 0;
   animation: dlg-fade-in 0.18s ease;
@@ -1525,14 +1526,14 @@ select.org-select { padding: 6px 28px 6px 10px; border-radius: 10px; }
   background: var(--card); color: var(--ink);
   border-radius: 18px 18px 0 0;
   padding: 22px 20px calc(18px + env(safe-area-inset-bottom));
-  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18);
-  animation: dlg-slide-up 0.26s cubic-bezier(0.22, 0.8, 0.3, 1);
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.08);
+  animation: dlg-slide-up 0.22s cubic-bezier(0.22, 0.8, 0.3, 1);
 }
-.dlg-title { margin: 0 0 8px; font-size: 20px; line-height: 1.25; }
+.dlg-title { margin: 0 0 6px; font-size: 18px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
 .dlg-message { margin: 0 0 14px; font-size: 14px; line-height: 1.5; opacity: 0.8; white-space: pre-line; }
 .dlg-detail {
   margin: 4px 0 14px; padding: 12px 14px; border-radius: 12px;
-  background: rgba(43, 100, 89, 0.07); border: 1px solid rgba(43, 100, 89, 0.15);
+  background: transparent; border: 1px solid var(--border);
   font-size: 14px; line-height: 1.45;
 }
 .dlg-input {
@@ -1556,8 +1557,8 @@ select.org-select { padding: 6px 28px 6px 10px; border-radius: 10px; }
 @keyframes dlg-fade-out { to { opacity: 0; } }
 @keyframes dlg-slide-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes dlg-slide-down { to { transform: translateY(100%); } }
-@keyframes dlg-pop-in { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes dlg-pop-out { to { opacity: 0; transform: scale(0.97); } }
+@keyframes dlg-pop-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes dlg-pop-out { to { opacity: 0; transform: translateY(4px); } }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .dlg-card { background: var(--card-dark); color: var(--ink-dark); }
   :root:not([data-theme="light"]) .dlg-input { background: var(--paper-dark); color: var(--ink-dark); border-color: var(--border-dark); }
@@ -1572,27 +1573,23 @@ select.org-select { padding: 6px 28px 6px 10px; border-radius: 10px; }
    se encoge antes de recargar, así se entiende que salió de la cola. */
 .payment-list > .payment-row,
 .payment-list > .gq-card {
-  animation: row-enter 0.32s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+  animation: row-enter 0.22s ease-out both;
 }
-.payment-list > :nth-child(2) { animation-delay: 0.03s; }
-.payment-list > :nth-child(3) { animation-delay: 0.06s; }
-.payment-list > :nth-child(4) { animation-delay: 0.09s; }
-.payment-list > :nth-child(5) { animation-delay: 0.12s; }
-.payment-list > :nth-child(6) { animation-delay: 0.15s; }
-.payment-list > :nth-child(7) { animation-delay: 0.18s; }
-.payment-list > :nth-child(n+8) { animation-delay: 0.21s; }
+.payment-list > :nth-child(2) { animation-delay: 0.02s; }
+.payment-list > :nth-child(3) { animation-delay: 0.04s; }
+.payment-list > :nth-child(n+4) { animation-delay: 0.06s; }
 .row-leaving {
-  animation: row-leave 0.28s ease forwards !important;
+  animation: row-leave 0.2s ease-in forwards !important;
   pointer-events: none;
 }
-@keyframes row-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes row-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes row-leave {
   0% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translateX(40px) scale(0.98); }
+  100% { opacity: 0; transform: translateX(12px); }
 }
 /* Botones: respuesta al toque en el teléfono */
 .btn { transition: transform 0.12s ease, filter 0.15s ease, background-color 0.15s ease, opacity 0.15s ease; }
-.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:active:not(:disabled) { transform: scale(0.985); }
 @media (prefers-reduced-motion: reduce) {
   .payment-list > .payment-row, .payment-list > .gq-card, .row-leaving { animation: none !important; }
   .btn:active:not(:disabled) { transform: none; }

@@ -556,7 +556,7 @@ export default function AccountantQueue({ embedded = false }) {
       if (error) throw error
       // La fila se desliza fuera antes de recargar, para que se note qué pasó.
       setLeavingId(payment.id)
-      await new Promise((r) => setTimeout(r, 280))
+      await new Promise((r) => setTimeout(r, 200))
       await Promise.all([loadQueue(), loadConfirmedToday()])
     } catch (err) {
       console.error(err)

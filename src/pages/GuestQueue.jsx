@@ -345,7 +345,7 @@ export default function GuestQueue({ embedded = false }) {
       return
     }
     setLeavingId(item.submission_id)
-    await new Promise((r) => setTimeout(r, 280))
+    await new Promise((r) => setTimeout(r, 200))
     setBusyId(null)
     setLeavingId(null)
     load()
@@ -370,7 +370,7 @@ export default function GuestQueue({ embedded = false }) {
       return
     }
     setLeavingId(item.submission_id)
-    await new Promise((r) => setTimeout(r, 280))
+    await new Promise((r) => setTimeout(r, 200))
     setBusyId(null)
     setLeavingId(null)
     load()
