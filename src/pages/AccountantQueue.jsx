@@ -117,7 +117,7 @@ export function EvidenceModal({ payment, onClose }) {
     >
       <div
         className="card"
-        style={{ maxWidth: 720, width: '100%', maxHeight: '90vh', overflow: 'auto', background: 'white' }}
+        style={{ maxWidth: 720, width: '100%', maxHeight: '90vh', overflow: 'auto', background: 'var(--card)' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
@@ -131,7 +131,7 @@ export function EvidenceModal({ payment, onClose }) {
             {!loadingUrl && !payment.evidence_path && <p className="empty-state">Este pago no tiene comprobante adjunto.</p>}
             {!loadingUrl && payment.evidence_path && loadError && (
               <div className="empty-state" style={{ textAlign: 'left' }}>
-                <p style={{ margin: '0 0 8px', color: '#A2483A' }}>No se pudo cargar la imagen ({loadError}). El archivo sigue guardado, solo falló mostrarlo — puede ser la conexión.</p>
+                <p style={{ margin: '0 0 8px', color: 'var(--rust-text)' }}>No se pudo cargar la imagen ({loadError}). El archivo sigue guardado, solo falló mostrarlo — puede ser la conexión.</p>
                 <button type="button" className="btn btn-secondary" onClick={() => setRetryTick((t) => t + 1)}>Reintentar</button>
               </div>
             )}
@@ -148,7 +148,7 @@ export function EvidenceModal({ payment, onClose }) {
             <h4 style={{ marginTop: 0 }}>
               {extraction ? 'Detectado por IA vs. registrado' : 'Datos registrados'}
             </h4>
-            {!extraction && <p style={{ fontSize: 12.5, opacity: 0.6, marginTop: -6 }}>Este pago se registró manualmente, sin lectura automática.</p>}
+            {!extraction && <p style={{ fontSize: 13, opacity: 0.6, marginTop: -6 }}>Este pago se registró manualmente, sin lectura automática.</p>}
 
             <table className="compare-table">
               <thead>
@@ -216,7 +216,7 @@ function DuplicateModal({ payment, candidates, onConfirm, onClose, busy }) {
     >
       <div
         className="card"
-        style={{ maxWidth: 480, width: '100%', maxHeight: '85vh', overflow: 'auto', background: 'white' }}
+        style={{ maxWidth: 480, width: '100%', maxHeight: '85vh', overflow: 'auto', background: 'var(--card)' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -250,11 +250,11 @@ function DuplicateModal({ payment, candidates, onConfirm, onClose, busy }) {
                   style={{ marginTop: 3 }}
                 />
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: 13.5 }}>
+                  <div style={{ fontWeight: 600, fontSize: 14 }}>
                     {c.currency} {Number(c.amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
                     {c.origin_account_holder ? ` — ${c.origin_account_holder}` : ''}
                     {c.sameReference && (
-                      <span style={{ color: '#A2483A', fontWeight: 700, marginLeft: 6 }}>· misma referencia</span>
+                      <span style={{ color: 'var(--rust-text)', fontWeight: 700, marginLeft: 6 }}>· misma referencia</span>
                     )}
                   </div>
                   <div className="meta">
@@ -297,7 +297,7 @@ function RevertConfirmationModal({ payment, onConfirm, onClose, busy }) {
     >
       <div
         className="card"
-        style={{ maxWidth: 420, width: '100%', background: 'white' }}
+        style={{ maxWidth: 420, width: '100%', background: 'var(--card)' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -366,6 +366,7 @@ export default function AccountantQueue({ embedded = false }) {
   const [showConfirmed, setShowConfirmed] = useState(false)
   const [revertingPayment, setRevertingPayment] = useState(null)
   const [flashId, setFlashId] = useState(null)
+  const [leavingId, setLeavingId] = useState(null) // fila que sale de la cola (no encontrado, en revisión...)
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   // Si la empresa nunca configuró sus cuentas receptoras, todos los pagos
@@ -553,12 +554,16 @@ export default function AccountantQueue({ embedded = false }) {
         ...extraParams
       })
       if (error) throw error
+      // La fila se desliza fuera antes de recargar, para que se note qué pasó.
+      setLeavingId(payment.id)
+      await new Promise((r) => setTimeout(r, 280))
       await Promise.all([loadQueue(), loadConfirmedToday()])
     } catch (err) {
       console.error(err)
       setError(friendlyRpcError(err.message))
     } finally {
       setBusyId(null)
+      setLeavingId(null)
     }
   }
 
@@ -640,7 +645,7 @@ export default function AccountantQueue({ embedded = false }) {
     <div className="container">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
         {embedded ? <p className="hub-intro" style={{ margin: 0, flex: 1 }}>Pagos del equipo por revisar.</p> : <h2 style={{ marginTop: 0, marginBottom: 0 }}>Cola de confirmación</h2>}
-        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, maxWidth: '100%', minWidth: 0 }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, maxWidth: '100%', minWidth: 0 }}>
           <span style={{ opacity: 0.6, whiteSpace: 'nowrap' }}>Ordenar por</span>
           <select
             value={sortBy}
@@ -665,7 +670,7 @@ export default function AccountantQueue({ embedded = false }) {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Buscar por nombre, monto, referencia o banco..."
-            style={{ width: '100%', padding: '9px 34px', fontSize: 13.5 }}
+            style={{ width: '100%', padding: '9px 34px', fontSize: 14 }}
           />
           {searchTerm && (
             <button
@@ -703,7 +708,7 @@ export default function AccountantQueue({ embedded = false }) {
               {confirmedToday.map((c) => (
                 <div key={c.id} className="payment-row" style={{ flexWrap: 'wrap', gap: 10 }}>
                   <div>
-                    <div className="amount" style={{ fontSize: 13.5 }}>
+                    <div className="amount" style={{ fontSize: 14 }}>
                       {c.currency} {Number(c.amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
                       {c.origin_account_holder ? ` — ${c.origin_account_holder}` : ''}
                     </div>
@@ -712,7 +717,7 @@ export default function AccountantQueue({ embedded = false }) {
                       {c.reference_raw ? ` · ref: ${c.reference_raw}` : ''}
                     </div>
                     {c.self_confirmed && (
-                      <div style={{ fontSize: 11.5, fontWeight: 600, color: '#B45309', marginTop: 2 }}>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: '#B45309', marginTop: 2 }}>
                         ⚠ Autoconfirmado por el propietario — sin doble revisión
                       </div>
                     )}
@@ -751,7 +756,7 @@ export default function AccountantQueue({ embedded = false }) {
               {items.map((p) => (
                 <div
                   key={p.id}
-                  className={`payment-row payment-row-with-thumb${flashId === p.id ? ' payment-row-confirmed-flash' : ''}`}
+                  className={`payment-row payment-row-with-thumb${flashId === p.id ? ' payment-row-confirmed-flash' : ''}${leavingId === p.id ? ' row-leaving' : ''}`}
                   style={{ flexWrap: 'wrap', gap: 12 }}
                 >
                   {flashId === p.id && (
@@ -786,7 +791,7 @@ export default function AccountantQueue({ embedded = false }) {
                       {p.customer_waiting && (
                         <span
                           style={{
-                            fontSize: 11, fontWeight: 700, color: '#A2483A', background: 'rgba(162, 72, 58, 0.12)',
+                            fontSize: 11, fontWeight: 700, color: 'var(--rust-text)', background: 'rgba(162, 72, 58, 0.12)',
                             padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap'
                           }}
                         >
@@ -798,7 +803,7 @@ export default function AccountantQueue({ embedded = false }) {
                         comprobantes pendientes por el mismo monto, el nombre de quien
                         envía es lo que realmente los diferencia de un vistazo. */}
                     {p.origin_account_holder && (
-                      <div style={{ fontSize: 13.5, fontWeight: 600, marginTop: 2 }}>
+                      <div style={{ fontSize: 14, fontWeight: 600, marginTop: 2 }}>
                         {p.origin_account_holder}
                       </div>
                     )}
@@ -807,13 +812,13 @@ export default function AccountantQueue({ embedded = false }) {
                       {p.reference_raw && ` · ref: ${p.reference_raw}`}
                     </div>
                     {isDuplicateRef(p) && (
-                      <div style={{ fontSize: 12, fontWeight: 700, color: '#A2483A', marginTop: 3 }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--rust-text)', marginTop: 3 }}>
                         ⚠ Misma referencia que otro pago pendiente — revisa si es el mismo comprobante repetido
                       </div>
                     )}
                     {hasKnownAccounts && !p.receiving_account_id && (
                       <div
-                        style={{ fontSize: 12, fontWeight: 700, color: '#A2483A', marginTop: 3 }}
+                        style={{ fontSize: 12, fontWeight: 700, color: 'var(--rust-text)', marginTop: 3 }}
                         title="El banco destino no coincide con ninguna de tus cuentas receptoras registradas — puede ser una cuenta nueva sin agregar, o el cliente pagó a la cuenta equivocada"
                       >
                         ⚠ Cuenta destino desconocida
@@ -833,7 +838,7 @@ export default function AccountantQueue({ embedded = false }) {
                           onClick={() => setViewingPayment(p)}
                           style={{
                             fontSize: 12, background: 'none', border: 'none', textDecoration: 'underline',
-                            cursor: 'pointer', color: '#2B6459', padding: 0
+                            cursor: 'pointer', color: 'var(--teal-text)', padding: 0
                           }}
                         >
                           Ver comprobante

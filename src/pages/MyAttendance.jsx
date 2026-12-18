@@ -117,7 +117,7 @@ export default function MyAttendance() {
                         {formatTime(sr.first_in)} – {sr.last_out ? formatTime(sr.last_out) : '…'}
                         {sr.lunch_minutes > 0 && ` · almuerzo ${sr.lunch_minutes} min`}
                         {sr.lunch_pause_minutes > 0 && ` (pausa ${sr.lunch_pause_minutes} min)`}
-                        {sr.late_minutes > 0 && <span style={{ color: '#A2483A' }}> · tarde {sr.late_minutes} min</span>}
+                        {sr.late_minutes > 0 && <span style={{ color: 'var(--rust-text)' }}> · tarde {sr.late_minutes} min</span>}
                       </div>
                     )}
                     {open && [...byDay[d]].reverse().map((p) => (

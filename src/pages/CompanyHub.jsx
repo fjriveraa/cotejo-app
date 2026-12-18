@@ -8,7 +8,7 @@ import { useDialog } from '../hooks/useDialog'
 const OWNER_ROLES = ['propietario', 'admin']
 
 const VERIFICATION_BADGE = {
-  verified: { label: '✓ Verificada', color: '#2B6459', bg: 'rgba(43, 100, 89, 0.08)' },
+  verified: { label: '✓ Verificada', color: 'var(--teal-text)', bg: 'rgba(43, 100, 89, 0.08)' },
   pending: { label: 'Verificación en revisión', color: '#B45309', bg: '#FEF3C7' },
   rejected: { label: 'Verificación rechazada', color: '#B91C1C', bg: '#FEE2E2' }
 }
@@ -119,10 +119,10 @@ export default function CompanyHub() {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <IconShield width={20} height={20} style={{ color: verificationBadge.color, flexShrink: 0 }} />
-            <span style={{ fontSize: 13.5, fontWeight: 600, color: verificationBadge.color }}>{verificationBadge.label}</span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: verificationBadge.color }}>{verificationBadge.label}</span>
           </div>
           {verificationStatus !== 'verified' && membership?.role === 'propietario' && (
-            <Link to="/verificar" className="btn btn-secondary" style={{ fontSize: 12.5 }}>{membership?.organizations?.org_type === 'autonomo' ? 'Verificar mi identidad' : 'Verificar mi empresa'}</Link>
+            <Link to="/verificar" className="btn btn-secondary" style={{ fontSize: 13 }}>{membership?.organizations?.org_type === 'autonomo' ? 'Verificar mi identidad' : 'Verificar mi empresa'}</Link>
           )}
         </div>
       )}
@@ -133,13 +133,13 @@ export default function CompanyHub() {
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 12, opacity: 0.6 }}>{membership?.organizations?.org_type === 'autonomo' ? 'Correo de contacto de tu cuenta' : 'Correo de contacto de esta empresa'}</div>
             {!editingEmail && (
-              <div style={{ fontSize: 13.5, fontWeight: 600 }}>
+              <div style={{ fontSize: 14, fontWeight: 600 }}>
                 {membership?.organizations?.contact_email || 'Sin asignar'}
               </div>
             )}
           </div>
           {canInvite && !editingEmail && (
-            <button type="button" className="btn btn-secondary" style={{ fontSize: 12.5 }} onClick={() => setEditingEmail(true)}>
+            <button type="button" className="btn btn-secondary" style={{ fontSize: 13 }} onClick={() => setEditingEmail(true)}>
               {membership?.organizations?.contact_email ? 'Cambiar' : 'Asignar'}
             </button>
           )}
@@ -173,7 +173,7 @@ export default function CompanyHub() {
             <c.icon width={22} height={22} />
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
               <span>{c.title}</span>
-              <span style={{ fontSize: 11.5, opacity: 0.6, fontWeight: 400 }}>{c.subtitle}</span>
+              <span style={{ fontSize: 12, opacity: 0.6, fontWeight: 400 }}>{c.subtitle}</span>
             </span>
           </Link>
         ))}
@@ -183,7 +183,7 @@ export default function CompanyHub() {
         <div className="card" style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between' }}>
           <div>
             <div style={{ fontSize: 14, fontWeight: 700 }}>Asistencia y horarios del personal</div>
-            <div style={{ fontSize: 12.5, opacity: 0.65 }}>
+            <div style={{ fontSize: 13, opacity: 0.65 }}>
               {attOn ? 'Activada: ves Asistencia, horarios y el reloj en el menú.' : 'Desactivada: actívala si vas a controlar horarios y marcas de tu personal.'}
             </div>
           </div>

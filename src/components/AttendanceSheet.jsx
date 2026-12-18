@@ -154,7 +154,7 @@ export default function AttendanceSheet({ orgId, onClose }) {
             <p style={{ margin: 0, fontSize: 16, opacity: 0.75 }}>{EVENT_LABELS[result.event_type]}</p>
             <p style={{ margin: 0, fontSize: 18 }}>{formatTime(result.punched_at)}</p>
             {result.event_type === 'entrada' && result.late_minutes > 0 && (
-              <p style={{ color: '#A2483A', fontWeight: 700 }}>Llegaste {formatMinutes(result.late_minutes)} tarde</p>
+              <p style={{ color: 'var(--rust-text)', fontWeight: 700 }}>Llegaste {formatMinutes(result.late_minutes)} tarde</p>
             )}
             <button type="button" className="btn" style={{ marginTop: 16 }} onClick={onClose}>Listo</button>
           </>

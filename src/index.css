@@ -10,6 +10,7 @@
   --teal-text: #1E4A42;
   --amber: #B9812F;
   --rust: #A2483A;
+  --rust-text: #A2483A;
   --card: #FFFDF8;
   --card-dark: #24211A;
   --border: rgba(42, 38, 32, 0.12);
@@ -1150,6 +1151,7 @@ button.menu-link {
      textos secundarios y estados vacíos que antes quedaban oscuros sobre oscuro. */
   :root {
     --teal-text: #7CC6B4;
+    --rust-text: #E39A8B;
     --ink: #EDE7D9;
     --paper: #1B1812;
     --card: #24211A;
@@ -1562,4 +1564,36 @@ select.org-select { padding: 6px 28px 6px 10px; border-radius: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dlg-backdrop, .dlg-card, .dlg-backdrop.is-closing, .dlg-backdrop.is-closing .dlg-card { animation: none !important; }
+}
+
+/* ---------- Fase 3: movimiento en las listas ----------
+   Al entrar, las tarjetas suben en cascada (solo las primeras 8, para que una
+   lista larga no tarde). Al resolverse un pago, la tarjeta se desliza fuera y
+   se encoge antes de recargar, así se entiende que salió de la cola. */
+.payment-list > .payment-row,
+.payment-list > .gq-card {
+  animation: row-enter 0.32s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+.payment-list > :nth-child(2) { animation-delay: 0.03s; }
+.payment-list > :nth-child(3) { animation-delay: 0.06s; }
+.payment-list > :nth-child(4) { animation-delay: 0.09s; }
+.payment-list > :nth-child(5) { animation-delay: 0.12s; }
+.payment-list > :nth-child(6) { animation-delay: 0.15s; }
+.payment-list > :nth-child(7) { animation-delay: 0.18s; }
+.payment-list > :nth-child(n+8) { animation-delay: 0.21s; }
+.row-leaving {
+  animation: row-leave 0.28s ease forwards !important;
+  pointer-events: none;
+}
+@keyframes row-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes row-leave {
+  0% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateX(40px) scale(0.98); }
+}
+/* Botones: respuesta al toque en el teléfono */
+.btn { transition: transform 0.12s ease, filter 0.15s ease, background-color 0.15s ease, opacity 0.15s ease; }
+.btn:active:not(:disabled) { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+  .payment-list > .payment-row, .payment-list > .gq-card, .row-leaving { animation: none !important; }
+  .btn:active:not(:disabled) { transform: none; }
 }

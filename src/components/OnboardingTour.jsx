@@ -68,7 +68,7 @@ export default function OnboardingTour({ onClose }) {
     >
       <div
         className="card"
-        style={{ maxWidth: 420, width: '100%', background: 'white', textAlign: 'center' }}
+        style={{ maxWidth: 420, width: '100%', background: 'var(--card)', textAlign: 'center' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div

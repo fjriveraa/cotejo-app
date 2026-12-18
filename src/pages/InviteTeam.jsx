@@ -124,17 +124,17 @@ function EmailInviteSection({ organizationId }) {
         </button>
       </form>
 
-      <p style={{ fontSize: 12.5, opacity: 0.7, marginTop: -8 }}>{INVITE_ROLES.find((r) => r.value === role)?.help}</p>
+      <p style={{ fontSize: 13, opacity: 0.7, marginTop: -8 }}>{INVITE_ROLES.find((r) => r.value === role)?.help}</p>
 
       {error && <p className="error-text">{error}</p>}
-      {message && <p style={{ color: '#2B6459', fontSize: 13, marginBottom: 12 }}>{message}</p>}
+      {message && <p style={{ color: 'var(--teal-text)', fontSize: 13, marginBottom: 12 }}>{message}</p>}
 
       {!loading && invites.length > 0 && (
         <div className="payment-list">
           {invites.map((inv) => (
             <div key={inv.invite_id} className="payment-row" style={{ flexWrap: 'wrap', gap: 10, opacity: inv.status === 'revoked' ? 0.5 : 1 }}>
               <div>
-                <div className="amount" style={{ fontSize: 13.5 }}>{inv.email}</div>
+                <div className="amount" style={{ fontSize: 14 }}>{inv.email}</div>
                 <div className="meta">
                   {EMAIL_ROLE_LABELS[inv.role] || inv.role} · {EMAIL_INVITE_STATUS_LABELS[inv.status] || inv.status}
                 </div>

@@ -123,8 +123,8 @@ function LegacyBell() {
         {unreadCount > 0 && (
           <span
             style={{
-              position: 'absolute', top: -5, right: -5, background: '#A2483A', color: 'white',
-              fontSize: 10, fontWeight: 700, borderRadius: 999, minWidth: 16, height: 16,
+              position: 'absolute', top: -5, right: -5, background: 'var(--rust)', color: 'white',
+              fontSize: 11, fontWeight: 700, borderRadius: 999, minWidth: 16, height: 16,
               display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px'
             }}
           >
@@ -138,7 +138,7 @@ function LegacyBell() {
           className="card"
           style={{
             position: 'absolute', top: 'calc(100% + 8px)', right: 0, width: 320, maxWidth: '90vw',
-            maxHeight: 420, overflow: 'auto', background: 'white', zIndex: 60, padding: 12
+            maxHeight: 420, overflow: 'auto', background: 'var(--card)', zIndex: 60, padding: 12
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -147,7 +147,7 @@ function LegacyBell() {
               <button
                 type="button"
                 onClick={markAllRead}
-                style={{ fontSize: 12, background: 'none', border: 'none', color: '#2B6459', cursor: 'pointer', padding: 0 }}
+                style={{ fontSize: 12, background: 'none', border: 'none', color: 'var(--teal-text)', cursor: 'pointer', padding: 0 }}
               >
                 Marcar todas como leídas
               </button>
@@ -181,10 +181,10 @@ function LegacyBell() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                {!n.read && <span style={{ width: 6, height: 6, borderRadius: 999, background: '#A2483A', flexShrink: 0 }} />}
+                {!n.read && <span style={{ width: 6, height: 6, borderRadius: 999, background: 'var(--rust)', flexShrink: 0 }} />}
                 <span style={{ fontSize: 13, fontWeight: n.read ? 500 : 700 }}>{n.title}</span>
               </div>
-              {n.body && <div style={{ fontSize: 12.5, opacity: 0.75, marginTop: 2 }}>{n.body}</div>}
+              {n.body && <div style={{ fontSize: 13, opacity: 0.75, marginTop: 2 }}>{n.body}</div>}
               <div style={{ fontSize: 11, opacity: 0.5, marginTop: 2 }}>{timeAgo(n.created_at)}</div>
             </button>
           ))}
@@ -236,8 +236,8 @@ function QueueBell() {
       {pending > 0 && (
         <span
           style={{
-            position: 'absolute', top: -5, right: -5, background: '#A2483A', color: 'white',
-            fontSize: 10, fontWeight: 700, borderRadius: 999, minWidth: 16, height: 16,
+            position: 'absolute', top: -5, right: -5, background: 'var(--rust)', color: 'white',
+            fontSize: 11, fontWeight: 700, borderRadius: 999, minWidth: 16, height: 16,
             display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px'
           }}
         >

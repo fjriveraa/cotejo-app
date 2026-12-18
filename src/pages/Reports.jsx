@@ -100,7 +100,7 @@ export default function Reports() {
 
           {error && <p className="error-text">{error}</p>}
           {lastCount !== null && !error && (
-            <p style={{ color: '#2B6459', fontSize: 13, marginTop: 8 }}>
+            <p style={{ color: 'var(--teal-text)', fontSize: 13, marginTop: 8 }}>
               Listo — se descargó el Excel con {lastCount} registros en total.
             </p>
           )}

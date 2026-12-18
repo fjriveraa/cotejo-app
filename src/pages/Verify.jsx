@@ -6,7 +6,7 @@ import { hashFile, computePerceptualHash } from '../lib/fileHash'
 const STATUS_LABELS = {
   unverified: { label: 'Sin verificar', color: '#6B7280' },
   pending: { label: 'En revisión', color: '#B45309' },
-  verified: { label: 'Verificada', color: '#2B6459' },
+  verified: { label: 'Verificada', color: 'var(--teal-text)' },
   rejected: { label: 'Rechazada', color: '#B91C1C' }
 }
 

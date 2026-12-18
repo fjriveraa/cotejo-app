@@ -408,7 +408,7 @@ function Scanner({ orgId, device, settings, onChangeDevice }) {
         )}
         {state === 'choose' && pending && (
           <Overlay bg="rgba(20,33,30,0.92)">
-            <div style={{ fontSize: 26, fontWeight: 700, marginBottom: 14 }}>Hola, {pending.name}</div>
+            <div style={{ fontSize: 28, fontWeight: 700, marginBottom: 14 }}>Hola, {pending.name}</div>
             <div style={{ display: 'grid', gap: 10, width: '100%', maxWidth: 360 }}>
               {pending.allowed.map((ev) => (
                 <button key={ev} type="button" className="btn" style={{ fontSize: 20, padding: '16px 12px' }} onClick={() => commit(pending.code, ev, pending.photo)}>

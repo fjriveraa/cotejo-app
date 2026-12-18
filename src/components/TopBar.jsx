@@ -25,7 +25,7 @@ const IS_NATIVE = Capacitor.isNativePlatform()
 const QUEUE_ROLES = ['contador', 'propietario', 'supervisor', 'admin', 'auditor']
 
 const VERIFICATION_BADGE = {
-  verified: { label: '✓ Verificada', color: '#2B6459' },
+  verified: { label: '✓ Verificada', color: 'var(--teal-text)' },
   pending: { label: 'Verificación en revisión', color: '#B45309' },
   rejected: { label: 'Verificación rechazada', color: '#B91C1C' }
 }
@@ -424,12 +424,12 @@ export default function TopBar() {
           <button type="button" className="menu-overlay" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} />
           <div className="menu-drawer">
             <div className="menu-account-card">
-              <div style={{ fontWeight: 600, fontSize: 13.5 }}>{membership?.organizations?.name}</div>
+              <div style={{ fontWeight: 600, fontSize: 14 }}>{membership?.organizations?.name}</div>
               {/* El correo de contacto de la empresa (informativo, no una
                   credencial) es lo que identifica a esta empresa de un
                   vistazo -- el correo real con el que entraste queda debajo,
                   más chico, para no perder de vista quién hizo la acción. */}
-              <div style={{ fontSize: 12.5, opacity: 0.65, marginTop: 2 }}>
+              <div style={{ fontSize: 13, opacity: 0.65, marginTop: 2 }}>
                 {membership?.organizations?.contact_email || user?.email}
               </div>
               {membership?.organizations?.contact_email && membership.organizations.contact_email !== user?.email && (

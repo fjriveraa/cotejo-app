@@ -78,11 +78,11 @@ export default function WelcomeCard() {
   if (hidden || !ready || (!needInstall && !needPush)) return null
 
   const step = { display: 'flex', gap: 12, alignItems: 'flex-start', padding: '12px 0', borderTop: '1px solid rgba(0,0,0,0.08)' }
-  const num = { flex: 'none', width: 28, height: 28, borderRadius: 14, background: '#2B6459', color: '#fff', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }
+  const num = { flex: 'none', width: 28, height: 28, borderRadius: 14, background: 'var(--teal)', color: '#fff', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }
   let n = 0
   return (
     <div className="card" style={{ marginBottom: 20, borderLeft: '4px solid #2B6459' }}>
-      <strong style={{ fontSize: 17 }}>👋 Bienvenido a Cotejo</strong>
+      <strong style={{ fontSize: 18 }}>👋 Bienvenido a Cotejo</strong>
       <p style={{ margin: '4px 0 6px', fontSize: 14, opacity: 0.8 }}>Dos pasos para que no se te pase nada:</p>
 
       {needInstall && (

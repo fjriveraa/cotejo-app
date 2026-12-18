@@ -25,7 +25,7 @@ function ViewEvidence({ path }) {
 const FORENSICS_LABELS = {
   posible_ia: { text: '🚨 Posible imagen generada por IA', color: '#7C2D12', bg: '#FEE2E2' },
   revisar: { text: '⚠ Revisar — señales de manipulación', color: '#92400E', bg: '#FEF3C7' },
-  limpio: { text: '✓ Sin señales de manipulación', color: '#2B6459', bg: '#E6F4F1' },
+  limpio: { text: '✓ Sin señales de manipulación', color: 'var(--teal-text)', bg: '#E6F4F1' },
   sin_datos: { text: 'Sin resultado claro', color: '#6B7280', bg: '#F3F4F6' }
 }
 
@@ -165,7 +165,7 @@ function groupByMonthAndDay(rows) {
 }
 
 const STATUS_BADGE = {
-  confirmed: { text: 'Confirmado', color: '#2B6459', bg: '#E6F4F1' },
+  confirmed: { text: 'Confirmado', color: 'var(--teal-text)', bg: '#E6F4F1' },
   not_confirmed: { text: 'No se pudo confirmar', color: '#92400E', bg: '#FEF3C7' }
 }
 
@@ -260,6 +260,7 @@ export default function GuestQueue({ embedded = false }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [busyId, setBusyId] = useState(null)
+  const [leavingId, setLeavingId] = useState(null)
   const [bankFilter, setBankFilter] = useState('todos')
   const [branchMatches, setBranchMatches] = useState({}) // submission_id -> pago ya registrado por la sucursal
   const forensicsEnabled = Boolean(membership?.organizations?.forensics_addon_enabled)
@@ -338,11 +339,15 @@ export default function GuestQueue({ embedded = false }) {
       p_approve: approve,
       p_review_notes: reviewNotes
     })
-    setBusyId(null)
     if (error) {
+      setBusyId(null)
       setError(error.message)
       return
     }
+    setLeavingId(item.submission_id)
+    await new Promise((r) => setTimeout(r, 280))
+    setBusyId(null)
+    setLeavingId(null)
     load()
     loadArchive()
   }
@@ -359,11 +364,15 @@ export default function GuestQueue({ embedded = false }) {
     setBusyId(item.submission_id)
     setError(null)
     const { error } = await supabase.rpc('discard_guest_submission', { p_submission_id: item.submission_id, p_reason: null })
-    setBusyId(null)
     if (error) {
+      setBusyId(null)
       setError(error.message)
       return
     }
+    setLeavingId(item.submission_id)
+    await new Promise((r) => setTimeout(r, 280))
+    setBusyId(null)
+    setLeavingId(null)
     load()
   }
 
@@ -436,7 +445,7 @@ export default function GuestQueue({ embedded = false }) {
         )}
         <div className="payment-list">
           {visibleItems.map((s) => (
-            <div key={s.submission_id} className="gq-card">
+            <div key={s.submission_id} className={`gq-card${leavingId === s.submission_id ? ' row-leaving' : ''}`}>
               <div className="gq-head">
                 <div className="gq-amount">
                   {s.currency} {Number(s.amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}

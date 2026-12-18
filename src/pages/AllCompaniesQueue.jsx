@@ -253,7 +253,7 @@ export default function AllCompaniesQueue() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Buscar por nombre, monto, referencia, banco o empresa..."
-            style={{ width: '100%', padding: '9px 34px', fontSize: 13.5 }}
+            style={{ width: '100%', padding: '9px 34px', fontSize: 14 }}
           />
           {searchTerm && (
             <button
@@ -293,7 +293,7 @@ export default function AllCompaniesQueue() {
                     <div className="amount">
                       {p.currency} {Number(p.amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
                     </div>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: '#2B6459', background: 'rgba(43, 100, 89, 0.08)', padding: '2px 8px', borderRadius: 999 }}>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--teal-text)', background: 'rgba(43, 100, 89, 0.08)', padding: '2px 8px', borderRadius: 999 }}>
                       ✓ confirmado
                     </span>
                     {p.self_confirmed && (
@@ -301,7 +301,7 @@ export default function AllCompaniesQueue() {
                     )}
                   </div>
                   {p.origin_account_holder && (
-                    <div style={{ fontSize: 13.5, fontWeight: 600, marginTop: 2 }}>{p.origin_account_holder}</div>
+                    <div style={{ fontSize: 14, fontWeight: 600, marginTop: 2 }}>{p.origin_account_holder}</div>
                   )}
                   <div className="meta" style={{ marginTop: 2 }}>
                     {p.bank}{p.account_last4 ? ` (${p.account_last4})` : ''}
@@ -364,13 +364,13 @@ export default function AllCompaniesQueue() {
                         {p.currency} {Number(p.amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
                       </div>
                       {p.customer_waiting && (
-                        <span style={{ fontSize: 11, fontWeight: 700, color: '#A2483A', background: 'rgba(162, 72, 58, 0.12)', padding: '2px 8px', borderRadius: 999 }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--rust-text)', background: 'rgba(162, 72, 58, 0.12)', padding: '2px 8px', borderRadius: 999 }}>
                           ● cliente esperando
                         </span>
                       )}
                     </div>
                     {p.origin_account_holder && (
-                      <div style={{ fontSize: 13.5, fontWeight: 600, marginTop: 2 }}>{p.origin_account_holder}</div>
+                      <div style={{ fontSize: 14, fontWeight: 600, marginTop: 2 }}>{p.origin_account_holder}</div>
                     )}
                     <div className="meta" style={{ marginTop: 2 }}>
                       {p.reference_raw && `ref: ${p.reference_raw}`}

@@ -19,7 +19,7 @@ export default function OrgPicker() {
       <div className="card login-card" style={{ maxWidth: 460 }}>
         <img src="/logo.png" alt="Cotejo" style={{ height: 26, width: 'auto', marginBottom: 20 }} />
         <h1 style={{ fontSize: 20 }}>¿Con cuál cuenta vas a trabajar?</h1>
-        <p style={{ marginBottom: 20, fontSize: 13.5, opacity: 0.7 }}>
+        <p style={{ marginBottom: 20, fontSize: 14, opacity: 0.7 }}>
           Perteneces a más de una — elige una para entrar. Puedes cambiar de cuenta
           en cualquier momento desde el menú.
         </p>

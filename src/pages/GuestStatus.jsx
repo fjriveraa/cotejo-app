@@ -13,7 +13,7 @@ const STATUS_INFO = {
   },
   confirmed: {
     label: '✓ Comprobante confirmado',
-    color: '#2B6459',
+    color: 'var(--teal-text)',
     message: 'Tu pago quedó confirmado. No necesitas hacer nada más.'
   },
   discarded: {

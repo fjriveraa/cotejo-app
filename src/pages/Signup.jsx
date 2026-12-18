@@ -230,7 +230,7 @@ export default function Signup() {
           <div className="field">
             <label>¿Quién eres en esta empresa?</label>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
-              <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontWeight: 400, fontSize: 13.5 }}>
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontWeight: 400, fontSize: 14 }}>
                 <input
                   type="radio"
                   name="setupFor"
@@ -240,7 +240,7 @@ export default function Signup() {
                 />
                 Soy el dueño o representante legal de la empresa
               </label>
-              <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontWeight: 400, fontSize: 13.5 }}>
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontWeight: 400, fontSize: 14 }}>
                 <input
                   type="radio"
                   name="setupFor"
@@ -263,7 +263,7 @@ export default function Signup() {
                 placeholder="dueño@empresa.com"
                 required={setupForOther}
               />
-              <p style={{ fontSize: 12.5, opacity: 0.65, marginTop: 4 }}>
+              <p style={{ fontSize: 13, opacity: 0.65, marginTop: 4 }}>
                 Vas a quedar como administrador con acceso operativo. Esa persona queda como propietaria de
                 inmediato (o en cuanto entre a Cotejo por primera vez) y es quien va a poder certificar la
                 empresa con sus documentos legales.

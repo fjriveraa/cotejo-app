@@ -356,15 +356,15 @@ function DayRows({ rows, onOpenDetail }) {
           <tr key={`${r.membership_id}-${r.work_date}`} style={{ borderTop: '1px solid var(--border)', cursor: 'pointer' }} onClick={() => onOpenDetail?.(r)}>
             <td style={{ ...td, ...stickyName }}><strong>{shortName(r.employee_name)}</strong>{r.branch_name && <span style={{ opacity: 0.55 }}> · {r.branch_name}</span>}</td>
             {r.absent ? (
-              <td style={{ ...td, color: '#A2483A' }} colSpan={6}>Ausente{r.scheduled_start ? ` (entraba ${r.scheduled_start.slice(0, 5)})` : ''}</td>
+              <td style={{ ...td, color: 'var(--rust-text)' }} colSpan={6}>Ausente{r.scheduled_start ? ` (entraba ${r.scheduled_start.slice(0, 5)})` : ''}</td>
             ) : (
               <>
                 <td style={td}>{formatTime(r.first_in)}{r.scheduled_start && <span style={{ opacity: 0.5 }}> / {r.scheduled_start.slice(0, 5)}</span>}</td>
-                <td style={td}>{r.last_out ? formatTime(r.last_out) : <span style={{ color: '#A2483A' }}>sin salida</span>}</td>
+                <td style={td}>{r.last_out ? formatTime(r.last_out) : <span style={{ color: 'var(--rust-text)' }}>sin salida</span>}</td>
                 <td style={td}>
                   {r.lunch_minutes ? `${r.lunch_minutes} min` : '—'}
                   {r.lunch_pause_minutes > 0 && <span style={{ opacity: 0.6 }}> · {r.lunch_pause_minutes} min pausa</span>}
-                  {r.lunch_flag && <div style={{ color: '#A2483A', fontWeight: 700, fontSize: 12 }}>⚠ No cuadra ({r.lunch_diff_minutes > 0 ? '+' : ''}{r.lunch_diff_minutes} min) · revisar cámaras</div>}
+                  {r.lunch_flag && <div style={{ color: 'var(--rust-text)', fontWeight: 700, fontSize: 12 }}>⚠ No cuadra ({r.lunch_diff_minutes > 0 ? '+' : ''}{r.lunch_diff_minutes} min) · revisar cámaras</div>}
                 </td>
                 <td style={td}>{formatMinutes(r.worked_minutes)}</td>
                 <td style={{ ...td, color: r.late_minutes > 0 ? '#A2483A' : undefined, fontWeight: r.late_minutes > 0 ? 700 : 400 }}>{r.late_minutes > 0 ? `${r.late_minutes} min` : '—'}</td>
@@ -481,7 +481,7 @@ function DayDetail({ orgId, row, canEdit, onClose, onChanged }) {
                     ) : ' · sin ubicación'}
                   </div>
                 )}
-                {p.voided_at && <div style={{ fontSize: 12, color: '#A2483A' }}>Anulada: {p.void_reason}</div>}
+                {p.voided_at && <div style={{ fontSize: 12, color: 'var(--rust-text)' }}>Anulada: {p.void_reason}</div>}
               </div>
             ))}
           </div>
@@ -679,7 +679,7 @@ function ScheduleTab({ orgId, employees: allEmployees, branches, canEdit, onEmpl
           <button key={k} type="button" className={view === k ? 'active' : ''} onClick={() => setView(k)}>{l}</button>
         ))}
       </div>
-      {msg && <p style={{ color: '#2B6459' }}>{msg}</p>}
+      {msg && <p style={{ color: 'var(--teal-text)' }}>{msg}</p>}
       {error && <p className="error-text">{error}</p>}
       {branches.length > 0 && (
         <div className="sched-legend">
@@ -687,7 +687,7 @@ function ScheduleTab({ orgId, employees: allEmployees, branches, canEdit, onEmpl
             const col = branchColor(branches, b.id)
             return <span key={b.id} className="legend-chip" style={{ background: col.bg, borderColor: col.border }}>{b.name}</span>
           })}
-          <span className="legend-chip" style={{ background: 'rgba(162,72,58,0.12)', borderColor: 'rgba(162,72,58,0.45)', color: '#A2483A' }}>Libre</span>
+          <span className="legend-chip" style={{ background: 'rgba(162,72,58,0.12)', borderColor: 'rgba(162,72,58,0.45)', color: 'var(--rust-text)' }}>Libre</span>
           <span className="legend-chip" style={{ background: 'rgba(201,146,30,0.16)', borderColor: 'rgba(201,146,30,0.55)', color: '#8A5A00' }}>🏖 Vacaciones</span>
         </div>
       )}
@@ -704,8 +704,8 @@ function ScheduleTab({ orgId, employees: allEmployees, branches, canEdit, onEmpl
                   const isToday = d === hondurasDateStr()
                   return (
                     <th key={d} style={{ minWidth: compact ? 58 : 92, padding: '4px 2px', textAlign: 'center', fontWeight: 600, borderRadius: 10, background: isToday ? '#2B6459' : dow >= 5 ? 'rgba(0,0,0,0.04)' : 'transparent', color: isToday ? '#fff' : 'var(--ink-soft, #7d7668)' }}>
-                      <div style={{ fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase' }}>{['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'][dow]}</div>
-                      <div style={{ fontSize: 17, fontWeight: 700, color: isToday ? '#fff' : 'var(--ink, #1f1b14)' }}>{d.slice(8)}</div>
+                      <div style={{ fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase' }}>{['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'][dow]}</div>
+                      <div style={{ fontSize: 18, fontWeight: 700, color: isToday ? '#fff' : 'var(--ink, #1f1b14)' }}>{d.slice(8)}</div>
                     </th>
                   )
                 })}
@@ -729,7 +729,7 @@ function ScheduleTab({ orgId, employees: allEmployees, branches, canEdit, onEmpl
                     <td style={{ ...stickyCol, width: 140, minWidth: 140, maxWidth: 140, padding: '2px 6px 2px 2px', verticalAlign: 'middle' }}>
                       <button type="button" disabled={!canEdit} onClick={() => setProfileEdit({ membership_id: e.membership_id, name: e.display_name, current: profiles.find((x) => x.membership_id === e.membership_id) })}
                         style={{ all: 'unset', cursor: canEdit ? 'pointer' : 'default', display: 'flex', gap: 8, alignItems: 'center', width: '100%' }}>
-                        <span style={{ flex: '0 0 30px', height: 30, borderRadius: '50%', background: 'rgba(43,100,89,0.14)', color: '#2B6459', fontWeight: 700, fontSize: 12, display: 'grid', placeItems: 'center' }}>{initials}</span>
+                        <span style={{ flex: '0 0 30px', height: 30, borderRadius: '50%', background: 'rgba(43,100,89,0.14)', color: 'var(--teal-text)', fontWeight: 700, fontSize: 12, display: 'grid', placeItems: 'center' }}>{initials}</span>
                         <span style={{ minWidth: 0 }}>
                           <strong style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', fontSize: 14, lineHeight: 1.2, overflow: 'hidden', wordBreak: 'break-word' }}>{e.display_name}</strong>
                           <span style={{ display: 'block', fontSize: 11, opacity: 0.65, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -765,7 +765,7 @@ function ScheduleTab({ orgId, employees: allEmployees, branches, canEdit, onEmpl
                               background: vac ? 'rgba(201,146,30,0.16)' : off ? 'rgba(162,72,58,0.10)' : c ? col.bg : 'transparent'
                             }}
                           >
-                            {vac ? <><span style={{ fontSize: 15 }}>🏖</span><strong style={{ letterSpacing: '0.04em', fontSize: 10 }}>{compact ? 'VAC.' : 'VACACIONES'}</strong></> : off ? <strong style={{ letterSpacing: '0.08em', fontSize: 11 }}>LIBRE</strong> : c ? (
+                            {vac ? <><span style={{ fontSize: 15 }}>🏖</span><strong style={{ letterSpacing: '0.04em', fontSize: 11 }}>{compact ? 'VAC.' : 'VACACIONES'}</strong></> : off ? <strong style={{ letterSpacing: '0.08em', fontSize: 11 }}>LIBRE</strong> : c ? (
                               <>
                                 <strong style={{ fontSize: compact ? 12 : 14 }}>{c.start_time.slice(0, 5)}{!compact && c.end_time ? <span style={{ fontWeight: 500, opacity: 0.8 }}>–{c.end_time.slice(0, 5)}</span> : null}</strong>
                                 {!compact && c.lunch_start && <span style={{ opacity: 0.7, fontSize: 11 }}>🍽 {c.lunch_start.slice(0, 5)}</span>}
@@ -840,7 +840,7 @@ function BranchView({ days, items, offs, employees, branches }) {
       })}
       {offs.length > 0 && (
         <div className="card">
-          <h3 style={{ margin: '0 0 8px', fontSize: 16, color: '#A2483A' }}>Días libres</h3>
+          <h3 style={{ margin: '0 0 8px', fontSize: 16, color: 'var(--rust-text)' }}>Días libres</h3>
           {days.map((d) => {
             const o = offs.filter((x) => x.work_date === d)
             if (o.length === 0) return null
@@ -973,7 +973,7 @@ function ProfileEditor({ orgId, branches, edit, onClose, onSaved, onRemove }) {
         <button className="btn" disabled={busy}>Guardar horario</button>
         {cur && <button type="button" className="btn btn-secondary" disabled={busy} onClick={clear}>Quitar horario base</button>}
         <button type="button" className="btn btn-secondary" onClick={onClose}>Cancelar</button>
-        {onRemove && <button type="button" className="btn btn-secondary" style={{ color: '#A2483A' }} onClick={onRemove}>Quitar del horario</button>}
+        {onRemove && <button type="button" className="btn btn-secondary" style={{ color: 'var(--rust-text)' }} onClick={onRemove}>Quitar del horario</button>}
       </form>
     </div>
   )
@@ -1313,7 +1313,7 @@ function ConfigTab({ orgId, branches, onBranchesChanged }) {
             </label>
           )}
 
-          {msg && <p style={{ color: '#2B6459', margin: 0 }}>{msg}</p>}
+          {msg && <p style={{ color: 'var(--teal-text)', margin: 0 }}>{msg}</p>}
           <button className="btn" disabled={busy}>Guardar</button>
         </form>
       )}

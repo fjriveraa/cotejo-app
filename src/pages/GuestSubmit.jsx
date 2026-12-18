@@ -416,13 +416,13 @@ export default function GuestSubmit() {
   const inReviewMode = aiStatus === 'done' && Boolean(form.amount) && (extractionConfidence?.amount ?? 0) >= 0.6 && !manualOverride
 
   const dateNotice = !dateWarning ? null : dateWarning.kind === 'old' ? (
-    <div style={{ background: 'rgba(176, 137, 0, 0.1)', borderRadius: 10, padding: 12, marginTop: 10, fontSize: 13.5 }}>
+    <div style={{ background: 'rgba(176, 137, 0, 0.1)', borderRadius: 10, padding: 12, marginTop: 10, fontSize: 14 }}>
       <div>
         📅 Este comprobante es del <strong>{parseLocalDate(dateWarning.date)?.toLocaleDateString('es-HN', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>
         {' '}(hace {dateWarning.daysAgo >= 60 ? `${Math.round(dateWarning.daysAgo / 30)} meses` : `${dateWarning.daysAgo} días`}).
       </div>
       {oldDateConfirmed && form.transactionDate === dateWarning.date ? (
-        <div style={{ marginTop: 6, color: '#2B6459' }}>✓ Fecha confirmada.</div>
+        <div style={{ marginTop: 6, color: 'var(--teal-text)' }}>✓ Fecha confirmada.</div>
       ) : (
         <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
           <button type="button" className="btn btn-primary" style={{ padding: '8px 12px', fontSize: 13 }} onClick={() => setOldDateConfirmed(true)}>Sí, es de esa fecha</button>
@@ -449,7 +449,7 @@ export default function GuestSubmit() {
     <div className="login-wrap" style={v2 ? { display: 'block', minHeight: 0, padding: '12px 12px 24px' } : undefined}>
       <div className="card login-card" style={v2 ? { maxWidth: 480, margin: '0 auto' } : { maxWidth: 480 }}>
         <PublicPageHeader compact={v2} />
-        <h1 style={v2 ? { fontSize: 26, margin: '0 0 12px' } : undefined}>{v2 ? 'Enviar comprobante' : 'Enviar comprobante de pago'}</h1>
+        <h1 style={v2 ? { fontSize: 28, margin: '0 0 12px' } : undefined}>{v2 ? 'Enviar comprobante' : 'Enviar comprobante de pago'}</h1>
         {!isDirectLink && !isGroupLink && <p>Busca a quien le hiciste la transferencia para que confirme tu pago.</p>}
 
         {!selectedOrg ? (
@@ -487,7 +487,7 @@ export default function GuestSubmit() {
                     >
                       {org.name}
                       {org.verification_status === 'verified' && (
-                        <span style={{ marginLeft: 8, fontSize: 12, color: '#2B6459' }}>✓ Verificada</span>
+                        <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--teal-text)' }}>✓ Verificada</span>
                       )}
                     </button>
                   ))}
@@ -501,7 +501,7 @@ export default function GuestSubmit() {
               Enviando comprobante a <strong>{selectedOrg.name}</strong>
               {groupInfo?.group_name ? <> · <strong>{groupInfo.group_name}</strong></> : null}.{' '}
               {!isDirectLink && !isGroupLink && (
-                <button type="button" onClick={() => setSelectedOrg(null)} style={{ background: 'none', border: 'none', color: '#2B6459', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 14 }}>
+                <button type="button" onClick={() => setSelectedOrg(null)} style={{ background: 'none', border: 'none', color: 'var(--teal-text)', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 14 }}>
                   Cambiar
                 </button>
               )}
@@ -523,10 +523,10 @@ export default function GuestSubmit() {
                   </div>
                 )}
                 <div style={{ minWidth: 0, lineHeight: 1.3, flex: 1 }}>
-                  {groupInfo?.group_name && <div style={{ fontWeight: 700, fontSize: 17, color: '#16483F' }}>{groupInfo.group_name}</div>}
+                  {groupInfo?.group_name && <div style={{ fontWeight: 700, fontSize: 18, color: '#16483F' }}>{groupInfo.group_name}</div>}
                   <div style={{ fontSize: 13, opacity: 0.7 }}>{qtyCfg.linkName && qtyCfg.linkName !== groupInfo?.group_name ? qtyCfg.linkName : ''}{groupImages.length > 0 ? `${qtyCfg.linkName && qtyCfg.linkName !== groupInfo?.group_name ? ' · ' : ''}toca la imagen para ampliarla` : ''}</div>
                   {groupOptions.length > 0 && !needsPick && (
-                    <button type="button" onClick={() => setChosenOption(null)} style={{ marginTop: 6, background: 'none', border: 'none', color: '#2B6459', fontWeight: 600, fontSize: 14, padding: '8px 0', minHeight: 44, cursor: 'pointer', textDecoration: 'underline' }}>← Cambiar grupo</button>
+                    <button type="button" onClick={() => setChosenOption(null)} style={{ marginTop: 6, background: 'none', border: 'none', color: 'var(--teal-text)', fontWeight: 600, fontSize: 14, padding: '8px 0', minHeight: 44, cursor: 'pointer', textDecoration: 'underline' }}>← Cambiar grupo</button>
                   )}
                 </div>
               </div>
@@ -541,18 +541,18 @@ export default function GuestSubmit() {
               </div>
             )}
             {!needsPick && qtyCfg.allow && (
-              <div style={{ margin: '2px 0 10px', padding: '10px 16px', borderRadius: 14, border: '1px solid rgba(0,0,0,0.12)', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <div style={{ margin: '2px 0 10px', padding: '10px 16px', borderRadius: 14, border: '1px solid var(--border)', background: 'var(--card)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                 <div style={{ fontSize: 15, fontWeight: 600 }}>{qtyCfg.label ? `Cantidad de ${qtyCfg.label}` : 'Cantidad'}</div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <button type="button" aria-label="Menos" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} style={{ width: 44, height: 44, borderRadius: 12, border: '1px solid #2B6459', background: '#fff', color: '#2B6459', fontSize: 24, fontWeight: 700, cursor: 'pointer', opacity: qty <= 1 ? 0.35 : 1 }}>−</button>
+                  <button type="button" aria-label="Menos" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} style={{ width: 44, height: 44, borderRadius: 12, border: '1px solid var(--teal)', background: 'var(--card)', color: 'var(--teal-text)', fontSize: 24, fontWeight: 700, cursor: 'pointer', opacity: qty <= 1 ? 0.35 : 1 }}>−</button>
                   <span style={{ minWidth: 40, textAlign: 'center', fontSize: 24, fontWeight: 700, fontFamily: 'var(--font-display, Fraunces, serif)' }}>{qty}</span>
-                  <button type="button" aria-label="Más" onClick={() => setQty((q) => Math.min(qtyCfg.max, q + 1))} disabled={qty >= qtyCfg.max} style={{ width: 44, height: 44, borderRadius: 12, border: '1px solid #2B6459', background: '#2B6459', color: '#fff', fontSize: 24, fontWeight: 700, cursor: 'pointer', opacity: qty >= qtyCfg.max ? 0.35 : 1 }}>+</button>
+                  <button type="button" aria-label="Más" onClick={() => setQty((q) => Math.min(qtyCfg.max, q + 1))} disabled={qty >= qtyCfg.max} style={{ width: 44, height: 44, borderRadius: 12, border: '1px solid var(--teal)', background: 'var(--teal)', color: '#fff', fontSize: 24, fontWeight: 700, cursor: 'pointer', opacity: qty >= qtyCfg.max ? 0.35 : 1 }}>+</button>
                 </div>
               </div>
             )}
             {!needsPick && unitAmount > 0 && !v2 && (
               <div style={{ margin: '4px 0 18px', padding: '14px 16px', borderRadius: 14, background: 'rgba(43,100,89,0.10)', border: '1px solid rgba(43,100,89,0.25)', textAlign: 'center' }}>
-                <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: '#2B6459' }}>Monto a pagar</div>
+                <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--teal-text)' }}>Monto a pagar</div>
                 <div style={{ fontFamily: 'var(--font-display, Fraunces, serif)', fontSize: 38, fontWeight: 700, lineHeight: 1.15, color: '#16483F' }}>
                   L {(unitAmount * (qtyCfg.allow ? qty : 1)).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
                 </div>
@@ -564,7 +564,7 @@ export default function GuestSubmit() {
               </div>
             )}
             {!needsPick && payAccounts.length > 0 && (
-              <div style={{ margin: v2 ? '0 0 12px' : '0 0 18px', padding: v2 ? '12px 14px 14px' : '14px 16px', borderRadius: 14, border: '1px solid rgba(0,0,0,0.12)', background: '#fff', textAlign: v2 ? 'center' : 'left' }}>
+              <div style={{ margin: v2 ? '0 0 12px' : '0 0 18px', padding: v2 ? '12px 14px 14px' : '14px 16px', borderRadius: 14, border: '1px solid var(--border)', background: 'var(--card)', textAlign: v2 ? 'center' : 'left' }}>
                 {v2 && unitAmount > 0 && (
                   <div style={{ margin: '0 0 6px' }}>
                     <div style={{ fontFamily: 'var(--font-display, Fraunces, serif)', fontSize: 32, fontWeight: 700, lineHeight: 1.05, color: '#16483F' }}>
@@ -573,7 +573,7 @@ export default function GuestSubmit() {
                     {qtyCfg.allow && qty > 1 && <div style={{ fontSize: 14, opacity: 0.75, marginTop: 4 }}>{qty} × L {unitAmount.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</div>}
                   </div>
                 )}
-                <div style={{ display: v2 ? 'flex' : 'block', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', color: '#2B6459', marginBottom: v2 ? 8 : 8, paddingBottom: v2 ? 8 : 0, borderBottom: v2 ? '1px solid rgba(0,0,0,0.08)' : 'none' }}>
+                <div style={{ display: v2 ? 'flex' : 'block', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--teal-text)', marginBottom: v2 ? 8 : 8, paddingBottom: v2 ? 8 : 0, borderBottom: v2 ? '1px solid rgba(0,0,0,0.08)' : 'none' }}>
                   {v2 && stepBadge(1)}{v2 ? 'Deposita aquí' : 'Dónde pagar'}
                 </div>
                 <div style={{ display: 'grid', gap: 14 }}>
@@ -598,14 +598,14 @@ export default function GuestSubmit() {
             )}
             {needsPick ? (
               <div style={{ margin: '4px 0 18px' }}>
-                <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: '#2B6459', marginBottom: 10 }}>Elige tu grupo</div>
+                <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--teal-text)', marginBottom: 10 }}>Elige tu grupo</div>
                 <div style={{ display: 'grid', gap: 10 }}>
                   {groupOptions.map((o) => (
                     <button
                       key={o.group_id}
                       type="button"
                       onClick={() => { setChosenOption(o.group_id); setGroupInfo((prev) => ({ ...prev, group_id: o.group_id, group_name: o.label, default_expected_amount: o.expected_amount, member_expected_amount: null })) }}
-                      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, textAlign: 'left', padding: '16px 18px', borderRadius: 14, border: '2px solid #2B6459', background: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}
+                      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, textAlign: 'left', padding: '16px 18px', borderRadius: 14, border: '2px solid var(--teal)', background: 'var(--card)', cursor: 'pointer', fontFamily: 'inherit' }}
                     >
                       <span style={{ fontWeight: 700, fontSize: 18, color: '#16483F' }}>{o.label}</span>
                       {o.expected_amount ? (
@@ -620,7 +620,7 @@ export default function GuestSubmit() {
             ) : (<>
             {groupOptions.length > 0 && !v2 && (
               <p style={{ fontSize: 13, margin: '0 0 8px' }}>
-                <button type="button" onClick={() => setChosenOption(null)} style={v2 ? { background: 'none', border: '1px solid rgba(43,100,89,0.35)', borderRadius: 10, color: '#2B6459', cursor: 'pointer', padding: '10px 14px', minHeight: 44, fontSize: 14, fontWeight: 600 } : { background: 'none', border: 'none', color: '#2B6459', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 13 }}>← Cambiar grupo</button>
+                <button type="button" onClick={() => setChosenOption(null)} style={v2 ? { background: 'none', border: '1px solid rgba(43,100,89,0.35)', borderRadius: 10, color: 'var(--teal-text)', cursor: 'pointer', padding: '10px 14px', minHeight: 44, fontSize: 14, fontWeight: 600 } : { background: 'none', border: 'none', color: 'var(--teal-text)', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 13 }}>← Cambiar grupo</button>
               </p>
             )}
             <form onSubmit={handleSubmit}>
@@ -628,11 +628,11 @@ export default function GuestSubmit() {
                 {!processing && !showFields && !v2 && (
                   <label
                     htmlFor="file"
-                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '28px 16px', border: '2px dashed #2B6459', borderRadius: 14, background: 'rgba(43, 100, 89, 0.06)', cursor: 'pointer', textAlign: 'center', fontWeight: 600, color: '#2B6459' }}
+                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '28px 16px', border: '2px dashed var(--teal)', borderRadius: 14, background: 'rgba(43, 100, 89, 0.06)', cursor: 'pointer', textAlign: 'center', fontWeight: 600, color: 'var(--teal-text)' }}
                   >
                     <span style={{ fontSize: 34, lineHeight: 1 }}>📷</span>
                     <span style={{ fontSize: 16 }}>{v2 && stepBadge(2)}{v2 ? 'Sube tu comprobante de pago' : 'Subir o tomar foto del comprobante'}</span>
-                    <span style={{ fontSize: 12.5, fontWeight: 400, opacity: 0.75 }}>Nosotros leemos los datos por ti</span>
+                    <span style={{ fontSize: 13, fontWeight: 400, opacity: 0.75 }}>Nosotros leemos los datos por ti</span>
                   </label>
                 )}
                 <input
@@ -649,7 +649,7 @@ export default function GuestSubmit() {
                     <p style={{ margin: '10px 0 0', fontWeight: 600 }}>
                       {aiStatus === 'uploading' ? 'Subiendo tu comprobante...' : 'Leyendo tu comprobante...'}
                     </p>
-                    <p style={{ margin: '4px 0 0', fontSize: 12.5, opacity: 0.65 }}>Solo toma unos segundos.</p>
+                    <p style={{ margin: '4px 0 0', fontSize: 13, opacity: 0.65 }}>Solo toma unos segundos.</p>
                   </div>
                 )}
                 {aiMessage && !processing && (
@@ -668,7 +668,7 @@ export default function GuestSubmit() {
                     )}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
                       {previewUrl && (
-                        <button type="button" onClick={() => setPreviewOpen(true)} style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', color: '#2B6459', textDecoration: 'underline', cursor: 'pointer', fontSize: 13 }}>
+                        <button type="button" onClick={() => setPreviewOpen(true)} style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', color: 'var(--teal-text)', textDecoration: 'underline', cursor: 'pointer', fontSize: 13 }}>
                           Ver mi comprobante
                         </button>
                       )}
@@ -705,14 +705,14 @@ export default function GuestSubmit() {
                     {form.originAccountHolder && <span>Titular origen: {form.originAccountHolder}</span>}
                     {form.originAccountNumber && <span>Cuenta origen: {form.originAccountNumber}</span>}
                   </div>
-                  <p style={{ fontSize: 11.5, opacity: 0.55, marginTop: 8, marginBottom: 0 }}>
+                  <p style={{ fontSize: 12, opacity: 0.55, marginTop: 8, marginBottom: 0 }}>
                     Comparamos estos datos con el comprobante y con las cuentas registradas de {selectedOrg.name}.
                   </p>
                   {dateNotice}
                   <button
                     type="button"
                     onClick={() => setManualOverride(true)}
-                    style={{ background: 'none', border: 'none', padding: 0, marginTop: 10, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontSize: 12.5, opacity: 0.75 }}
+                    style={{ background: 'none', border: 'none', padding: 0, marginTop: 10, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontSize: 13, opacity: 0.75 }}
                   >
                     Algo no está bien -- editar a mano
                   </button>
@@ -790,10 +790,10 @@ export default function GuestSubmit() {
                 Primero deposita <strong>L {(unitAmount * (qtyCfg.allow ? qty : 1)).toLocaleString('es-HN', { minimumFractionDigits: 2 })}</strong> a la cuenta
               </div>
             )}
-            <div style={{ maxWidth: 520, margin: '0 auto', padding: 5, border: '2px dashed #A2483A', borderRadius: 16, boxSizing: 'border-box' }}>
-              <label htmlFor="file" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, width: '100%', minHeight: 50, fontSize: 16, fontWeight: 700, cursor: 'pointer', boxSizing: 'border-box', background: '#A2483A', color: '#fff', borderRadius: 11 }}>
+            <div style={{ maxWidth: 520, margin: '0 auto', padding: 5, border: '2px dashed var(--rust)', borderRadius: 16, boxSizing: 'border-box' }}>
+              <label htmlFor="file" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, width: '100%', minHeight: 50, fontSize: 16, fontWeight: 700, cursor: 'pointer', boxSizing: 'border-box', background: 'var(--rust)', color: '#fff', borderRadius: 11 }}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4" /><path d="M7 9l5-5 5 5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
-                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, borderRadius: 11, background: '#fff', color: '#A2483A', fontSize: 13, fontWeight: 700 }}>2</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, borderRadius: 11, background: '#fff', color: 'var(--rust-text)', fontSize: 13, fontWeight: 700 }}>2</span>
                 Ya deposité · Subir comprobante
               </label>
             </div>

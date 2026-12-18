@@ -95,7 +95,7 @@ export default function MyIdentification() {
             )}
           </div>
           {error && <p className="error-text">{error}</p>}
-          {success && <p style={{ color: '#2B6459', fontSize: 13 }}>Guardado.</p>}
+          {success && <p style={{ color: 'var(--teal-text)', fontSize: 13 }}>Guardado.</p>}
           <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={saving}>
             {saving ? 'Guardando...' : 'Guardar'}
           </button>

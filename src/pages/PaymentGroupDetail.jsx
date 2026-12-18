@@ -139,7 +139,7 @@ function MonthHistorySection({ groupId, period, paidCount, totalCount, defaultOp
   const complete = totalCount > 0 && paidCount >= totalCount
 
   return (
-    <div style={{ marginBottom: 8, background: '#fff', border: `1px solid ${complete ? '#e5e7eb' : '#f3c9c9'}`, borderRadius: 12, overflow: 'hidden' }}>
+    <div style={{ marginBottom: 8, background: 'var(--card)', border: `1px solid ${complete ? 'var(--border)' : '#f3c9c9'}`, borderRadius: 12, overflow: 'hidden' }}>
       <button
         type="button"
         onClick={toggle}
@@ -160,7 +160,7 @@ function MonthHistorySection({ groupId, period, paidCount, totalCount, defaultOp
           )}
           {members && members.length === 0 && <p style={{ fontSize: 12, opacity: 0.6 }}>Nadie en la lista ese mes.</p>}
           {members && members.map((m) => (
-            <div key={m.member_id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '6px 0', borderTop: '1px solid #f1f1f1' }}>
+            <div key={m.member_id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '6px 0', borderTop: '1px solid var(--border)' }}>
               <span style={{ fontSize: 13 }}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}</span>
               <span style={{ fontSize: 12, opacity: 0.7 }}>
                 {m.paid ? `✓ L ${Number(m.paid_amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}${m.paid_quantity > 1 ? ` · ×${m.paid_quantity}` : ''}` : '✗ No pagó'}
@@ -424,7 +424,7 @@ function ImportMembersForm({ groupId, organizationId, onImported }) {
           />
         </div>
         {error && <p className="error-text">{error}</p>}
-        {result && <p style={{ color: '#2B6459', fontSize: 13 }}>{result}</p>}
+        {result && <p style={{ color: 'var(--teal-text)', fontSize: 13 }}>{result}</p>}
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Importando...' : 'Importar'}</button>
           <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>Cerrar</button>
@@ -820,7 +820,7 @@ export default function PaymentGroupDetail() {
   if (!group) {
     return (
       <div className="container">
-        <button type="button" onClick={() => navigate('/grupos')} style={{ background: 'none', border: 'none', padding: '4px 0', color: 'var(--primary, #2B6459)', fontWeight: 600, fontSize: 15, cursor: 'pointer' }}>← Grupos</button>
+        <button type="button" onClick={() => navigate('/grupos')} style={{ background: 'none', border: 'none', padding: '4px 0', color: 'var(--teal-text)', fontWeight: 600, fontSize: 15, cursor: 'pointer' }}>← Grupos</button>
         <p className="error-text">{error || 'Grupo no encontrado.'}</p>
       </div>
     )
@@ -839,7 +839,7 @@ export default function PaymentGroupDetail() {
 
   return (
     <div className="container">
-      <button type="button" onClick={() => navigate('/grupos')} style={{ background: 'none', border: 'none', padding: '4px 0', margin: '0 0 8px', color: 'var(--primary, #2B6459)', fontWeight: 600, fontSize: 15, cursor: 'pointer' }}>← Grupos</button>
+      <button type="button" onClick={() => navigate('/grupos')} style={{ background: 'none', border: 'none', padding: '4px 0', margin: '0 0 8px', color: 'var(--teal-text)', fontWeight: 600, fontSize: 15, cursor: 'pointer' }}>← Grupos</button>
       <h2 style={{ marginTop: 0 }}>{group.name}</h2>
       <p style={{ opacity: 0.7, fontSize: 14, marginTop: -8, marginBottom: 20 }}>
         {group.period_type === 'monthly' ? 'Cobro mensual — se reinicia cada mes.' : 'Cobro único.'}
@@ -889,7 +889,7 @@ export default function PaymentGroupDetail() {
                   <a href={groupImageUrl(p)} target="_blank" rel="noreferrer">
                     <img src={groupImageUrl(p)} alt={`Referencia ${i + 1}`} style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 10, border: '1px solid rgba(0,0,0,0.12)', display: 'block' }} />
                   </a>
-                  {i === 0 && <span style={{ position: 'absolute', left: 4, bottom: 4, fontSize: 10, fontWeight: 700, background: '#2B6459', color: '#fff', borderRadius: 6, padding: '1px 6px' }}>Portada</span>}
+                  {i === 0 && <span style={{ position: 'absolute', left: 4, bottom: 4, fontSize: 11, fontWeight: 700, background: 'var(--teal)', color: '#fff', borderRadius: 6, padding: '1px 6px' }}>Portada</span>}
                   {canManage && <button type="button" aria-label="Quitar imagen" onClick={() => removeImage(p)} style={{ position: 'absolute', top: -6, right: -6, width: 24, height: 24, borderRadius: 12, border: 'none', background: '#B3261E', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>×</button>}
                 </div>
               ))}
@@ -926,7 +926,7 @@ export default function PaymentGroupDetail() {
           )}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 12 }}>
             <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '6px 14px' }} onClick={saveQuantity} disabled={qtyBusy}>{qtyBusy ? 'Guardando...' : 'Guardar'}</button>
-            {qtyInfo?.ok && <span style={{ fontSize: 13, color: '#2B6459' }}>{qtyInfo.ok}</span>}
+            {qtyInfo?.ok && <span style={{ fontSize: 13, color: 'var(--teal-text)' }}>{qtyInfo.ok}</span>}
             {qtyInfo?.error && <span className="error-text" style={{ fontSize: 13 }}>{qtyInfo.error}</span>}
           </div>
         </div>
@@ -953,7 +953,7 @@ export default function PaymentGroupDetail() {
               </p>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '6px 14px' }} onClick={saveMessage} disabled={msgBusy || msgDraft.trim() === shareMsg}>{msgBusy ? 'Guardando...' : 'Guardar mensaje'}</button>
-                {msgInfo?.ok && <span style={{ fontSize: 13, color: '#2B6459' }}>{msgInfo.ok}</span>}
+                {msgInfo?.ok && <span style={{ fontSize: 13, color: 'var(--teal-text)' }}>{msgInfo.ok}</span>}
                 {msgInfo?.error && <span className="error-text" style={{ fontSize: 13 }}>{msgInfo.error}</span>}
               </div>
             </>
@@ -973,7 +973,7 @@ export default function PaymentGroupDetail() {
             {kids.map((k) => {
               const kLink = `${origin}/g/${k.link_code}`
               return (
-                <div key={k.group_id} style={{ padding: '12px 14px', borderRadius: 12, border: '1px solid rgba(0,0,0,0.12)', background: '#fff' }}>
+                <div key={k.group_id} style={{ padding: '12px 14px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--card)' }}>
                   <button type="button" onClick={() => navigate(`/grupos/${k.group_id}`)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                       <strong>{k.option_label || k.name}{!k.active ? ' · 📦' : ''}</strong>
@@ -1026,7 +1026,7 @@ export default function PaymentGroupDetail() {
       {canManage && (
         <p style={{ margin: '0 0 16px', fontSize: 13 }}>
           🏦 Quien paga ve tus cuentas con número completo para copiar.{' '}
-          <button type="button" onClick={() => navigate('/cuentas')} style={{ background: 'none', border: 'none', padding: 0, color: '#2B6459', textDecoration: 'underline', cursor: 'pointer', fontSize: 13 }}>Administrar cuentas</button>
+          <button type="button" onClick={() => navigate('/cuentas')} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--teal-text)', textDecoration: 'underline', cursor: 'pointer', fontSize: 13 }}>Administrar cuentas</button>
         </p>
       )}
 
@@ -1186,7 +1186,7 @@ export default function PaymentGroupDetail() {
           </p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-secondary" disabled={manageBusy} onClick={toggleArchive}>{group.active ? 'Archivar grupo' : 'Reactivar grupo'}</button>
-            <button type="button" className="btn btn-secondary" disabled={manageBusy} onClick={deleteGroup} style={{ color: '#A2483A', borderColor: 'rgba(162,72,58,0.5)' }}>Eliminar grupo</button>
+            <button type="button" className="btn btn-secondary" disabled={manageBusy} onClick={deleteGroup} style={{ color: 'var(--rust-text)', borderColor: 'rgba(162,72,58,0.5)' }}>Eliminar grupo</button>
           </div>
         </div>
       )}

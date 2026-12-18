@@ -393,7 +393,7 @@ export default function EmployeeDashboard() {
               onChange={(e) => { updateField('transaction_date', e.target.value); setDateWarning(null) }}
             />
             {dateWarning && (
-              <p style={{ color: '#B08900', fontSize: 12.5, marginTop: 4 }}>⚠ {dateWarning}</p>
+              <p style={{ color: '#B08900', fontSize: 13, marginTop: 4 }}>⚠ {dateWarning}</p>
             )}
           </div>
 
@@ -468,7 +468,7 @@ export default function EmployeeDashboard() {
           </div>
 
           {error && <p className="error-text">{error}</p>}
-          {success && <p style={{ color: '#2B6459', fontSize: 13, marginTop: 8 }}>{success}</p>}
+          {success && <p style={{ color: 'var(--teal-text)', fontSize: 13, marginTop: 8 }}>{success}</p>}
 
           <button
             type="submit"

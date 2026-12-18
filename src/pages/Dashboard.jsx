@@ -84,7 +84,7 @@ export default function Dashboard() {
           style={{ marginBottom: 20, display: 'flex', alignItems: 'center', gap: 10, background: verificationAlert.bg, borderColor: 'transparent' }}
         >
           <IconShield width={20} height={20} style={{ color: verificationAlert.color, flexShrink: 0 }} />
-          <span style={{ fontSize: 13.5, fontWeight: 600, color: verificationAlert.color }}>{membership?.organizations?.org_type === 'autonomo' ? verificationAlert.personal : verificationAlert.text}</span>
+          <span style={{ fontSize: 14, fontWeight: 600, color: verificationAlert.color }}>{membership?.organizations?.org_type === 'autonomo' ? verificationAlert.personal : verificationAlert.text}</span>
         </div>
       )}
 
@@ -104,7 +104,7 @@ export default function Dashboard() {
       </div>
 
       {!loading && totalPending === 0 && (
-        <p style={{ fontSize: 13.5, opacity: 0.65, marginTop: -6, marginBottom: 24 }}>
+        <p style={{ fontSize: 14, opacity: 0.65, marginTop: -6, marginBottom: 24 }}>
           Todo al día — no hay nada pendiente de revisar en este momento.
         </p>
       )}

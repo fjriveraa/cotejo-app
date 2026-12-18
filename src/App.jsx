@@ -1,46 +1,49 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react'
 import { Routes, Route, Navigate, Link, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 import BackButton from './components/BackButton'
 import WelcomeCard from './components/WelcomeCard'
 import { useAuth } from './hooks/useAuth'
 import { listenForNativePushTaps } from './lib/nativePush'
 import Login from './pages/Login'
-import Signup from './pages/Signup'
-import Join from './pages/Join'
-import EmployeeDashboard from './pages/EmployeeDashboard'
-import AccountantQueue from './pages/AccountantQueue'
-import InviteTeam from './pages/InviteTeam'
-import Team from './pages/Team'
-import JoinManual from './pages/JoinManual'
-import Directory from './pages/Directory'
-import JoinRequests from './pages/JoinRequests'
-import Autonomo from './pages/Autonomo'
-import NewAccount from './pages/NewAccount'
-import Verify from './pages/Verify'
-import MyIdentification from './pages/MyIdentification'
-import Settings from './pages/Settings'
-import AdminVerifications from './pages/AdminVerifications'
-import ReceivingAccounts from './pages/ReceivingAccounts'
-import GuestSubmit from './pages/GuestSubmit'
-import GuestStatus from './pages/GuestStatus'
-import GuestQueue from './pages/GuestQueue'
-import Reports from './pages/Reports'
-import Dashboard from './pages/Dashboard'
-import AllCompaniesQueue from './pages/AllCompaniesQueue'
-import PaymentGroups from './pages/PaymentGroups'
-import PaymentGroupDetail from './pages/PaymentGroupDetail'
 import Landing from './pages/Landing'
-import CreateAccount from './pages/CreateAccount'
 import TopBar from './components/TopBar'
 import OrgPicker from './components/OrgPicker'
-import CompanyHub from './pages/CompanyHub'
-import MyAttendance from './pages/MyAttendance'
-import MySchedule from './pages/MySchedule'
-import QueueHub from './pages/QueueHub'
-import AttendanceKiosk from './pages/AttendanceKiosk'
-import AttendanceReports from './pages/AttendanceReports'
 import BiometricLockScreen from './components/BiometricLockScreen'
 import { IconBuilding, IconBriefcase, IconLink, IconSearch } from './components/icons'
+
+// Cada pantalla se descarga solo cuando se abre: quien entra por el enlace
+// de un grupo ya no baja el Excel, el lector de QR ni las pantallas de asistencia.
+const Signup = lazy(() => import('./pages/Signup'))
+const Join = lazy(() => import('./pages/Join'))
+const EmployeeDashboard = lazy(() => import('./pages/EmployeeDashboard'))
+const AccountantQueue = lazy(() => import('./pages/AccountantQueue'))
+const InviteTeam = lazy(() => import('./pages/InviteTeam'))
+const Team = lazy(() => import('./pages/Team'))
+const JoinManual = lazy(() => import('./pages/JoinManual'))
+const Directory = lazy(() => import('./pages/Directory'))
+const JoinRequests = lazy(() => import('./pages/JoinRequests'))
+const Autonomo = lazy(() => import('./pages/Autonomo'))
+const NewAccount = lazy(() => import('./pages/NewAccount'))
+const Verify = lazy(() => import('./pages/Verify'))
+const MyIdentification = lazy(() => import('./pages/MyIdentification'))
+const Settings = lazy(() => import('./pages/Settings'))
+const AdminVerifications = lazy(() => import('./pages/AdminVerifications'))
+const ReceivingAccounts = lazy(() => import('./pages/ReceivingAccounts'))
+const GuestSubmit = lazy(() => import('./pages/GuestSubmit'))
+const GuestStatus = lazy(() => import('./pages/GuestStatus'))
+const GuestQueue = lazy(() => import('./pages/GuestQueue'))
+const Reports = lazy(() => import('./pages/Reports'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const AllCompaniesQueue = lazy(() => import('./pages/AllCompaniesQueue'))
+const PaymentGroups = lazy(() => import('./pages/PaymentGroups'))
+const PaymentGroupDetail = lazy(() => import('./pages/PaymentGroupDetail'))
+const CreateAccount = lazy(() => import('./pages/CreateAccount'))
+const CompanyHub = lazy(() => import('./pages/CompanyHub'))
+const MyAttendance = lazy(() => import('./pages/MyAttendance'))
+const MySchedule = lazy(() => import('./pages/MySchedule'))
+const QueueHub = lazy(() => import('./pages/QueueHub'))
+const AttendanceKiosk = lazy(() => import('./pages/AttendanceKiosk'))
+const AttendanceReports = lazy(() => import('./pages/AttendanceReports'))
 
 const OWNER_ROLES = ['propietario', 'admin']
 const QUEUE_ROLES = ['contador', 'propietario', 'supervisor', 'admin', 'auditor']
@@ -270,6 +273,7 @@ export default function App() {
   }, [navigate])
 
   return (
+    <Suspense fallback={<LoadingScreen />}>
     <Routes>
       <Route path="/login" element={session ? <Navigate to="/" replace /> : <Login />} />
       {/* /signup decide por sí mismo qué mostrar: si hay sesión pero sin
@@ -524,5 +528,6 @@ export default function App() {
       />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   )
 }

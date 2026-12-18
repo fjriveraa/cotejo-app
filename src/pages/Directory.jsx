@@ -74,7 +74,7 @@ export default function Directory() {
       </form>
 
       {error && <p className="error-text">{error}</p>}
-      {message && <p style={{ color: '#2B6459', fontSize: 13, marginBottom: 12 }}>{message}</p>}
+      {message && <p style={{ color: 'var(--teal-text)', fontSize: 13, marginBottom: 12 }}>{message}</p>}
 
       {!searched ? (
         <p className="empty-state">Escribe el nombre de la empresa para buscarla.</p>
@@ -88,7 +88,7 @@ export default function Directory() {
                 <div className="amount" style={{ fontSize: 14 }}>
                   {org.name}
                   {org.verification_status === 'verified' && (
-                    <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 600, color: '#2B6459' }}>✓ Verificada</span>
+                    <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 600, color: 'var(--teal-text)' }}>✓ Verificada</span>
                   )}
                 </div>
                 <div className="meta">

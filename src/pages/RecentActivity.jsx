@@ -95,9 +95,9 @@ export default function RecentActivity({ onSeen }) {
                   <span className="activity-icon" style={{ background: look.bg, color: look.fg }}>{look.icon}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 600, fontSize: 14 }}>{n.title}</div>
-                    {n.body && <div style={{ fontSize: 12.5, opacity: 0.7, marginTop: 2 }}>{n.body}</div>}
+                    {n.body && <div style={{ fontSize: 13, opacity: 0.7, marginTop: 2 }}>{n.body}</div>}
                   </div>
-                  <span style={{ fontSize: 11.5, opacity: 0.55, whiteSpace: 'nowrap' }}>{timeLabel(n.created_at)}</span>
+                  <span style={{ fontSize: 12, opacity: 0.55, whiteSpace: 'nowrap' }}>{timeLabel(n.created_at)}</span>
                 </div>
               )
             })}

@@ -172,7 +172,7 @@ function OrgTeam({ membership: myMembership }) {
                       value={m.role}
                       disabled={busyId === m.membership_id}
                       onChange={(e) => handleRoleChange(m, e.target.value)}
-                      style={{ fontSize: 12.5, padding: '4px 6px' }}
+                      style={{ fontSize: 13, padding: '4px 6px' }}
                     >
                       {/* Quien ya tiene un rol anterior lo conserva en la lista; para los demás solo hay tres. */}
                       {!INVITE_ROLES.some((r) => r.value === m.role) && <option value={m.role}>{roleLabel(m.role)}</option>}
@@ -182,10 +182,10 @@ function OrgTeam({ membership: myMembership }) {
                     </select>
                     {pendingReloj?.m.membership_id === m.membership_id && (
                       <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                        <select value={pendingReloj.branchId} onChange={(e) => setPendingReloj({ ...pendingReloj, branchId: e.target.value })} style={{ fontSize: 12.5, padding: '4px 6px' }}>
+                        <select value={pendingReloj.branchId} onChange={(e) => setPendingReloj({ ...pendingReloj, branchId: e.target.value })} style={{ fontSize: 13, padding: '4px 6px' }}>
                           {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                         </select>
-                        <button type="button" className="btn btn-secondary" style={{ fontSize: 12.5 }} onClick={() => handleRoleChange(m, 'marcador', pendingReloj.branchId)}>Confirmar sucursal</button>
+                        <button type="button" className="btn btn-secondary" style={{ fontSize: 13 }} onClick={() => handleRoleChange(m, 'marcador', pendingReloj.branchId)}>Confirmar sucursal</button>
                       </span>
                     )}
                     </>

@@ -15,7 +15,7 @@ export default function PublicPageHeader({ compact = false }) {
         <Link
           to="/registro"
           style={{
-            fontSize: 12.5, fontWeight: 600, textDecoration: 'none',
+            fontSize: 13, fontWeight: 600, textDecoration: 'none',
             padding: '6px 12px', borderRadius: 999,
             border: '1px solid currentColor', opacity: 0.85, whiteSpace: 'nowrap',
           }}
