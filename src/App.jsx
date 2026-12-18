@@ -30,6 +30,8 @@ const Settings = lazy(() => import('./pages/Settings'))
 const AdminVerifications = lazy(() => import('./pages/AdminVerifications'))
 const ReceivingAccounts = lazy(() => import('./pages/ReceivingAccounts'))
 const GuestSubmit = lazy(() => import('./pages/GuestSubmit'))
+const Privacy = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Privacy })))
+const Terms = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Terms })))
 const GuestStatus = lazy(() => import('./pages/GuestStatus'))
 const GuestQueue = lazy(() => import('./pages/GuestQueue'))
 const Reports = lazy(() => import('./pages/Reports'))
@@ -481,6 +483,10 @@ export default function App() {
           </ProtectedLayout>
         }
       />
+      <Route path="/privacidad" element={<Privacy />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/terminos" element={<Terms />} />
+      <Route path="/terms" element={<Terms />} />
       <Route path="/comprobante" element={<GuestSubmit />} />
       <Route path="/comprobante/estado/:token" element={<GuestStatus />} />
       <Route path="/comprobante/:organizationId" element={<GuestSubmit />} />

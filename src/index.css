@@ -1638,3 +1638,10 @@ h1, h2, h3, .display { letter-spacing: -0.015em; }
 .working-in-banner .org-name { text-transform: none; letter-spacing: 0; font-weight: 600; }
 .working-in-banner .badge { background: transparent; border: 1px solid var(--border); color: var(--ink); opacity: 0.75; }
 a.btn { text-decoration: none; }
+
+/* Páginas de privacidad y términos */
+.legal-body { font-size: 15px; line-height: 1.65; }
+.legal-body h2 { font-size: 18px; margin: 28px 0 8px; }
+.legal-body p { margin: 0 0 12px; }
+.legal-body ul { margin: 0 0 12px; padding-left: 20px; }
+.legal-body li { margin-bottom: 6px; }
