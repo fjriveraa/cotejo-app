@@ -1616,3 +1616,25 @@ select.org-select { padding: 6px 28px 6px 10px; border-radius: 10px; }
 @media (prefers-color-scheme: dark) {
   .actions-secondary .btn:hover:not(:disabled) { background: rgba(237, 231, 217, 0.06); }
 }
+
+/* ---------- Pasada de estilo sutil (18-dic) ----------
+   Menos sombra, menos mayúsculas y menos letra de máquina de escribir:
+   la información se ordena con espacio y peso, no con color. */
+:root { --shadow: 0 1px 2px rgba(42, 38, 32, 0.04); }
+@media (prefers-color-scheme: dark) { :root { --shadow: none; } }
+.card { box-shadow: none; }
+h1, h2, h3, .display { letter-spacing: -0.015em; }
+.badge {
+  font-family: var(--font-body); text-transform: none; letter-spacing: 0;
+  font-size: 11.5px; font-weight: 600; padding: 2px 9px;
+}
+.stat-tile { padding: 16px 10px; border-radius: 14px; }
+.stat-tile-accent { background: var(--card); border-color: var(--border); }
+.stat-value { font-family: var(--font-body); font-size: 24px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.menu-section-title, .compare-table th, .activity-day, .gq-grid dt, .att-filters label {
+  text-transform: none; letter-spacing: 0; font-size: 12px;
+}
+.working-in-banner { background: transparent; border-color: var(--border); }
+.working-in-banner .org-name { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.working-in-banner .badge { background: transparent; border: 1px solid var(--border); color: var(--ink); opacity: 0.75; }
+a.btn { text-decoration: none; }

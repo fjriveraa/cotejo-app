@@ -1075,7 +1075,7 @@ export default function PaymentGroupDetail() {
                     </div>
                     <div className="meta">
                       {m.expected_amount ? `Esperado: L ${Number(m.expected_amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}` : 'Sin monto esperado'}
-                      {m.source === 'auto' && ' · 🆕 nuevo, no estaba en la lista'}
+                      {m.source === 'auto' && ' · nuevo, no estaba en la lista'}
                     </div>
                     <PaymentStreak history={historyByMember[m.member_id]} />
                   </div>

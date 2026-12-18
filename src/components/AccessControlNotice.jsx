@@ -16,7 +16,7 @@ export default function AccessControlNotice() {
   }
   return (
     <div className="card" style={{ marginBottom: 20 }}>
-      <p style={{ margin: '0 0 4px', fontWeight: 700 }}>🆕 Control de acceso y de horarios</p>
+      <p style={{ margin: '0 0 4px', fontWeight: 600 }}><span style={{ fontSize: 11, fontWeight: 600, color: 'var(--teal-text)', border: '1px solid var(--border)', borderRadius: 999, padding: '1px 8px', marginRight: 8, verticalAlign: 2 }}>Nuevo</span>Control de acceso y de horarios</p>
       <p style={{ margin: '0 0 12px', fontSize: 14, opacity: 0.75 }}>
         Además de comprobantes, Cotejo registra la entrada, el almuerzo y la salida de tu equipo, y te deja armar los horarios, asignar turnos y ver reportes.
       </p>

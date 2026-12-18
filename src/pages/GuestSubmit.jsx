@@ -790,10 +790,10 @@ export default function GuestSubmit() {
                 Primero deposita <strong>L {(unitAmount * (qtyCfg.allow ? qty : 1)).toLocaleString('es-HN', { minimumFractionDigits: 2 })}</strong> a la cuenta
               </div>
             )}
-            <div style={{ maxWidth: 520, margin: '0 auto', padding: 5, border: '2px dashed var(--rust)', borderRadius: 16, boxSizing: 'border-box' }}>
-              <label htmlFor="file" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, width: '100%', minHeight: 50, fontSize: 16, fontWeight: 700, cursor: 'pointer', boxSizing: 'border-box', background: 'var(--rust)', color: '#fff', borderRadius: 11 }}>
+            <div style={{ maxWidth: 520, margin: '0 auto' }}>
+              <label htmlFor="file" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, width: '100%', minHeight: 52, fontSize: 16, fontWeight: 600, cursor: 'pointer', boxSizing: 'border-box', background: 'var(--teal-strong)', color: '#fff', borderRadius: 14 }}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4" /><path d="M7 9l5-5 5 5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
-                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, borderRadius: 11, background: '#fff', color: 'var(--rust-text)', fontSize: 13, fontWeight: 700 }}>2</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, borderRadius: 10, background: 'rgba(255,255,255,0.18)', color: '#fff', fontSize: 12, fontWeight: 600 }}>2</span>
                 Ya deposité · Subir comprobante
               </label>
             </div>

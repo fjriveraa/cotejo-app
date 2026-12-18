@@ -83,9 +83,7 @@ export default function PaymentGroups() {
     <div className="container">
       <h2 style={{ marginTop: 0 }}>Grupos</h2>
       <p style={{ opacity: 0.7, fontSize: 14, marginTop: -8, marginBottom: 24 }}>
-        Un grupo tiene su propio enlace y su propia lista de personas esperadas — para cobros recurrentes a un
-        conjunto conocido de gente (padres de familia, inquilinos, jugadores, vendedores) donde te interesa saber
-        quién ya pagó y quién falta, no solo recibir comprobantes sueltos.
+        Cobros que se repiten a la misma gente, con su propio enlace. Ves quién ya pagó y quién falta.
       </p>
 
       {error && (
