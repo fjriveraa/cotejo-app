@@ -101,7 +101,7 @@ function PaymentStreak({ history }) {
             height: 12,
             borderRadius: '50%',
             display: 'inline-block',
-            background: h.paid === null ? '#e5e7eb' : h.paid ? '#2B6459' : '#B91C1C'
+            background: h.paid === null ? '#e5e7eb' : h.paid ? '#306950' : '#B91C1C'
           }}
         />
       ))}
@@ -410,7 +410,7 @@ function ImportMembersForm({ groupId, organizationId, onImported }) {
         <div className="field">
           <label htmlFor="importFile">O sube una foto de la lista, o un archivo Excel/CSV</label>
           <input id="importFile" type="file" accept="image/*,.xlsx,.xls,.csv" onChange={handleFile} />
-          {fileStatus && <p style={{ fontSize: 12, marginTop: 4, color: fileStatus.startsWith('✓') ? '#2B6459' : 'inherit', opacity: fileStatus.startsWith('✓') ? 1 : 0.7 }}>{fileStatus}</p>}
+          {fileStatus && <p style={{ fontSize: 12, marginTop: 4, color: fileStatus.startsWith('✓') ? '#306950' : 'inherit', opacity: fileStatus.startsWith('✓') ? 1 : 0.7 }}>{fileStatus}</p>}
         </div>
         <div className="field">
           <label htmlFor="importText">Una persona por línea: nombre, identificador (opcional), monto esperado (opcional)</label>
@@ -526,7 +526,7 @@ function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel
           <label htmlFor="regFile">Foto del comprobante (opcional)</label>
           <input id="regFile" type="file" accept="image/*,application/pdf" onChange={handleFileChange} />
           {aiMessage && (
-            <p style={{ fontSize: 12, marginTop: 4, color: aiStatus === 'error' ? '#A2483A' : aiStatus === 'done' ? '#2B6459' : 'inherit' }}>
+            <p style={{ fontSize: 12, marginTop: 4, color: aiStatus === 'error' ? '#A63A36' : aiStatus === 'done' ? '#306950' : 'inherit' }}>
               {(aiStatus === 'uploading' || aiStatus === 'analyzing') && '⏳ '}
               {aiMessage}
             </p>

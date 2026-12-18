@@ -145,7 +145,7 @@ export default function PaymentGroups() {
                   </div>
                 </Link>
                 {kids.map((k) => (
-                  <Link key={k.group_id} to={`/grupos/${k.group_id}`} className="payment-row" style={{ textDecoration: 'none', color: 'inherit', marginLeft: 22, marginTop: 6, borderLeft: '3px solid #2B6459' }}>
+                  <Link key={k.group_id} to={`/grupos/${k.group_id}`} className="payment-row" style={{ textDecoration: 'none', color: 'inherit', marginLeft: 22, marginTop: 6, borderLeft: '3px solid #306950' }}>
                     <div>
                       <div style={{ fontWeight: 700, fontSize: 16 }}>
                         {parentOf[k.group_id]?.label || k.name}

@@ -188,7 +188,7 @@ export default function ScheduleImport({ orgId, employees, branches, onClose, on
               {names.map((n) => (
                 <div key={n} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                   <span style={{ minWidth: 120 }}>«{n}» →</span>
-                  <select value={empMap[n]} onChange={(e) => setEmpMap({ ...empMap, [n]: e.target.value })} style={{ borderColor: empMap[n] ? undefined : '#A2483A' }}>
+                  <select value={empMap[n]} onChange={(e) => setEmpMap({ ...empMap, [n]: e.target.value })} style={{ borderColor: empMap[n] ? undefined : '#A63A36' }}>
                     <option value="">— sin asignar (se omite) —</option>
                     {empOptions.map((o) => <option key={o.key} value={o.key}>{o.name}</option>)}
                   </select>

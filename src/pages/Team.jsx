@@ -158,7 +158,7 @@ function OrgTeam({ membership: myMembership }) {
                   {m.status === 'disabled' && <span style={{ marginLeft: 8 }}>· fuera del equipo</span>}
                   {' · desde '}{new Date(m.created_at).toLocaleDateString('es-HN')}
                   {' · '}
-                  <span style={{ color: m.has_id ? '#2B6459' : '#B45309' }}>
+                  <span style={{ color: m.has_id ? '#306950' : '#B45309' }}>
                     {m.has_id ? `✓ ID: ${m.id_number || 'foto agregada'}` : 'Sin identificación'}
                   </span>
                 </div>

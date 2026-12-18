@@ -9,9 +9,9 @@ import { IconBell } from '../components/icons'
 // aquí porque ya viven (y desaparecen solos al resolverse) en "Por hacer".
 const HIDDEN_TYPES = ['payment_pending', 'guest_submission']
 const TYPE_LOOK = {
-  payment_confirmed: { icon: '✓', bg: 'rgba(43,100,89,0.14)', fg: '#2B6459' },
+  payment_confirmed: { icon: '✓', bg: 'rgba(43,100,89,0.14)', fg: '#306950' },
   confirmation_reversed: { icon: '↺', bg: 'rgba(185,129,47,0.18)', fg: '#8A5A00' },
-  risk_flag: { icon: '!', bg: 'rgba(162,72,58,0.14)', fg: '#A2483A' },
+  risk_flag: { icon: '!', bg: 'rgba(162,72,58,0.14)', fg: '#A63A36' },
   attendance_reminder: { icon: '⏱', bg: 'rgba(42,38,32,0.08)', fg: 'inherit' }
 }
 

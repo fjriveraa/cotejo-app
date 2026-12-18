@@ -191,7 +191,7 @@ function LunchCountdown({ lunch }) {
       <div style={{ fontSize: 13, opacity: 0.7 }}>
         {paused ? 'Almuerzo en pausa' : over ? 'Tiempo de almuerzo excedido' : 'Te queda de almuerzo'}
       </div>
-      <div style={{ fontSize: 40, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: over ? '#A2483A' : 'inherit' }}>{formatClock(left)}</div>
+      <div style={{ fontSize: 40, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: over ? '#A63A36' : 'inherit' }}>{formatClock(left)}</div>
       <div style={{ fontSize: 12, opacity: 0.6 }}>Almuerzo estipulado: {formatMinutes(lunch.stipulated_minutes)}. Si te interrumpen, toca “Pausar”.</div>
     </div>
   )

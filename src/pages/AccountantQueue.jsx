@@ -169,7 +169,7 @@ export function EvidenceModal({ payment, onClose }) {
                           {typeof row.confidence === 'number' && (
                             <span
                               className="confidence-dot"
-                              style={{ background: row.confidence >= 0.7 ? '#2B6459' : row.confidence > 0 ? '#B08900' : '#A2483A' }}
+                              style={{ background: row.confidence >= 0.7 ? '#306950' : row.confidence > 0 ? '#B08900' : '#A63A36' }}
                               title={`${Math.round(row.confidence * 100)}% confianza`}
                             />
                           )}
@@ -772,7 +772,7 @@ export default function AccountantQueue({ embedded = false }) {
                     <div
                       style={{
                         fontSize: 13, fontWeight: 700, letterSpacing: 0.2,
-                        color: p.transaction_date && isPlausibleTransactionDate(p.transaction_date) ? '#2B6459' : '#B08900'
+                        color: p.transaction_date && isPlausibleTransactionDate(p.transaction_date) ? '#306950' : '#B08900'
                       }}
                     >
                       {!p.transaction_date && '⚠ Fecha no detectada'}

@@ -93,15 +93,15 @@ function buildItems(report) {
       shown.forEach((ln, i) => g.fillText(ln, PAD, y + 92 + i * 48))
       const base = y + 92 + (shown.length - 1) * 48
       g.fillStyle = '#4a4438'; g.font = font('400', 24); g.fillText(`Informe de cobros · ${nowText()}`, PAD, base + 42)
-      g.textAlign = 'right'; g.fillStyle = '#2B6459'; g.font = font('700', 32); g.fillText('Cotejo', W - PAD, y + 42)
-      g.fillStyle = '#2B6459'; g.fillRect(PAD, y + 218, W - PAD * 2, 3)
+      g.textAlign = 'right'; g.fillStyle = '#306950'; g.font = font('700', 32); g.fillText('Cotejo', W - PAD, y + 42)
+      g.fillStyle = '#306950'; g.fillRect(PAD, y + 218, W - PAD * 2, 3)
     }
   })
   items.push({
     h: 170,
     draw(g, y) {
       const boxes = [
-        ['TOTAL CONFIRMADO', money(report.totals.amount), '#16483F'],
+        ['TOTAL CONFIRMADO', money(report.totals.amount), '#173D2E'],
         [report.totals.units > report.totals.ok ? 'UNIDADES CONFIRMADAS' : 'PAGOS CONFIRMADOS', String(report.totals.units > report.totals.ok ? report.totals.units : report.totals.ok), COLORS.ok],
         ['EN REVISIÓN', String(report.totals.rev), COLORS.rev],
         ['FALTAN', String(report.totals.no), COLORS.no]
@@ -109,7 +109,7 @@ function buildItems(report) {
       const gap = 16, bw = (W - PAD * 2 - gap * 3) / 4
       boxes.forEach(([label, value, color], i) => {
         const x = PAD + i * (bw + gap)
-        g.fillStyle = '#F7F5EF'
+        g.fillStyle = '#F6F7F5'
         if (g.roundRect) { g.beginPath(); g.roundRect(x, y + 10, bw, 130, 16); g.fill() } else g.fillRect(x, y + 10, bw, 130)
         g.textAlign = 'left'; g.textBaseline = 'alphabetic'
         g.fillStyle = '#7d7668'; g.font = font('700', 17); g.fillText(label, x + 20, y + 48)
@@ -123,7 +123,7 @@ function buildItems(report) {
         h: 84,
         draw(g, y) {
           g.textAlign = 'left'; g.textBaseline = 'alphabetic'
-          g.fillStyle = '#16483F'; g.font = font('700', 32)
+          g.fillStyle = '#173D2E'; g.font = font('700', 32)
           g.fillText(`${s.label}${s.amount != null ? ` · ${money(s.amount)}` : ''}`, PAD, y + 50)
           g.textAlign = 'right'; g.fillStyle = '#4a4438'; g.font = font('400', 22)
           g.fillText(`${s.ok} confirmados${s.units > s.ok ? ` (${s.units} uds.)` : ''} · ${money(s.total)}${s.rev ? ` · ${s.rev} en revisión` : ''}${s.no ? ` · ${s.no} faltan` : ''}`, W - PAD, y + 50)

@@ -32,17 +32,17 @@ export function scheduleToPng({ orgName, title, period, days, rows, legend }) {
   g.fillStyle = '#7d7668'; g.font = font('700', 12); spaced((orgName || '').toUpperCase(), pad, pad + 8, 1.5)
   g.fillStyle = '#1f1b14'; g.font = font('700', 28); g.fillText(title, pad, pad + 42)
   g.fillStyle = '#4a4438'; g.font = font('400', 15); g.fillText(period, pad, pad + 64)
-  g.textAlign = 'right'; g.fillStyle = '#2B6459'; g.font = font('700', 20); g.fillText('Cotejo', W - pad, pad + 14)
+  g.textAlign = 'right'; g.fillStyle = '#306950'; g.font = font('700', 20); g.fillText('Cotejo', W - pad, pad + 14)
   g.fillStyle = '#9a9384'; g.font = font('400', 11); g.fillText('Control de asistencia', W - pad, pad + 32)
   g.textAlign = 'left'
-  g.fillStyle = '#2B6459'; g.fillRect(pad, topH - 14, W - pad * 2, 2)
+  g.fillStyle = '#306950'; g.fillRect(pad, topH - 14, W - pad * 2, 2)
 
   // Días
   const gx = pad + nameW
   days.forEach((d, i) => {
     const dow = (new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7
     const x = gx + colW * i
-    if (dow >= 5) { g.fillStyle = '#F7F5EF'; g.fillRect(x, topH, colW, headH + rowH * rows.length) }
+    if (dow >= 5) { g.fillStyle = '#F6F7F5'; g.fillRect(x, topH, colW, headH + rowH * rows.length) }
     g.textAlign = 'center'; g.textBaseline = 'middle'
     g.fillStyle = '#9a9384'; g.font = font('700', 11); g.fillText(DAY[dow], x + colW / 2, topH + 20)
     g.fillStyle = '#1f1b14'; g.font = font('700', 20); g.fillText(d.slice(8), x + colW / 2, topH + 42)
@@ -67,7 +67,7 @@ export function scheduleToPng({ orgName, title, period, days, rows, legend }) {
         return
       }
       if (cell.off) {
-        g.textAlign = 'center'; g.fillStyle = '#A2483A'; g.font = font('700', 11)
+        g.textAlign = 'center'; g.fillStyle = '#A63A36'; g.font = font('700', 11)
         const t = 'LIBRE', tw = [...t].reduce((a, ch) => a + g.measureText(ch).width + 2, -2)
         let tx = x + w / 2 - tw / 2; g.textAlign = 'left'
         for (const ch of t) { g.fillText(ch, tx, yy + h / 2); tx += g.measureText(ch).width + 2 }
@@ -130,9 +130,9 @@ export function tableToPng({ orgName, title, period, cols, rows, note }) {
   g.fillStyle = '#7d7668'; g.font = font('700', 12); spaced((orgName || '').toUpperCase(), pad, pad + 8, 1.5)
   g.fillStyle = '#1f1b14'; g.font = font('700', 28); g.fillText(title, pad, pad + 42)
   g.fillStyle = '#4a4438'; g.font = font('400', 15); g.fillText(period, pad, pad + 64)
-  g.textAlign = 'right'; g.fillStyle = '#2B6459'; g.font = font('700', 20); g.fillText('Cotejo', W - pad, pad + 14)
+  g.textAlign = 'right'; g.fillStyle = '#306950'; g.font = font('700', 20); g.fillText('Cotejo', W - pad, pad + 14)
   g.fillStyle = '#9a9384'; g.font = font('400', 11); g.fillText('Control de asistencia', W - pad, pad + 32)
-  g.fillStyle = '#2B6459'; g.fillRect(pad, topH - 14, W - pad * 2, 2)
+  g.fillStyle = '#306950'; g.fillRect(pad, topH - 14, W - pad * 2, 2)
 
   const xs = []; let x = pad
   cols.forEach((col) => { xs.push(x); x += col.w })

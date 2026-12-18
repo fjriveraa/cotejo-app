@@ -191,7 +191,7 @@ function ReportTab({ orgId, orgName, employees, branches, canSupervise }) {
     const sorted = [...rows].sort((a, b) => (a.work_date < b.work_date ? -1 : 1))
     const ids = new Set(rows.map((r) => r.membership_id))
     const hm = (m) => `${Math.floor((m || 0) / 60)}:${String(Math.round((m || 0) % 60)).padStart(2, '0')}`
-    const red = '#A2483A'
+    const red = '#A63A36'
     let cols, tableRows, title
     if (ids.size === 1) {
       title = `Asistencia de ${shortName(rows[0].employee_name)}`
@@ -367,7 +367,7 @@ function DayRows({ rows, onOpenDetail }) {
                   {r.lunch_flag && <div style={{ color: 'var(--rust-text)', fontWeight: 700, fontSize: 12 }}>⚠ No cuadra ({r.lunch_diff_minutes > 0 ? '+' : ''}{r.lunch_diff_minutes} min) · revisar cámaras</div>}
                 </td>
                 <td style={td}>{formatMinutes(r.worked_minutes)}</td>
-                <td style={{ ...td, color: r.late_minutes > 0 ? '#A2483A' : undefined, fontWeight: r.late_minutes > 0 ? 700 : 400 }}>{r.late_minutes > 0 ? `${r.late_minutes} min` : '—'}</td>
+                <td style={{ ...td, color: r.late_minutes > 0 ? '#A63A36' : undefined, fontWeight: r.late_minutes > 0 ? 700 : 400 }}>{r.late_minutes > 0 ? `${r.late_minutes} min` : '—'}</td>
                 <td style={td}>{r.overtime_minutes > 0 ? formatMinutes(r.overtime_minutes) : '—'}</td>
                 <td style={td}>{r.incomplete ? <span title="Marcas incompletas" style={{ color: '#92400E' }}>⚠</span> : ''}</td>
               </>
@@ -399,10 +399,10 @@ function EmployeeRows({ rows, onOpenDetail }) {
               <td style={{ ...td, ...stickyName }}><strong>{name}</strong></td>
               <td style={td}>{s.days}</td>
               <td style={td}>{formatMinutes(s.worked)}</td>
-              <td style={{ ...td, color: s.late > 0 ? '#A2483A' : undefined, fontWeight: s.late > 0 ? 700 : 400 }}>{s.late}</td>
+              <td style={{ ...td, color: s.late > 0 ? '#A63A36' : undefined, fontWeight: s.late > 0 ? 700 : 400 }}>{s.late}</td>
               <td style={td}>{s.lateDays}</td>
               <td style={td}>{s.overtime > 0 ? formatMinutes(s.overtime) : '—'}</td>
-              <td style={{ ...td, color: s.absences > 0 ? '#A2483A' : undefined }}>{s.absences}</td>
+              <td style={{ ...td, color: s.absences > 0 ? '#A63A36' : undefined }}>{s.absences}</td>
             </tr>
           )
         })}
@@ -703,7 +703,7 @@ function ScheduleTab({ orgId, employees: allEmployees, branches, canEdit, onEmpl
                   const dow = (new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7
                   const isToday = d === hondurasDateStr()
                   return (
-                    <th key={d} style={{ minWidth: compact ? 58 : 92, padding: '4px 2px', textAlign: 'center', fontWeight: 600, borderRadius: 10, background: isToday ? '#2B6459' : dow >= 5 ? 'rgba(0,0,0,0.04)' : 'transparent', color: isToday ? '#fff' : 'var(--ink-soft, #7d7668)' }}>
+                    <th key={d} style={{ minWidth: compact ? 58 : 92, padding: '4px 2px', textAlign: 'center', fontWeight: 600, borderRadius: 10, background: isToday ? '#306950' : dow >= 5 ? 'rgba(0,0,0,0.04)' : 'transparent', color: isToday ? '#fff' : 'var(--ink-soft, #7d7668)' }}>
                       <div style={{ fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase' }}>{['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'][dow]}</div>
                       <div style={{ fontSize: 18, fontWeight: 700, color: isToday ? '#fff' : 'var(--ink, #1f1b14)' }}>{d.slice(8)}</div>
                     </th>
@@ -760,7 +760,7 @@ function ScheduleTab({ orgId, employees: allEmployees, branches, canEdit, onEmpl
                             style={{
                               width: '100%', minHeight: 54, overflow: 'hidden', borderRadius: 10, fontSize: 12, lineHeight: 1.25, padding: '4px 2px', cursor: canEdit ? 'pointer' : 'default',
                               display: 'grid', placeItems: 'center', alignContent: 'center',
-                              color: vac ? '#8A5A00' : off ? '#A2483A' : 'var(--ink, #1f1b14)',
+                              color: vac ? '#8A5A00' : off ? '#A63A36' : 'var(--ink, #1f1b14)',
                               border: vac ? '1px solid rgba(201,146,30,0.55)' : off ? '1px solid rgba(162,72,58,0.35)' : c ? `1px ${c.is_default ? 'dashed' : 'solid'} ${col.border}` : '1px dashed rgba(0,0,0,0.12)',
                               background: vac ? 'rgba(201,146,30,0.16)' : off ? 'rgba(162,72,58,0.10)' : c ? col.bg : 'transparent'
                             }}
@@ -873,7 +873,7 @@ function PersonView({ days, items, offs, employees, profiles }) {
                 <td style={td}>{type}</td>
                 <td style={td}>{pr?.mode === 'variable' ? 'Libre' : starts.length ? starts.join(' / ') : '—'}</td>
                 <td style={td}>{ends.length ? ends.join(' / ') : '—'}</td>
-                <td style={{ ...td, color: myOffs.length ? '#A2483A' : undefined, textTransform: 'capitalize' }}>{myOffs.length ? myOffs.join(', ') : '—'}</td>
+                <td style={{ ...td, color: myOffs.length ? '#A63A36' : undefined, textTransform: 'capitalize' }}>{myOffs.length ? myOffs.join(', ') : '—'}</td>
                 <td style={td}>{brs.length ? brs.join(', ') : '—'}</td>
               </tr>
             )
@@ -1056,7 +1056,7 @@ function ScheduleEditor({ orgId, branches, edit, onClose, onSaved }) {
             <button type="button" className="btn btn-secondary" style={{ fontSize: 12, padding: '2px 8px' }} onClick={() => pickRange([0, 1, 2, 3, 4, 5, 6])}>Toda la semana</button>
           </div>
         </div>
-        {edit.off && <p style={{ margin: 0, color: edit.vac ? '#8A5A00' : '#A2483A', fontWeight: 700 }}>{edit.vac ? 'Este día está registrado como vacaciones.' : 'Este día está marcado como libre.'} Si guardas un turno, deja de serlo.</p>}
+        {edit.off && <p style={{ margin: 0, color: edit.vac ? '#8A5A00' : '#A63A36', fontWeight: 700 }}>{edit.vac ? 'Este día está registrado como vacaciones.' : 'Este día está marcado como libre.'} Si guardas un turno, deja de serlo.</p>}
         <label>Hora de entrada <input type="time" value={start} onChange={(e) => setStart(e.target.value)} required /></label>
         <label>Hora de almuerzo asignada (opcional) <input type="time" value={lunch} onChange={(e) => setLunch(e.target.value)} /></label>
         <label>Hora de salida (opcional) <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>

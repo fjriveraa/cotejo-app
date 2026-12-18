@@ -429,7 +429,7 @@ export default function GuestQueue({ embedded = false }) {
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 8, marginBottom: 8 }}>
             {['todos', ...bankNames].map((b) => {
               const selected = activeFilter === b
-              const color = b === 'todos' ? '#2B6459' : b === NO_BANK ? '#6B7280' : bankColor(b)
+              const color = b === 'todos' ? '#306950' : b === NO_BANK ? '#6B7280' : bankColor(b)
               return (
                 <button
                   key={b}

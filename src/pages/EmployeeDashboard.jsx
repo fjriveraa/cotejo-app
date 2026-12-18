@@ -297,7 +297,7 @@ export default function EmployeeDashboard() {
                 style={{
                   fontSize: 13,
                   marginTop: 6,
-                  color: aiStatus === 'error' ? '#A2483A' : aiStatus === 'done' ? '#2B6459' : 'inherit',
+                  color: aiStatus === 'error' ? '#A63A36' : aiStatus === 'done' ? '#306950' : 'inherit',
                   opacity: aiStatus === 'uploading' || aiStatus === 'analyzing' ? 0.7 : 1
                 }}
               >

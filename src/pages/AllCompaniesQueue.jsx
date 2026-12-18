@@ -351,7 +351,7 @@ export default function AllCompaniesQueue() {
                     <div
                       style={{
                         fontSize: 13, fontWeight: 700,
-                        color: p.transaction_date && isPlausibleTransactionDate(p.transaction_date) ? '#2B6459' : '#B08900'
+                        color: p.transaction_date && isPlausibleTransactionDate(p.transaction_date) ? '#306950' : '#B08900'
                       }}
                     >
                       {!p.transaction_date && '⚠ Fecha no detectada'}
