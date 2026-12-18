@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { IconUsers, IconMail, IconInbox, IconBuilding, IconChart, IconShield } from '../components/icons'
+import { useDialog } from '../hooks/useDialog'
 
 const OWNER_ROLES = ['propietario', 'admin']
 
@@ -17,6 +18,7 @@ const VERIFICATION_BADGE = {
 // nada los presentaba como partes de un mismo lugar. Esta pantalla los junta
 // como lo que en realidad son: todo lo que le pertenece a ESTA empresa.
 export default function CompanyHub() {
+  const dialog = useDialog()
   const { membership, refreshMemberships } = useAuth()
   const navigate = useNavigate()
   const orgName = membership?.organizations?.name || (membership?.organizations?.org_type === 'autonomo' ? 'tu negocio' : 'tu empresa')
@@ -83,9 +85,13 @@ export default function CompanyHub() {
   const canManageAtt = ['propietario', 'admin'].includes(membership?.role)
   async function toggleAttendance() {
     const next = !attOn
-    if (!next && !window.confirm('¿Desactivar asistencia y horarios? Se esconden los botones, pero no se borra nada: al volver a activarla todo sigue ahí.')) return
+    if (!next && !(await dialog.confirm({
+      title: '¿Desactivar asistencia y horarios?',
+      message: 'Se esconden los botones, pero no se borra nada: al volver a activarla todo sigue ahí.',
+      confirmLabel: 'Desactivar'
+    }))) return
     const { error } = await supabase.rpc('set_attendance_enabled', { p_organization_id: membership.organization_id, p_enabled: next })
-    if (error) { alert(error.message); return }
+    if (error) { await dialog.confirm({ title: 'No se pudo cambiar', message: error.message, confirmLabel: 'Entendido' }); return }
     refreshMemberships()
   }
   const cards = [

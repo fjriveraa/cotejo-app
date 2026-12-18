@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import EvidenceViewer from '../components/EvidenceViewer'
 import Loading from '../components/Loading'
+import { useDialog } from '../hooks/useDialog'
 import {
   EVENT_LABELS, CORRECTABLE_EVENTS, hondurasDateStr, formatTime, formatDateLong, addDays, mondayOf,
   monthKey, monthLabel, weekKey, weekLabel, formatMinutes, summarize
@@ -411,6 +412,7 @@ function EmployeeRows({ rows, onOpenDetail }) {
 }
 
 function DayDetail({ orgId, row, canEdit, onClose, onChanged }) {
+  const dialog = useDialog()
   const [punches, setPunches] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -430,8 +432,15 @@ function DayDetail({ orgId, row, canEdit, onClose, onChanged }) {
   useEffect(() => { load() }, [load])
 
   async function voidPunch(p) {
-    const reason = window.prompt('Motivo para anular esta marca (queda en el historial):')
-    if (!reason || !reason.trim()) return
+    const reason = await dialog.prompt({
+      title: 'Anular marca',
+      message: 'Escribe el motivo. Queda en el historial.',
+      multiline: true,
+      required: true,
+      confirmLabel: 'Anular',
+      danger: true
+    })
+    if (!reason) return
     const { error: err } = await supabase.rpc('void_attendance_punch', { p_punch_id: p.punch_id, p_reason: reason })
     if (err) { setError(err.message); return }
     await load()
@@ -549,6 +558,7 @@ function lastDayOfMonth(firstDay) {
 }
 
 function ScheduleTab({ orgId, employees: allEmployees, branches, canEdit, onEmployeesChanged }) {
+  const dialog = useDialog()
   const { membership: authMembership } = useAuth()
   const orgDisplayName = authMembership?.organizations?.name || ''
   // Quien está fuera del horario (ej. el reloj de la tienda o el propietario) no sale en la cuadrícula.
@@ -787,7 +797,7 @@ function ScheduleTab({ orgId, employees: allEmployees, branches, canEdit, onEmpl
         </div>
       )}
       {importOpen && <ScheduleImport orgId={orgId} employees={employees} branches={branches} onClose={() => setImportOpen(false)} onSaved={() => { setImportOpen(false); load() }} />}
-      {profileEdit && <ProfileEditor orgId={orgId} branches={branches} edit={profileEdit} onClose={() => setProfileEdit(null)} onRemove={() => { if (window.confirm(`¿Sacar a ${profileEdit.name} del horario? Sus marcas y turnos ya guardados se conservan.`)) { setIncluded(profileEdit.membership_id, false); setProfileEdit(null) } }} onSaved={(ok) => { setProfileEdit(null); setMsg(ok ? '✓ Horario base guardado.' : null); load() }} />}
+      {profileEdit && <ProfileEditor orgId={orgId} branches={branches} edit={profileEdit} onClose={() => setProfileEdit(null)} onRemove={async () => { if (await dialog.confirm({ title: `¿Sacar a ${profileEdit.name} del horario?`, message: 'Sus marcas y turnos ya guardados se conservan.', confirmLabel: 'Sacar del horario', danger: true })) { setIncluded(profileEdit.membership_id, false); setProfileEdit(null) } }} onSaved={(ok) => { setProfileEdit(null); setMsg(ok ? '✓ Horario base guardado.' : null); load() }} />}
       {edit && <ScheduleEditor orgId={orgId} branches={branches} edit={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load() }} />}
     </div>
   )
@@ -1071,6 +1081,7 @@ function ScheduleEditor({ orgId, branches, edit, onClose, onSaved }) {
 /* ------------------------------------------------------------------ */
 
 function CorrectionsTab({ orgId, canReview }) {
+  const dialog = useDialog()
   const [status, setStatus] = useState('pending')
   const [list, setList] = useState([])
   const [loading, setLoading] = useState(true)
@@ -1091,7 +1102,15 @@ function CorrectionsTab({ orgId, canReview }) {
   async function review(c, approve) {
     let notes = null
     if (!approve) {
-      notes = window.prompt('Motivo del rechazo (opcional):') || null
+      notes = await dialog.prompt({
+        title: 'Rechazar corrección',
+        message: 'Motivo del rechazo (opcional).',
+        multiline: true,
+        confirmLabel: 'Rechazar',
+        danger: true
+      })
+      if (notes === null) return
+      notes = notes || null
     }
     setBusyId(c.correction_id)
     const { error: err } = await supabase.rpc('review_attendance_correction', { p_correction_id: c.correction_id, p_approve: approve, p_notes: notes })
@@ -1135,6 +1154,7 @@ function CorrectionsTab({ orgId, canReview }) {
 /* ------------------------------------------------------------------ */
 
 function BranchesCard({ orgId, branches, onChanged }) {
+  const dialog = useDialog()
   const [newName, setNewName] = useState('')
   const [editing, setEditing] = useState(null) // { id, name }
   const [busy, setBusy] = useState(false)
@@ -1167,7 +1187,7 @@ function BranchesCard({ orgId, branches, onChanged }) {
               <strong style={{ flex: 1 }}>{b.name}</strong>
               <button type="button" className="btn btn-secondary" style={{ fontSize: 12 }} onClick={() => setEditing({ id: b.id, name: b.name })}>Renombrar</button>
               <button type="button" className="btn btn-secondary" style={{ fontSize: 12 }} disabled={busy || branches.length <= 1}
-                onClick={() => { if (window.confirm(`¿Desactivar la sucursal ${b.name}? Los turnos ya guardados se conservan.`)) save({ p_branch_id: b.id, p_name: b.name, p_active: false }) }}>
+                onClick={async () => { if (await dialog.confirm({ title: `¿Desactivar la sucursal ${b.name}?`, message: 'Los turnos ya guardados se conservan.', confirmLabel: 'Desactivar', danger: true })) save({ p_branch_id: b.id, p_name: b.name, p_active: false }) }}>
                 Desactivar
               </button>
             </>
@@ -1184,6 +1204,7 @@ function BranchesCard({ orgId, branches, onChanged }) {
 }
 
 function ConfigTab({ orgId, branches, onBranchesChanged }) {
+  const dialog = useDialog()
   const [settings, setSettings] = useState(null)
   const [devices, setDevices] = useState([])
   const [error, setError] = useState(null)
@@ -1221,7 +1242,7 @@ function ConfigTab({ orgId, branches, onBranchesChanged }) {
   }
 
   async function deactivate(d) {
-    if (!window.confirm(`¿Desactivar "${d.name}"? Dejará de poder registrar marcas.`)) return
+    if (!(await dialog.confirm({ title: `¿Desactivar "${d.name}"?`, message: 'Dejará de poder registrar marcas.', confirmLabel: 'Desactivar', danger: true }))) return
     const { error: err } = await supabase.rpc('deactivate_attendance_device', { p_device_id: d.device_id })
     if (err) { setError(err.message); return }
     load()

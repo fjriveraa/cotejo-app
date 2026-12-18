@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { EVENT_LABELS, BUTTON_LABELS, formatTime, hondurasDateStr, formatMinutes } from '../lib/attendance'
 import Loading from '../components/Loading'
+import { useDialog } from '../hooks/useDialog'
 
 // Pantalla del dispositivo de la sucursal (tableta o teléfono fijo). El
 // empleado muestra su QR frente a la cámara; en el mismo instante se guarda
@@ -18,6 +19,7 @@ const OWNER_ROLES = ['propietario', 'admin']
 // la app; la cuenta de reloj (que no tiene otra pantalla) cierra sesión.
 function KioskBar({ dark, onBack, backLabel = '← Atrás' }) {
   const { membership, signOut } = useAuth()
+  const dialog = useDialog()
   const navigate = useNavigate()
   const isReloj = membership?.role === 'marcador'
   const style = {
@@ -26,9 +28,14 @@ function KioskBar({ dark, onBack, backLabel = '← Atrás' }) {
     border: dark ? 'none' : '1px solid rgba(0,0,0,0.2)',
     borderRadius: 10, padding: '8px 14px', fontSize: 14, fontWeight: 600, cursor: 'pointer'
   }
-  function exit() {
+  async function exit() {
     if (isReloj) {
-      if (window.confirm('¿Cerrar sesión de esta sucursal? Dejará de detectar entradas hasta que vuelvan a entrar.')) signOut()
+      if (await dialog.confirm({
+        title: '¿Cerrar sesión de esta sucursal?',
+        message: 'Dejará de detectar entradas hasta que vuelvan a entrar.',
+        confirmLabel: 'Cerrar sesión',
+        danger: true
+      })) signOut()
     } else {
       navigate('/')
     }

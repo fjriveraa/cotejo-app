@@ -6,6 +6,7 @@ import { SkeletonPaymentList } from '../components/Skeleton'
 import OnboardingTour, { hasSeenOnboarding } from '../components/OnboardingTour'
 import { isPlausibleTransactionDate, parseLocalDate } from '../lib/dateSanity'
 import Loading from '../components/Loading'
+import { useDialog } from '../hooks/useDialog'
 
 const STATUS_LABELS = {
   pending: 'Pendiente',
@@ -353,6 +354,7 @@ export function EvidenceThumb({ path, onClick }) {
 }
 
 export default function AccountantQueue({ embedded = false }) {
+  const dialog = useDialog()
   const { membership } = useAuth()
   const [payments, setPayments] = useState([])
   const [loading, setLoading] = useState(true)
@@ -586,8 +588,22 @@ export default function AccountantQueue({ embedded = false }) {
   }
   const handleUnderReview = (p) => callRpc('mark_under_review', p)
 
-  function handleNotFound(p) {
-    const reason = window.prompt('¿Por qué no aparece este pago? (motivo breve)')
+  async function handleNotFound(p) {
+    const reason = await dialog.prompt({
+      title: 'No aparece en el banco',
+      detail: [
+        `${p.currency} ${Number(p.amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}`,
+        p.origin_account_holder,
+        p.bank,
+        p.transaction_date ? parseLocalDate(p.transaction_date).toLocaleDateString('es-HN') : null
+      ].filter(Boolean).join(' · '),
+      message: '¿Por qué no aparece este pago? Queda en el historial.',
+      placeholder: 'Ej.: revisé el 21 y el 22 de nov. y no está',
+      multiline: true,
+      required: true,
+      confirmLabel: 'Marcar no encontrado',
+      danger: true
+    })
     if (reason === null) return
     callRpc('mark_not_found', p, { p_reason: reason })
   }

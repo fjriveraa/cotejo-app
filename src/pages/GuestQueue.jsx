@@ -7,6 +7,7 @@ import { SkeletonPaymentList } from '../components/Skeleton'
 import { isPlausibleTransactionDate, parseLocalDate } from '../lib/dateSanity'
 import EvidenceViewer from '../components/EvidenceViewer'
 import { canonicalBank, bankColor, NO_BANK } from '../lib/bankGroups'
+import { useDialog } from '../hooks/useDialog'
 
 function ViewEvidence({ path }) {
   const [open, setOpen] = useState(false)
@@ -250,6 +251,7 @@ function GuestArchive({ rows, loading, error }) {
 }
 
 export default function GuestQueue({ embedded = false }) {
+  const dialog = useDialog()
   const { membership } = useAuth()
   const [items, setItems] = useState([])
   const [archive, setArchive] = useState([])
@@ -317,7 +319,16 @@ export default function GuestQueue({ embedded = false }) {
   async function decide(item, approve, presetNotes = null) {
     let reviewNotes = presetNotes
     if (!approve && presetNotes === null) {
-      reviewNotes = window.prompt('¿Por qué no se pudo confirmar? (esto lo va a ver la persona que lo envió, sé breve y claro)')
+      reviewNotes = await dialog.prompt({
+        title: 'No se pudo confirmar',
+        detail: `${formatMoney(item.currency, item.amount)} · ${item.submitter_name || 'Sin nombre'}`,
+        message: 'Escribe el motivo. La persona que lo envió lo va a ver, así que sé breve y claro.',
+        placeholder: 'Ej.: no aparece en el banco con esa referencia',
+        multiline: true,
+        required: true,
+        confirmLabel: 'Enviar motivo',
+        danger: true
+      })
       if (reviewNotes === null) return
     }
     setBusyId(item.submission_id)
@@ -337,7 +348,13 @@ export default function GuestQueue({ embedded = false }) {
   }
 
   async function discard(item) {
-    const ok = window.confirm('¿Descartar este envío? Se saca de la cola y no cuenta como pago (útil para duplicados o capturas equivocadas). Quien lo envió verá que no se registró.')
+    const ok = await dialog.confirm({
+      title: '¿Descartar este envío?',
+      detail: `${formatMoney(item.currency, item.amount)} · ${item.submitter_name || 'Sin nombre'}`,
+      message: 'Se saca de la cola y no cuenta como pago. Sirve para duplicados o capturas equivocadas. Quien lo envió verá que no se registró.',
+      confirmLabel: 'Descartar',
+      danger: true
+    })
     if (!ok) return
     setBusyId(item.submission_id)
     setError(null)

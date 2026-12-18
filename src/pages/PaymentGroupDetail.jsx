@@ -8,6 +8,7 @@ import { groupImageUrl, compressImage, MAX_GROUP_IMAGES } from '../lib/groupImag
 import { fetchGroupReport, reportToPng, reportToPdf, reportToXlsx, reportFilename, saveOrShareFile } from '../lib/groupReport'
 import { SkeletonPaymentList } from '../components/Skeleton'
 import Loading from '../components/Loading'
+import { useDialog } from '../hooks/useDialog'
 
 // Palabras que ayudan a reconocer qué columna es cuál en un Excel/CSV con
 // encabezados. Si no se reconoce ninguna, se asume el mismo orden que ya
@@ -116,16 +117,23 @@ function MonthHistorySection({ groupId, period, paidCount, totalCount, defaultOp
   const [open, setOpen] = useState(defaultOpen)
   const [members, setMembers] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+
+  // Si la consulta falla no se guarda una lista vacía: eso hacía parecer que
+  // nadie pagó ese mes y además ya no se volvía a intentar.
+  async function fetchMembers() {
+    setLoading(true)
+    setLoadError(false)
+    const { data, error } = await supabase.rpc('list_payment_group_members', { p_group_id: groupId, p_period: period })
+    setLoading(false)
+    if (error) { setLoadError(true); return }
+    setMembers(data || [])
+  }
 
   async function toggle() {
     const next = !open
     setOpen(next)
-    if (next && members === null) {
-      setLoading(true)
-      const { data } = await supabase.rpc('list_payment_group_members', { p_group_id: groupId, p_period: period })
-      setLoading(false)
-      setMembers(data || [])
-    }
+    if (next && members === null && !loading) fetchMembers()
   }
 
   const complete = totalCount > 0 && paidCount >= totalCount
@@ -144,6 +152,12 @@ function MonthHistorySection({ groupId, period, paidCount, totalCount, defaultOp
       {open && (
         <div style={{ padding: '0 14px 12px' }}>
           {loading && <Loading label="Cargando" small />}
+          {loadError && !loading && (
+            <p style={{ fontSize: 12, margin: '4px 0' }}>
+              <span className="error-text">No se pudo cargar este mes.</span>{' '}
+              <button type="button" className="btn btn-secondary" style={{ fontSize: 12, padding: '4px 10px', marginLeft: 4 }} onClick={fetchMembers}>Reintentar</button>
+            </p>
+          )}
           {members && members.length === 0 && <p style={{ fontSize: 12, opacity: 0.6 }}>Nadie en la lista ese mes.</p>}
           {members && members.map((m) => (
             <div key={m.member_id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '6px 0', borderTop: '1px solid #f1f1f1' }}>
@@ -543,6 +557,7 @@ function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel
 }
 
 export default function PaymentGroupDetail() {
+  const dialog = useDialog()
   const { groupId } = useParams()
   const navigate = useNavigate()
   const { membership } = useAuth()
@@ -677,7 +692,11 @@ export default function PaymentGroupDetail() {
 
   async function toggleArchive() {
     const archiving = group.active
-    if (archiving && !window.confirm(`¿Archivar "${group.name}"?\n\nEl enlace del grupo dejará de funcionar y ya no se podrán enviar comprobantes por él. Todo se conserva y puedes reactivarlo cuando quieras.`)) return
+    if (archiving && !(await dialog.confirm({
+      title: `¿Archivar "${group.name}"?`,
+      message: 'El enlace del grupo dejará de funcionar y ya no se podrán enviar comprobantes por él. Todo se conserva y puedes reactivarlo cuando quieras.',
+      confirmLabel: 'Archivar'
+    }))) return
     setManageBusy(true)
     const { error: e } = await supabase.rpc('set_payment_group_active', { p_group_id: groupId, p_active: !archiving })
     setManageBusy(false)
@@ -767,13 +786,20 @@ export default function PaymentGroupDetail() {
   }
 
   async function removeImage(path) {
-    if (!window.confirm('¿Quitar esta imagen del grupo?')) return
+    if (!(await dialog.confirm({ title: '¿Quitar esta imagen del grupo?', confirmLabel: 'Quitar', danger: true }))) return
     setImgError(null)
     try { await saveImages(images.filter((p) => p !== path)) } catch (err) { setImgError(err?.message || 'No se pudo quitar.') }
   }
 
   async function deleteGroup() {
-    const typed = window.prompt(`Eliminar "${group.name}" es definitivo: se borra la lista de personas y el enlace.\nLos comprobantes ya enviados se conservan, pero sin grupo.\n\nEscribe el nombre del grupo para confirmar:`)
+    const typed = await dialog.prompt({
+      title: `¿Eliminar "${group.name}"?`,
+      message: 'Es definitivo: se borra la lista de personas y el enlace.\nLos comprobantes ya enviados se conservan, pero sin grupo.\n\nEscribe el nombre del grupo para confirmar.',
+      placeholder: group.name,
+      required: true,
+      confirmLabel: 'Eliminar',
+      danger: true
+    })
     if (typed === null) return
     if (typed.trim().toLowerCase() !== group.name.trim().toLowerCase()) { setError('El nombre no coincide. No se eliminó nada.'); return }
     setManageBusy(true)

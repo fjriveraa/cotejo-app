@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import { IconUsers } from '../components/icons'
 import { INVITE_ROLES, roleLabel } from '../lib/roles'
 import Loading from '../components/Loading'
+import { useDialog } from '../hooks/useDialog'
 
 
 function ViewIdDoc({ path }) {
@@ -25,6 +26,7 @@ function ViewIdDoc({ path }) {
 }
 
 function OrgTeam({ membership: myMembership }) {
+  const dialog = useDialog()
   const { refreshMemberships } = useAuth()
   const [members, setMembers] = useState([])
   const [loading, setLoading] = useState(true)
@@ -68,7 +70,13 @@ function OrgTeam({ membership: myMembership }) {
   }
 
   async function handleRemove(m) {
-    if (!window.confirm(`¿Quitar a ${m.email} del equipo? Va a perder acceso, pero puedes reactivarlo después.`)) return
+    if (!(await dialog.confirm({
+      title: '¿Quitar del equipo?',
+      detail: m.email,
+      message: 'Va a perder acceso, pero puedes reactivarlo después.',
+      confirmLabel: 'Quitar',
+      danger: true
+    }))) return
     setBusyId(m.membership_id)
     setError(null)
     const { error } = await supabase.rpc('remove_team_member', { p_membership_id: m.membership_id })

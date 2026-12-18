@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
 import { AuthProvider } from './hooks/useAuth.jsx'
 import { ToastProvider } from './hooks/useToast.jsx'
+import { DialogProvider } from './hooks/useDialog.jsx'
 import { isNativeApp } from './lib/appUrl'
 import './index.css'
 
@@ -32,9 +33,11 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
       <ToastProvider>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
+        <DialogProvider>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </DialogProvider>
       </ToastProvider>
     </BrowserRouter>
   </React.StrictMode>
