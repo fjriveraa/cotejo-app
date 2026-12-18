@@ -1594,3 +1594,25 @@ select.org-select { padding: 6px 28px 6px 10px; border-radius: 10px; }
   .payment-list > .payment-row, .payment-list > .gq-card, .row-leaving { animation: none !important; }
   .btn:active:not(:disabled) { transform: none; }
 }
+
+/* ---------- Estilo sutil (18-dic) ----------
+   Una sola acción fuerte por tarjeta (Confirmar). Las demás son botones
+   delineados con el color solo en el texto, para que la cola se vea limpia. */
+.actions-row-tiered .btn-primary {
+  min-height: 44px; flex: 0 0 auto; border-radius: 10px;
+  font-size: 15px; letter-spacing: 0.01em;
+}
+.actions-secondary .btn {
+  background: transparent; border: 1px solid var(--border);
+  border-radius: 10px; font-weight: 500;
+  min-height: 36px; padding: 6px 8px;
+}
+.actions-secondary { align-items: center; }
+.group-header { margin-top: 20px; }
+.actions-secondary .btn-secondary { color: var(--ink); opacity: 0.85; }
+.actions-secondary .btn-amber { color: var(--amber); }
+.actions-secondary .btn-rust { color: var(--rust-text); }
+.actions-secondary .btn:hover:not(:disabled) { background: rgba(42, 38, 32, 0.04); }
+@media (prefers-color-scheme: dark) {
+  .actions-secondary .btn:hover:not(:disabled) { background: rgba(237, 231, 217, 0.06); }
+}
