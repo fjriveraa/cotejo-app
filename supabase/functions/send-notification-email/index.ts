@@ -209,8 +209,8 @@ Deno.serve(async (req) => {
   // El asunto lleva el dato concreto (monto/banco o quién envió) en vez de
   // solo el título genérico -- es lo primero que se lee en la bandeja, sin
   // abrir el correo, así que es donde más vale la pena ser específico.
-  const isReminder = notification.type === "attendance_reminder"
-  const subject = highlight && !isReminder ? `${notification.title} · ${highlight}` : notification.title
+  // En el recordatorio de marcación el título ya es el mensaje completo.
+  const subject = highlight && !isReminderType ? `${notification.title} · ${highlight}` : notification.title
 
   // El preheader es el fragmento que Gmail/Outlook muestran junto al
   // asunto en la bandeja, antes de abrir -- sin uno propio, toman texto al

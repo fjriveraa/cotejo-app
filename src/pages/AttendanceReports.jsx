@@ -1282,14 +1282,6 @@ function ConfigTab({ orgId, branches, onBranchesChanged }) {
             </span>
           </label>
 
-          <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', opacity: 0.5 }}>
-            <input type="checkbox" disabled style={{ marginTop: 4 }} />
-            <span>
-              Reconocimiento facial <em>(próximamente)</em>
-              <small style={{ display: 'block' }}>Verificará que quien marca es el empleado. Requiere consentimiento por escrito y revisar la ley de tu país.</small>
-            </span>
-          </label>
-
           <h2 style={{ margin: '8px 0 0', fontSize: 18 }}>Reglas de tiempo</h2>
           <label>Almuerzo estipulado (minutos)
             <input type="number" min="0" max="240" value={settings.lunch_max_minutes} onChange={(e) => setSettings({ ...settings, lunch_max_minutes: e.target.value })} />

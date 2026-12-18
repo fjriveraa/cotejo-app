@@ -1,46 +1,34 @@
-# Cotejo — App (Fase 2)
+# Cotejo
 
-App real React + Vite conectada al proyecto Supabase **COTEJO** (`leprvnyswebmuohvvabd`), siguiendo el mismo patrón que FiguSwitch: React/Vite + Supabase + Vercel + GitHub.
+Control de comprobantes de pago, grupos de cobro y asistencia para negocios. En producción en **cotejo.net**.
 
-## Qué incluye esta fase
+## Cómo está hecho
 
-- Login real con Supabase Auth (email + contraseña).
-- Vista de **empleado** (Marta) para registrar comprobantes: sube evidencia al bucket privado `evidence`, inserta en `payment_records` con `verification_status = 'pending'`.
-- Vista de **contadora** (Ana) con cola de pagos pendientes agrupada por banco/cuenta, con acciones que llaman **exclusivamente** a las funciones RPC ya blindadas en la base de datos (nunca UPDATE directo):
-  - `confirm_payment`
-  - `mark_under_review`
-  - `mark_not_found` (pide motivo)
-  - `void_as_duplicate` (pide el ID del pago original)
-- Control de concurrencia optimista: cada acción envía `p_expected_version` con la versión actual del registro.
+- **App web:** React 18 + Vite, una sola página (`src/`). Las pantallas se cargan por partes (`React.lazy` en `src/App.jsx`).
+- **Base de datos:** Supabase, proyecto **COTEJO** (`leprvnyswebmuohvvabd`). Toda acción sensible pasa por funciones RPC con RLS; la app nunca hace UPDATE directo a pagos.
+- **Funciones del servidor:** `supabase/functions/` (Deno). Todas las que están publicadas en Supabase tienen su copia aquí.
+- **Cambios de base de datos:** `supabase/migrations/`.
+- **Publicación:** Vercel publica solo al hacer push a `main`.
+- **App de iPhone:** Capacitor 6 (`ios/`, id `net.cotejo.app`).
 
-## Cómo correr localmente
+## Correr en la Mac
 
 ```bash
 npm install
-cp .env.example .env.local   # ya trae la URL y la publishable key del proyecto COTEJO
+cp .env.example .env.local   # URL y llave pública del proyecto COTEJO
 npm run dev
 ```
 
-## Usuarios de prueba (ya sembrados en la base de datos)
+Cuenta de prueba: `prueba@cotejo.net`, empresa "Prueba Cotejo (no usar)". La contraseña está en `.env.test.local`, que no se sube a GitHub.
 
-- Hay usuarios de prueba sembrados en la base de datos (empleado y contadora); pide los correos al dueño del proyecto.
+## Publicar una función del servidor
 
-(Las contraseñas las definió el usuario directamente en Supabase Auth.)
+```bash
+supabase functions deploy <nombre> --project-ref leprvnyswebmuohvvabd
+```
 
-## Desplegar (patrón FiguSwitch)
+Las funciones públicas (webhooks, enlace de FARO) llevan `--no-verify-jwt`; revisa `verify_jwt` en el panel antes de volver a publicarlas.
 
-1. Crear un repositorio nuevo en GitHub (ej. `cotejo-app`) y subir este código.
-2. Importar el repo en Vercel.
-3. En Vercel, configurar las variables de entorno:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-4. Deploy. Framework preset: Vite.
+## Claves
 
-## Siguientes fases (no incluidas todavía)
-
-- UI de notificaciones (tabla `notifications` ya existe con fanout por rol).
-- UI de comparación de posibles duplicados.
-- Integración de IA/OCR vía Edge Function (Fase 5 del brief).
-- Piloto interno en FARO HN (Fase 6).
-
-Desplegado en Vercel el 2026-09-25 11:07 hora Honduras.
+Ninguna clave va en el código. Las de las funciones están en los secretos de Supabase y la clave interna de los avisos está en el baúl (`vault`, nombre `internal_webhook_secret`).
