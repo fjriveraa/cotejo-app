@@ -114,7 +114,7 @@ function PaymentStreak({ history }) {
 // (todos pagaron), abierta si a alguien le falta, igual que las fases del mundial en
 // FiguSwitch (una fase se colapsa sola solo cuando ya se jugó completa). La lista de
 // integrantes de ese mes se carga solo al abrir la sección, no de una vez con todo lo demás.
-function MonthHistorySection({ groupId, period, paidCount, totalCount, defaultOpen }) {
+function MonthHistorySection({ groupId, period, paidCount, totalCount, defaultOpen, groupDefault }) {
   const [open, setOpen] = useState(defaultOpen)
   const [members, setMembers] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -164,7 +164,7 @@ function MonthHistorySection({ groupId, period, paidCount, totalCount, defaultOp
             <div key={m.member_id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '6px 0', borderTop: '1px solid var(--border)' }}>
               <span style={{ fontSize: 13 }}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}</span>
               <span style={{ fontSize: 12, opacity: 0.7 }}>
-                {m.pay_state === 'paid' ? `✓ ${stateLine(m)}` : m.pay_state === 'missing' ? '✗ No pagó' : stateLine(m)}
+                {m.pay_state === 'paid' ? `✓ ${stateLine(m, groupDefault)}` : m.pay_state === 'missing' ? '✗ No pagó' : stateLine(m, groupDefault)}
               </span>
             </div>
           ))}
@@ -260,13 +260,14 @@ function money(n, currency = 'HNL') {
 }
 
 // Estado del mes de una persona, en palabras claras.
-function stateLine(m) {
+function stateLine(m, groupDefault = null) {
+  const exp = m.expected_amount ?? groupDefault
   const cur = m.paid_currency || 'HNL'
   const qty = m.paid_quantity > 1 ? ` · ×${m.paid_quantity}` : ''
   if (m.pay_state === 'paid') return `${money(m.confirmed_amount, cur)}${qty} · ${m.entry_method === 'manual' ? 'Registrado a mano' : 'Confirmado'}`
   if (m.pay_state === 'review') return `${money(m.review_amount, cur)} en revisión${Number(m.confirmed_amount) > 0 ? ` · ${money(m.confirmed_amount, cur)} ya confirmado` : ''}`
-  if (m.pay_state === 'partial') return `Abonó ${money(m.confirmed_amount, cur)}${m.expected_amount ? ` de ${money(m.expected_amount, cur)}` : ''}`
-  return m.expected_amount ? `Esperado: ${money(m.expected_amount)}` : 'Sin monto esperado'
+  if (m.pay_state === 'partial') return `Abonó ${money(m.confirmed_amount, cur)}${exp ? ` de ${money(exp, cur)}` : ''}`
+  return exp ? `Esperado: ${money(exp)}` : 'Sin monto esperado'
 }
 
 function lastMonths(n = 6) {
@@ -502,8 +503,9 @@ function ImportMembersForm({ groupId, organizationId, onImported }) {
   )
 }
 
-function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel, monthly }) {
-  const owed = member.expected_amount && Number(member.confirmed_amount) > 0 ? Math.max(0, Number(member.expected_amount) - Number(member.confirmed_amount)) : member.expected_amount
+function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel, monthly, groupDefault }) {
+  const exp = member.expected_amount ?? groupDefault
+  const owed = exp && Number(member.confirmed_amount) > 0 ? Math.max(0, Number(exp) - Number(member.confirmed_amount)) : exp
   const [amount, setAmount] = useState(owed || '')
   const [period, setPeriod] = useState(currentMonthKey())
   const [currency, setCurrency] = useState('HNL')
@@ -1184,7 +1186,7 @@ export default function PaymentGroupDetail() {
                       {m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}
                     </div>
                     <div className="meta">
-                      <span className={m.pay_state === 'partial' ? 'state-partial' : ''}>{stateLine(m)}</span>
+                      <span className={m.pay_state === 'partial' ? 'state-partial' : ''}>{stateLine(m, group?.default_expected_amount)}</span>
                       {m.source === 'auto' && ' · nuevo, no estaba en la lista'}
                     </div>
                     <PaymentStreak history={historyByMember[m.member_id]} />
@@ -1203,6 +1205,7 @@ export default function PaymentGroupDetail() {
                 </div>
                 {registeringFor === m.member_id && (
                   <RegisterPaymentForm
+                    groupDefault={group?.default_expected_amount}
                     monthly={isMonthly}
                     groupId={groupId}
                     organizationId={group.organization_id}
@@ -1226,7 +1229,7 @@ export default function PaymentGroupDetail() {
               <div key={m.member_id} className="payment-row">
                 <div>
                   <div className="amount" style={{ fontSize: 15 }}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}</div>
-                  <div className="meta"><span className="state-review">{stateLine(m)}</span></div>
+                  <div className="meta"><span className="state-review">{stateLine(m, group?.default_expected_amount)}</span></div>
                   <PaymentStreak history={historyByMember[m.member_id]} />
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
@@ -1247,7 +1250,7 @@ export default function PaymentGroupDetail() {
               <div key={m.member_id} className="payment-row">
                 <div>
                   <div className="amount" style={{ fontSize: 15 }}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}</div>
-                  <div className="meta">{stateLine(m)}</div>
+                  <div className="meta">{stateLine(m, group?.default_expected_amount)}</div>
                   <PaymentStreak history={historyByMember[m.member_id]} />
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
@@ -1271,6 +1274,7 @@ export default function PaymentGroupDetail() {
           <h3 style={{ fontSize: 15, marginTop: 28, marginBottom: 8 }}>Historial</h3>
           {pastPeriods.map((p) => (
             <MonthHistorySection
+              groupDefault={group?.default_expected_amount}
               key={p.period}
               groupId={groupId}
               period={p.period}
