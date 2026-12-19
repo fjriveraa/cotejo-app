@@ -14,7 +14,7 @@ create table if not exists public.outgoing_folders (
   installments int check (installments is null or installments between 1 and 360),
   installment_amount numeric(14,2) check (installment_amount is null or installment_amount >= 0),
   currency text not null default 'HNL' check (currency in ('HNL', 'USD')),
-  share_token text not null unique default encode(gen_random_bytes(12), 'hex'),
+  share_token text not null unique default replace(gen_random_uuid()::text, '-', ''),
   archived boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
