@@ -16,8 +16,9 @@ const nowText = () => {
 const money = (n) => `L ${Number(n || 0).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 function statusOf(m) {
-  if (m.paid && m.entry_status === 'confirmed') return { key: 'ok', text: m.entry_method === 'manual' ? 'Registrado' : 'Confirmado' }
-  if (m.paid) return { key: 'rev', text: 'En revisión' }
+  if (m.pay_state === 'paid') return { key: 'ok', text: m.entry_method === 'manual' ? 'Registrado' : 'Confirmado' }
+  if (m.pay_state === 'review') return { key: 'rev', text: 'En revisión' }
+  if (m.pay_state === 'partial') return { key: 'no', text: 'Abonó (incompleto)' }
   return { key: 'no', text: 'Falta' }
 }
 
@@ -36,13 +37,14 @@ export async function fetchGroupReport(supabase, { groupId, group, kids, orgName
         name: m.display_name || '',
         identifier: m.identifier || '',
         expected: m.expected_amount != null ? Number(m.expected_amount) : (t.amount != null ? Number(t.amount) : null),
-        paid: m.paid ? Number(m.paid_amount || 0) : 0,
-        qty: m.paid ? Number(m.paid_quantity || 1) : 0,
+        paid: Number(m.confirmed_amount || 0) + Number(m.review_amount || 0),
+        confirmed: Number(m.confirmed_amount || 0),
+        qty: m.submissions_count > 0 ? Number(m.paid_quantity || 1) : 0,
         status: st.key,
         statusText: st.text,
         date: m.submitted_at || null
       }
-    }).sort((a, b) => (a.status === b.status ? a.name.localeCompare(b.name, 'es') : ({ ok: 0, rev: 1, no: 2 }[a.status] - { ok: 0, rev: 1, no: 2 }[b.status])))
+    }).sort((a, b) => (a.status === b.status ? a.name.localeCompare(b.name, 'es', { numeric: true }) : ({ ok: 0, rev: 1, no: 2 }[a.status] - { ok: 0, rev: 1, no: 2 }[b.status])))
     sections.push({
       label: t.label,
       amount: t.amount != null ? Number(t.amount) : null,
@@ -50,7 +52,7 @@ export async function fetchGroupReport(supabase, { groupId, group, kids, orgName
       ok: rows.filter((r) => r.status === 'ok').length,
       rev: rows.filter((r) => r.status === 'rev').length,
       no: rows.filter((r) => r.status === 'no').length,
-      total: rows.filter((r) => r.status === 'ok').reduce((s, r) => s + r.paid, 0),
+      total: rows.reduce((s, r) => s + r.confirmed, 0),
       units: rows.filter((r) => r.status === 'ok').reduce((s, r) => s + r.qty, 0)
     })
   }

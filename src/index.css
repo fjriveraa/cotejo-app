@@ -2100,3 +2100,8 @@ a.home-stat:hover { border-color: rgba(48, 105, 80, 0.35); }
 .ev-notes summary { cursor: pointer; opacity: 0.6; font-weight: 600; }
 .ev-notes p { margin: 6px 0 0; opacity: 0.7; line-height: 1.5; }
 @media (prefers-color-scheme: dark) { .ev-summary { background: rgba(131, 196, 155, 0.15); color: #83C49B; } .ev-summary.is-warn { background: rgba(176, 137, 0, 0.15); } .ev-close { background: rgba(255,255,255,0.1); color: inherit; } }
+
+/* ---------- Cobros: estados del mes (19-dic) ---------- */
+.state-review { color: var(--amber); font-weight: 600; }
+.state-partial { color: var(--amber); font-weight: 600; }
+.move-period { width: auto; min-width: 0; font-size: 12.5px; padding: 5px 26px 5px 10px; border-radius: 999px; text-transform: capitalize; }

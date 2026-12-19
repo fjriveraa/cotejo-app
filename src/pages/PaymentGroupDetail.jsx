@@ -96,13 +96,13 @@ function PaymentStreak({ history }) {
       {history.map((h) => (
         <span
           key={h.period}
-          title={`${formatPeriodLabel(h.period)}${h.paid === null ? ': todavía no estaba en el grupo' : h.paid ? ': pagó' : ': no pagó'}`}
+          title={`${formatPeriodLabel(h.period)}${h.paid === null ? ': todavía no estaba en el grupo' : h.paid ? ': pagó' : h.review ? ': en revisión' : ': no pagó'}`}
           style={{
             width: 12,
             height: 12,
             borderRadius: '50%',
             display: 'inline-block',
-            background: h.paid === null ? '#e5e7eb' : h.paid ? '#306950' : 'var(--rust-text)'
+            background: h.paid === null ? '#e5e7eb' : h.paid ? '#306950' : h.review ? 'var(--amber)' : 'var(--rust-text)'
           }}
         />
       ))}
@@ -164,7 +164,7 @@ function MonthHistorySection({ groupId, period, paidCount, totalCount, defaultOp
             <div key={m.member_id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '6px 0', borderTop: '1px solid var(--border)' }}>
               <span style={{ fontSize: 13 }}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}</span>
               <span style={{ fontSize: 12, opacity: 0.7 }}>
-                {m.paid ? `✓ L ${Number(m.paid_amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}${m.paid_quantity > 1 ? ` · ×${m.paid_quantity}` : ''}` : '✗ No pagó'}
+                {m.pay_state === 'paid' ? `✓ ${stateLine(m)}` : m.pay_state === 'missing' ? '✗ No pagó' : stateLine(m)}
               </span>
             </div>
           ))}
@@ -255,8 +255,52 @@ function WhatsAppShare({ link, text, phone, label = 'WhatsApp', big = false }) {
   )
 }
 
-function money(n) {
-  return `L ${Number(n).toLocaleString('es-HN', { minimumFractionDigits: 2 })}`
+function money(n, currency = 'HNL') {
+  return `${currency === 'USD' ? '$' : 'L'} ${Number(n || 0).toLocaleString('es-HN', { minimumFractionDigits: 2 })}`
+}
+
+// Estado del mes de una persona, en palabras claras.
+function stateLine(m) {
+  const cur = m.paid_currency || 'HNL'
+  const qty = m.paid_quantity > 1 ? ` · ×${m.paid_quantity}` : ''
+  if (m.pay_state === 'paid') return `${money(m.confirmed_amount, cur)}${qty} · ${m.entry_method === 'manual' ? 'Registrado a mano' : 'Confirmado'}`
+  if (m.pay_state === 'review') return `${money(m.review_amount, cur)} en revisión${Number(m.confirmed_amount) > 0 ? ` · ${money(m.confirmed_amount, cur)} ya confirmado` : ''}`
+  if (m.pay_state === 'partial') return `Abonó ${money(m.confirmed_amount, cur)}${m.expected_amount ? ` de ${money(m.expected_amount, cur)}` : ''}`
+  return m.expected_amount ? `Esperado: ${money(m.expected_amount)}` : 'Sin monto esperado'
+}
+
+function lastMonths(n = 6) {
+  const out = []
+  const d = new Date()
+  for (let i = -1; i < n; i++) {
+    const x = new Date(d.getFullYear(), d.getMonth() - i, 1)
+    out.push(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`)
+  }
+  return out
+}
+
+function currentMonthKey() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+// Mover el último pago de una persona a otro mes (por si lo mandó en el mes equivocado).
+function MovePeriod({ submissionId, period, onMoved }) {
+  const [busy, setBusy] = useState(false)
+  if (!submissionId) return null
+  async function change(e) {
+    const next = e.target.value
+    if (!next || next === period) return
+    setBusy(true)
+    const { error } = await supabase.rpc('set_guest_submission_period', { p_submission_id: submissionId, p_period: next })
+    setBusy(false)
+    if (!error) onMoved()
+  }
+  return (
+    <select className="move-period" value={period} disabled={busy} onChange={change} aria-label="Mes al que corresponde este pago">
+      {lastMonths(11).map((k) => <option key={k} value={k}>{formatPeriodLabel(k)}</option>)}
+    </select>
+  )
 }
 
 function AddMemberForm({ groupId, onAdded }) {
@@ -458,8 +502,11 @@ function ImportMembersForm({ groupId, organizationId, onImported }) {
   )
 }
 
-function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel }) {
-  const [amount, setAmount] = useState(member.expected_amount || '')
+function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel, monthly }) {
+  const owed = member.expected_amount && Number(member.confirmed_amount) > 0 ? Math.max(0, Number(member.expected_amount) - Number(member.confirmed_amount)) : member.expected_amount
+  const [amount, setAmount] = useState(owed || '')
+  const [period, setPeriod] = useState(currentMonthKey())
+  const [currency, setCurrency] = useState('HNL')
   const [transactionDate, setTransactionDate] = useState('')
   const [notes, setNotes] = useState('')
   const [evidencePath, setEvidencePath] = useState(null)
@@ -528,7 +575,9 @@ function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel
       p_amount: Number(amount),
       p_transaction_date: transactionDate || null,
       p_notes: notes.trim() || null,
-      p_evidence_path: evidencePath
+      p_evidence_path: evidencePath,
+      p_period: monthly ? period : null,
+      p_currency: currency
     })
     setBusy(false)
     if (error) {
@@ -558,8 +607,22 @@ function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel
         </div>
         <div className="field">
           <label htmlFor="regAmount">Monto</label>
-          <input id="regAmount" type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+          <div style={{ display: 'flex', gap: 8 }}>
+            <select aria-label="Moneda" value={currency} onChange={(e) => setCurrency(e.target.value)} style={{ flex: '0 0 84px' }}>
+              <option value="HNL">L</option>
+              <option value="USD">$</option>
+            </select>
+            <input id="regAmount" type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} required style={{ flex: 1 }} />
+          </div>
         </div>
+        {monthly && (
+          <div className="field">
+            <label htmlFor="regPeriod">Mes que paga</label>
+            <select id="regPeriod" value={period} onChange={(e) => setPeriod(e.target.value)}>
+              {lastMonths(11).map((k) => <option key={k} value={k}>{formatPeriodLabel(k)}</option>)}
+            </select>
+          </div>
+        )}
         <div className="field">
           <label htmlFor="regDate">Fecha (opcional)</label>
           <input id="regDate" type="date" value={transactionDate} onChange={(e) => setTransactionDate(e.target.value)} />
@@ -853,8 +916,13 @@ export default function PaymentGroupDetail() {
 
   const origin = getCanonicalOrigin()
   const groupLink = `${origin}/g/${group.link_code}`
-  const paidCount = members.filter((m) => m.paid).length
-  const pending = members.filter((m) => !m.paid)
+  const activeMembers = members.filter((m) => m.active !== false)
+  const paidCount = activeMembers.filter((m) => m.pay_state === 'paid').length
+  const pending = activeMembers.filter((m) => m.pay_state === 'missing' || m.pay_state === 'partial')
+  const inReview = activeMembers.filter((m) => m.pay_state === 'review')
+  const paidList = activeMembers.filter((m) => m.pay_state === 'paid')
+  const isMonthly = group.period_type === 'monthly'
+  const thisMonth = currentMonthKey()
   const historyByMember = {}
   memberHistory.forEach((h) => { historyByMember[h.member_id] = h.history })
   // El mes actual ya se muestra completo arriba (Faltan / Ya pagaron), así que el historial
@@ -875,10 +943,10 @@ export default function PaymentGroupDetail() {
 
       <div className="share-hero">
         {members.length > 0 && (
-          <div className="share-progress" aria-label={`${paidCount} de ${members.length} pagaron`}>
+          <div className="share-progress" aria-label={`${paidCount} de ${activeMembers.length} pagaron`}>
             <div className="share-progress-top">
-              <span><strong>{paidCount}</strong> de {members.length} pagaron</span>
-              <span>{Math.round((paidCount / members.length) * 100)}%</span>
+              <span><strong>{paidCount}</strong> de {activeMembers.length} pagaron{inReview.length ? ` · ${inReview.length} en revisión` : ''}</span>
+              <span>{activeMembers.length ? Math.round((paidCount / activeMembers.length) * 100) : 0}%</span>
             </div>
             <div className="share-bar"><span style={{ width: `${(paidCount / members.length) * 100}%` }} /></div>
           </div>
@@ -1116,7 +1184,7 @@ export default function PaymentGroupDetail() {
                       {m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}
                     </div>
                     <div className="meta">
-                      {m.expected_amount ? `Esperado: L ${Number(m.expected_amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}` : 'Sin monto esperado'}
+                      <span className={m.pay_state === 'partial' ? 'state-partial' : ''}>{stateLine(m)}</span>
                       {m.source === 'auto' && ' · nuevo, no estaba en la lista'}
                     </div>
                     <PaymentStreak history={historyByMember[m.member_id]} />
@@ -1135,6 +1203,7 @@ export default function PaymentGroupDetail() {
                 </div>
                 {registeringFor === m.member_id && (
                   <RegisterPaymentForm
+                    monthly={isMonthly}
                     groupId={groupId}
                     organizationId={group.organization_id}
                     member={m}
@@ -1148,24 +1217,41 @@ export default function PaymentGroupDetail() {
         </>
       )}
 
+      {inReview.length > 0 && (
+        <>
+          <h3 style={{ fontSize: 15, marginBottom: 8 }}>En revisión ({inReview.length})</h3>
+          <p style={{ fontSize: 12.5, opacity: 0.65, margin: '-4px 0 10px' }}>Mandaron comprobante y falta confirmarlo en Revisar. Todavía no cuentan como pagados.</p>
+          <div className="payment-list" style={{ marginBottom: 24 }}>
+            {inReview.map((m) => (
+              <div key={m.member_id} className="payment-row">
+                <div>
+                  <div className="amount" style={{ fontSize: 15 }}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}</div>
+                  <div className="meta"><span className="state-review">{stateLine(m)}</span></div>
+                  <PaymentStreak history={historyByMember[m.member_id]} />
+                </div>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                  {isMonthly && canManage && <MovePeriod submissionId={m.submission_id} period={thisMonth} onMoved={load} />}
+                  {m.evidence_path && <ViewEvidence path={m.evidence_path} />}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
       {paidCount > 0 && (
         <>
           <h3 style={{ fontSize: 15, marginBottom: 8 }}>Ya pagaron ({paidCount})</h3>
           <div className="payment-list">
-            {members.filter((m) => m.paid).map((m) => (
+            {paidList.map((m) => (
               <div key={m.member_id} className="payment-row">
                 <div>
-                  <div className="amount" style={{ fontSize: 15 }}>
-                    {m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}
-                  </div>
-                  <div className="meta">
-                    L {Number(m.paid_amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
-                    {m.paid_quantity > 1 ? ` · ×${m.paid_quantity}` : ''}
-                    {' · '}{m.entry_method === 'manual' ? 'Registrado manualmente' : m.entry_status === 'confirmed' ? 'Comprobante confirmado' : 'Comprobante en revisión'}
-                  </div>
+                  <div className="amount" style={{ fontSize: 15 }}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}</div>
+                  <div className="meta">{stateLine(m)}</div>
                   <PaymentStreak history={historyByMember[m.member_id]} />
                 </div>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                  {isMonthly && canManage && <MovePeriod submissionId={m.submission_id} period={thisMonth} onMoved={load} />}
                   {m.evidence_path && <ViewEvidence path={m.evidence_path} />}
                   <CopyLink link={`${origin}/g/${group.link_code}/${m.member_code}`} />
                 </div>

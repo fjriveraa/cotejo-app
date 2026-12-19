@@ -66,6 +66,17 @@ async function computePerceptualHash(file) {
   }
 }
 
+function monthKey(offset) {
+  const d = new Date()
+  const x = new Date(d.getFullYear(), d.getMonth() + offset, 1)
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`
+}
+function monthName(k) {
+  const [y, m] = k.split('-').map(Number)
+  const t = new Date(y, m - 1, 1).toLocaleDateString('es-HN', { month: 'long', year: 'numeric' })
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+
 export default function GuestSubmit() {
   const navigate = useNavigate()
   const { organizationId, linkCode, memberCode } = useParams() // organizationId: enlace directo de empresa; linkCode: enlace de grupo
@@ -87,6 +98,8 @@ export default function GuestSubmit() {
   // no el genérico del grupo), no tiene sentido pedirle su nombre otra vez
   // ni dejar que lo cambie -- ya sabemos quién es.
   const [groupInfo, setGroupInfo] = useState(null)
+  const [payPeriod, setPayPeriod] = useState(null)
+  const [unpaidPeriods, setUnpaidPeriods] = useState([])
   const [qtyCfg, setQtyCfg] = useState({ allow: false, label: '', max: 10, v2: false, linkAmount: null, linkName: '' })
   const [qty, setQty] = useState(1)
   const [groupImages, setGroupImages] = useState([])
@@ -171,6 +184,15 @@ export default function GuestSubmit() {
       }
       setSelectedOrg({ organization_id: row.organization_id, name: row.organization_name })
       setGroupInfo(row)
+      if (row.period_type === 'monthly') {
+        // Mes que se paga: se sugiere el más antiguo pendiente (si es su enlace personal).
+        supabase.rpc('member_unpaid_periods', { p_link_code: linkCode, p_member_code: memberCode || null }).then(({ data: up }) => {
+          if (cancelled) return
+          const list = (up || []).map((r) => r.period)
+          setUnpaidPeriods(list)
+          setPayPeriod(list[0] || monthKey(0))
+        })
+      }
       supabase.rpc('payment_group_options', { p_link_code: linkCode }).then(({ data: opts }) => {
         if (!cancelled) setGroupOptions(opts || [])
       })
@@ -392,13 +414,15 @@ export default function GuestSubmit() {
         p_ai_confidence: rawExtraction?.confidence || null,
         p_group_id: groupInfo?.group_id || null,
         p_group_member_id: groupInfo?.member_id || null,
-        p_quantity: qtyCfg.allow ? qty : 1
+        p_quantity: qtyCfg.allow ? qty : 1,
+        p_group_period: groupInfo?.period_type === 'monthly' ? payPeriod : null
       })
 
       if (rpcError) throw rpcError
 
       if (data?.duplicate) {
-        navigate(`/comprobante/estado/${data.tracking_token}?ya_enviado=1`)
+        if (data.tracking_token) navigate(`/comprobante/estado/${data.tracking_token}?ya_enviado=1`)
+        else setError('Este comprobante ya se había enviado antes. Si crees que es un error, escríbele a quien te compartió el enlace.')
         return
       }
 
@@ -510,6 +534,19 @@ export default function GuestSubmit() {
               <p style={{ fontSize: 13, opacity: 0.75, marginTop: -8 }}>
                 Enviando como <strong>{groupInfo.member_display_name}</strong>.
               </p>
+            )}
+            {groupInfo?.period_type === 'monthly' && payPeriod && (
+              <div className="field pay-period">
+                <label htmlFor="payPeriod">Mes que pagas</label>
+                <select id="payPeriod" value={payPeriod} onChange={(e) => setPayPeriod(e.target.value)}>
+                  {Array.from(new Set([...unpaidPeriods, monthKey(-1), monthKey(0), monthKey(1), monthKey(2)])).sort().map((k) => (
+                    <option key={k} value={k}>{monthName(k)}{unpaidPeriods.includes(k) && k < monthKey(0) ? ' · pendiente' : ''}</option>
+                  ))}
+                </select>
+                {unpaidPeriods.filter((k) => k < monthKey(0)).length > 0 && (
+                  <small className="field-hint">Tienes {unpaidPeriods.filter((k) => k < monthKey(0)).length === 1 ? 'un mes anterior pendiente' : `${unpaidPeriods.filter((k) => k < monthKey(0)).length} meses anteriores pendientes`}.</small>
+                )}
+              </div>
             )}
             {v2 && (
               <div style={{ display: 'flex', gap: 12, alignItems: 'center', margin: '0 0 14px' }}>

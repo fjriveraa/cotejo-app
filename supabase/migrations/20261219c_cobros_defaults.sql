@@ -1,0 +1,5 @@
+-- Devuelve los valores por defecto de parámetros que usan WhatsApp y la app
+-- (se perdieron al recrear las funciones en 20261219b). Ver la versión aplicada en Supabase.
+-- submit_guest_payment: todos opcionales salvo p_organization_id (p_currency 'HNL', p_is_in_person false, p_quantity 1).
+-- register_manual_group_payment: p_period, p_transaction_date, p_notes, p_evidence_path opcionales.
+-- list_payment_group_members: p_period opcional.
