@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { IconCheckCircle, IconSearch, IconClose } from '../components/icons'
 import { SkeletonPaymentList } from '../components/Skeleton'
-import OnboardingTour, { hasSeenOnboarding } from '../components/OnboardingTour'
+import OnboardingTour from '../components/OnboardingTour'
 import { isPlausibleTransactionDate, parseLocalDate } from '../lib/dateSanity'
 import Loading from '../components/Loading'
 import { useDialog } from '../hooks/useDialog'
@@ -407,7 +407,7 @@ export default function AccountantQueue({ embedded = false }) {
   }, [membership])
 
   useEffect(() => {
-    if (!hasSeenOnboarding()) setShowOnboarding(true)
+    // El tour de tarjetas se quitó: la tarjeta de cada pago ya explica qué hacer.
   }, [])
 
   async function loadHasKnownAccounts() {

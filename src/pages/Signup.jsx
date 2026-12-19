@@ -11,7 +11,8 @@ export default function Signup() {
   const { session, membership, loadingMembership, signUpWithPassword, signInWithOAuth, switchOrg, refreshMemberships } = useAuth()
   const navigate = useNavigate()
   const [orgName, setOrgName] = useState('')
-  const [branchName, setBranchName] = useState('Principal')
+  const [branchName] = useState('Principal') // la sucursal se renombra después en Sucursales
+  const [showPw, setShowPw] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -199,7 +200,7 @@ export default function Signup() {
         <p>
           {session
             ? `Ya iniciaste sesión como ${session.user.email}. Solo falta el nombre de tu empresa.`
-            : 'Regístrate como dueño y arma tu equipo después con un enlace de invitación.'}
+            : 'Gratis. Tu equipo lo invitas después.'}
         </p>
         <form onSubmit={handleSubmit}>
           <div className="field">
@@ -217,41 +218,9 @@ export default function Signup() {
               required
             />
           </div>
-          <div className="field">
-            <label htmlFor="branchName">Primera sucursal (opcional)</label>
-            <input
-              id="branchName"
-              type="text"
-              value={branchName}
-              onChange={(e) => setBranchName(e.target.value)}
-              placeholder="Principal"
-            />
-          </div>
-          <div className="field">
-            <label>¿Quién eres en esta empresa?</label>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
-              <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontWeight: 400, fontSize: 14 }}>
-                <input
-                  type="radio"
-                  name="setupFor"
-                  checked={!setupForOther}
-                  onChange={() => setSetupForOther(false)}
-                  style={{ marginTop: 3 }}
-                />
-                Soy el dueño o representante legal de la empresa
-              </label>
-              <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontWeight: 400, fontSize: 14 }}>
-                <input
-                  type="radio"
-                  name="setupFor"
-                  checked={setupForOther}
-                  onChange={() => setSetupForOther(true)}
-                  style={{ marginTop: 3 }}
-                />
-                Estoy dando de alta la cuenta para otra persona (ej. Sistemas u Operaciones configurando la empresa)
-              </label>
-            </div>
-          </div>
+          <button type="button" className="link-btn signup-other" onClick={() => setSetupForOther((v) => !v)} aria-expanded={setupForOther}>
+            {setupForOther ? '✓ La estoy creando para otra persona' : '¿La creas para otra persona (dueño o representante)?'}
+          </button>
           {setupForOther && (
             <div className="field">
               <label htmlFor="ownerEmail">Correo del dueño o representante legal</label>
@@ -263,10 +232,8 @@ export default function Signup() {
                 placeholder="dueño@empresa.com"
                 required={setupForOther}
               />
-              <p style={{ fontSize: 13, opacity: 0.65, marginTop: 4 }}>
-                Vas a quedar como administrador con acceso operativo. Esa persona queda como propietaria de
-                inmediato (o en cuanto entre a Cotejo por primera vez) y es quien va a poder certificar la
-                empresa con sus documentos legales.
+              <p style={{ fontSize: 12.5, opacity: 0.65, marginTop: 4 }}>
+                Tú quedas como administrador. Esa persona queda como propietaria y es quien certifica la empresa.
               </p>
             </div>
           )}
@@ -285,15 +252,20 @@ export default function Signup() {
               </div>
               <div className="field">
                 <label htmlFor="password">Contraseña</label>
+                <div className="pw-wrap">
                 <input
                   id="password"
-                  type="password"
+                  type={showPw ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   autoComplete="new-password"
                   minLength={6}
+                  aria-describedby="pwHint"
                 />
+                <button type="button" className="pw-toggle" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Ocultar contraseña' : 'Mostrar contraseña'}>{showPw ? 'Ocultar' : 'Mostrar'}</button>
+                </div>
+                <p id="pwHint" className={`pw-hint${password.length >= 6 ? ' ok' : ''}`}>{password.length >= 6 ? '✓ ' : ''}Mínimo 6 caracteres</p>
               </div>
             </>
           )}

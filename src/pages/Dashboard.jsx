@@ -35,6 +35,8 @@ export default function Dashboard() {
   const { membership } = useAuth()
   const [counts, setCounts] = useState({ payments: 0, guests: 0, confirmedToday: 0, oldest: null })
   const [loading, setLoading] = useState(true)
+  const [setup, setSetup] = useState(null) // primeros pasos: { account, payment, share }
+  const isManager = ['propietario', 'admin'].includes(membership?.role)
 
   useEffect(() => {
     if (!membership) return
@@ -89,6 +91,29 @@ export default function Dashboard() {
     return () => { cancelled = true }
   }, [membership?.organization_id])
 
+  // Primeros pasos: en vez de un tour de pantallas (que la gente salta y no
+  // recuerda), una lista corta que se marca sola al hacer cada cosa.
+  useEffect(() => {
+    if (!membership || !isManager) return
+    try { if (localStorage.getItem(`cotejo:setupDone:${membership.organization_id}`) === '1') { setSetup({ done: true }); return } } catch { /* sin storage */ }
+    let cancelled = false
+    const org = membership.organization_id
+    Promise.all([
+      supabase.from('receiving_accounts').select('id', { count: 'exact', head: true }).eq('organization_id', org),
+      supabase.from('payment_records').select('id', { count: 'exact', head: true }).eq('organization_id', org),
+      supabase.from('memberships').select('id', { count: 'exact', head: true }).eq('organization_id', org),
+      supabase.from('guest_submissions').select('id', { count: 'exact', head: true }).eq('organization_id', org)
+    ]).then(([acc, pay, mem, guest]) => {
+      if (cancelled) return
+      const next = { account: (acc.count || 0) > 0, payment: (pay.count || 0) > 0 || (guest.count || 0) > 0, share: (mem.count || 0) > 1 || (guest.count || 0) > 0 }
+      if (next.account && next.payment && next.share) {
+        try { localStorage.setItem(`cotejo:setupDone:${org}`, '1') } catch { /* sin storage */ }
+        setSetup({ done: true })
+      } else setSetup(next)
+    })
+    return () => { cancelled = true }
+  }, [membership?.organization_id, isManager])
+
   const verificationStatus = membership?.organizations?.verification_status
   const verificationAlert = VERIFICATION_ALERTS[verificationStatus]
   const totalPending = counts.payments + counts.guests
@@ -107,6 +132,7 @@ export default function Dashboard() {
         </div>
       )}
 
+
       {loading ? (
         <div className="home-now home-now-loading" aria-busy="true" />
       ) : totalPending > 0 ? (
@@ -121,6 +147,27 @@ export default function Dashboard() {
           <span className="home-now-label">Todo al día</span>
           <span className="home-now-value">No hay pagos por revisar</span>
           <Link to="/registrar" className="home-now-cta">Registrar un pago</Link>
+        </div>
+      )}
+
+      {setup && !setup.done && (
+        <div className="setup-card" style={{ marginTop: 20 }}>
+          <div className="setup-head">
+            <span className="setup-title">Primeros pasos</span>
+            <span className="setup-count">{[setup.account, setup.payment, setup.share].filter(Boolean).length} de 3</span>
+          </div>
+          <div className="share-bar"><span style={{ width: `${([setup.account, setup.payment, setup.share].filter(Boolean).length / 3) * 100}%` }} /></div>
+          {[
+            { done: setup.account, to: '/cuentas', title: 'Agrega tu cuenta bancaria', hint: 'Así Cotejo sabe si el dinero llegó a ti.' },
+            { done: setup.payment, to: '/registrar', title: 'Registra tu primer comprobante', hint: 'Sube una captura: Cotejo lee los datos.' },
+            { done: setup.share, to: '/grupos', title: 'Comparte tu enlace de cobro', hint: 'Tus clientes envían su comprobante sin crear cuenta. O invita a tu equipo.' }
+          ].map((s) => (
+            <Link key={s.to} to={s.to} className={`setup-step${s.done ? ' is-done' : ''}`} aria-disabled={s.done || undefined}>
+              <span className="setup-check" aria-hidden="true">{s.done ? '✓' : ''}</span>
+              <span className="setup-text"><strong>{s.title}</strong>{!s.done && <small>{s.hint}</small>}</span>
+              {!s.done && <span className="setup-arrow" aria-hidden="true">›</span>}
+            </Link>
+          ))}
         </div>
       )}
 
