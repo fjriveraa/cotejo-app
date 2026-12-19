@@ -527,6 +527,7 @@ export default function TopBar() {
               <div className="menu-section-title">Cuenta</div>
               {!isMarcador && (
                 <>
+                  {attOn && canSeeQueue && <button type="button" className="menu-link" onClick={() => { setMenuOpen(false); setAttendanceOpen(true) }}><IconCheckCircle /> Marcar mi entrada o salida</button>}
                   {attOn && <NavLink to="/mi-asistencia" className="menu-link"><IconCheckCircle /> Mi asistencia (QR)</NavLink>}
                   {attOn && <NavLink to="/mi-horario" className="menu-link"><IconCheckCircle /> Mi horario</NavLink>}
                   <NavLink to="/mi-identificacion" className="menu-link"><IconIdCard /> Mi identificación</NavLink>
@@ -572,8 +573,17 @@ export default function TopBar() {
 
       {isMarcador ? marcadorNav : (
       <nav className="bottom-tabbar">
-        <NavLink to="/registrar" className={({ isActive }) => `tabbar-item tabbar-item-primary${isActive ? ' active' : ''}`}>
-          <IconDoc width={21} height={21} />
+        {/* Barra = navegar entre secciones (guía de Apple): Inicio, Registrar,
+            Revisar, Grupos, Asistencia. El Reloj y Marcar son acciones: viven en
+            Asistencia y en el menú, no aquí. */}
+        {canSeeQueue && (
+          <NavLink to="/" end className={({ isActive }) => `tabbar-item${isActive ? ' active' : ''}`}>
+            <span className="tabbar-icon-wrap"><IconHome width={21} height={21} /></span>
+            <span>Inicio</span>
+          </NavLink>
+        )}
+        <NavLink to="/registrar" className={({ isActive }) => `tabbar-item${isActive ? ' active' : ''}`}>
+          <span className="tabbar-icon-wrap"><IconDoc width={21} height={21} /></span>
           <span>Registrar</span>
         </NavLink>
         {canSeeQueue && (
@@ -591,14 +601,14 @@ export default function TopBar() {
         {canSeeQueue ? (
           <>
             {showGroups && (
-            <NavLink to="/grupos" className={({ isActive }) => `tabbar-item${isActive ? ' active' : ''}`}>
-              <IconUsers width={21} height={21} />
+            <NavLink to="/grupos" className={({ isActive }) => `tabbar-item${isActive || location.pathname.startsWith('/pagos/') ? ' active' : ''}`}>
+              <span className="tabbar-icon-wrap"><IconUsers width={21} height={21} /></span>
               <span>Grupos</span>
             </NavLink>
             )}
             {attOn && (
               <NavLink to="/asistencia" className={({ isActive }) => `tabbar-item${isActive ? ' active' : ''}`}>
-                <IconChart width={21} height={21} />
+                <span className="tabbar-icon-wrap"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
                 <span>Asistencia</span>
               </NavLink>
             )}
@@ -608,13 +618,11 @@ export default function TopBar() {
             {/* Empleados: Marcar va al centro, entre Registrar y Mis marcas. */}
             {markButton}
             <NavLink to="/mi-asistencia" className={({ isActive }) => `tabbar-item${isActive ? ' active' : ''}`}>
-              <IconChart width={21} height={21} />
+              <span className="tabbar-icon-wrap"><IconChart width={21} height={21} /></span>
               <span>Mis marcas</span>
             </NavLink>
           </>
         )}
-        {canSeeQueue && relojButton}
-        {attOn && canSeeQueue && !canOperateKiosk && markButton}
       </nav>
       )}
 

@@ -2062,3 +2062,14 @@ a.home-stat:hover { border-color: rgba(48, 105, 80, 0.35); }
 @media (prefers-color-scheme: dark) { .suggest-card { background: var(--card-dark); } }
 .settings-group .feature-row { padding: 12px 16px; }
 .settings-group > .settings-hint { padding: 0 16px 6px; margin: 0 !important; }
+
+/* ---------- Barra inferior (19-dic): solo navegación, un solo estado activo ---------- */
+.bottom-tabbar .tabbar-item { gap: 4px; padding: 6px 2px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0; min-width: 0; }
+.bottom-tabbar .tabbar-item > span:last-child { white-space: nowrap; }
+.bottom-tabbar .tabbar-icon-wrap { width: 52px; height: 30px; border-radius: 15px; align-items: center; justify-content: center; transition: background-color .2s ease; }
+.bottom-tabbar .tabbar-item.active .tabbar-icon-wrap { background: #DEF1E5; }
+.bottom-tabbar .tabbar-item-primary:not(.active) { color: color-mix(in srgb, var(--ink) 58%, transparent); }
+.bottom-tabbar .tabbar-icon-wrap .nav-count { top: -2px; right: 6px; }
+@media (prefers-color-scheme: dark) { .bottom-tabbar .tabbar-item.active .tabbar-icon-wrap { background: rgba(131, 196, 155, 0.18); } }
+/* Marcar (empleados): mismo verde de la marca, sin salirse tanto de la barra. */
+.tabbar-mark-circle { width: 48px; height: 48px; margin-top: -14px; box-shadow: 0 3px 10px rgba(23, 61, 46, 0.25); }
