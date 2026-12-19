@@ -7,12 +7,12 @@ import Loading from '../components/Loading'
 
 const STATUS_INFO = {
   pending: {
-    label: '✓ Comprobante recibido',
+    label: 'Recibido',
     color: '#B45309',
-    message: 'Ya llegó y está siendo revisado. No necesitas enviar nada más: guarda este enlace para ver aquí mismo cuando quede confirmado.'
+    message: 'Ya llegó. No necesitas enviar nada más: vuelve a este enlace para ver cuando quede confirmado.'
   },
   confirmed: {
-    label: '✓ Comprobante confirmado',
+    label: 'Confirmado',
     color: 'var(--teal-text)',
     message: 'Tu pago quedó confirmado. No necesitas hacer nada más.'
   },
@@ -81,29 +81,33 @@ export default function GuestStatus() {
     <div className="login-wrap">
       <div className="card login-card">
         <PublicPageHeader />
-        <h1>{info.organization_name}</h1>
+        <h1 style={{ textAlign: 'center', marginBottom: 4 }}>{info.organization_name}</h1>
         {alreadySent && (
           <p style={{ fontSize: 13, background: '#FEF3C7', color: '#92400E', padding: '8px 12px', borderRadius: 8, marginTop: -8 }}>
             Ya habíamos recibido este mismo comprobante antes — aquí está su estado.
           </p>
         )}
-        <div style={{ display: 'inline-block', padding: '4px 12px', borderRadius: 999, background: status.color, color: '#fff', fontSize: 13, fontWeight: 600, marginBottom: 16 }}>
-          {status.label}
-        </div>
-        <p>{status.message}</p>
+        <div className="gs-amount">{info.currency} {Number(info.amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}</div>
+
+        <ol className={`gs-steps is-${info.status}`} aria-label="Estado del pago">
+          <li className="done"><span className="gs-dot">✓</span><span className="gs-step-text"><strong>Enviado</strong><small>{new Date(info.created_at).toLocaleString('es-HN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small></span></li>
+          <li className={info.status === 'pending' ? 'current' : 'done'}><span className="gs-dot">{info.status === 'pending' ? '' : '✓'}</span><span className="gs-step-text"><strong>En revisión</strong><small>Lo comparan con su banco</small></span></li>
+          <li className={info.status === 'confirmed' ? 'done' : info.status === 'pending' ? '' : 'bad'}>
+            <span className="gs-dot">{info.status === 'confirmed' ? '✓' : info.status === 'pending' ? '' : '!'}</span>
+            <span className="gs-step-text"><strong>{info.status === 'confirmed' ? 'Confirmado' : info.status === 'pending' ? 'Confirmado' : status.label}</strong></span>
+          </li>
+        </ol>
+
+        <p className="gs-message">{status.message}</p>
 
         {info.status === 'not_confirmed' && info.review_notes && (
           <p style={{ fontSize: 13, opacity: 0.8, marginTop: -8 }}>Nota de quien recibe el pago: {info.review_notes}</p>
         )}
 
-        <div style={{ fontSize: 13, opacity: 0.7, marginTop: 16 }}>
-          <div>Monto: {info.currency} {Number(info.amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}</div>
-          {info.reference_raw && <div>Referencia: {info.reference_raw}</div>}
-          <div>Enviado: {new Date(info.created_at).toLocaleString('es-HN')}</div>
-        </div>
+        {info.reference_raw && <div style={{ fontSize: 13, opacity: 0.6, textAlign: 'center' }}>Ref. {info.reference_raw}</div>}
 
         <button type="button" className="btn btn-secondary" style={{ width: '100%', marginTop: 20 }} onClick={copyLink}>
-          {copied ? 'Enlace copiado' : 'Copiar este enlace para volver después'}
+          {copied ? '✓ Enlace copiado' : 'Copiar enlace para volver después'}
         </button>
 
         {/* Quien llega hasta acá ya vio lo que necesitaba (el estado de su

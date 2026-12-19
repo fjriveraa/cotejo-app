@@ -1893,3 +1893,50 @@ a.home-stat:hover { border-color: rgba(48, 105, 80, 0.35); }
 }
 .account-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 6px 6px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; min-height: 44px; }
 .account-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Etapa 4 (19-dic): grupo con lo principal arriba ---------- */
+.share-hero { max-width: 480px; margin-bottom: 20px; padding: 18px; border-radius: 18px; background: var(--card); border: 1px solid var(--border); }
+.share-progress { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.share-progress-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.share-progress-top strong { font-family: var(--font-display); font-size: 18px; }
+.share-progress-top span:last-child { font-weight: 600; color: var(--teal-text); }
+.share-bar { height: 8px; border-radius: 8px; background: #DEF1E5; overflow: hidden; }
+.share-bar span { display: block; height: 100%; border-radius: 8px; background: var(--teal); transition: width .5s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.share-title { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.share-sub { font-size: 13px; opacity: 0.65; margin: 4px 0 14px; line-height: 1.45; }
+.share-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.share-btn { min-height: 46px; font-size: 14.5px; white-space: nowrap; }
+.share-btn-main { grid-column: 1 / -1; }
+.qr-box { display: grid; place-items: center; margin: 0 auto 16px; width: 260px; height: 260px; padding: 12px; background: #fff; border-radius: 16px; border: 1px solid var(--border); }
+.qr-box img { width: 100%; height: 100%; image-rendering: pixelated; }
+.group-settings { max-width: 480px; margin-bottom: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
+.group-settings > summary { list-style: none; cursor: pointer; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; position: relative; }
+.group-settings > summary::-webkit-details-marker { display: none; }
+.group-settings > summary > span:first-child { font-weight: 600; font-size: 14.5px; color: var(--teal-text); }
+.group-settings > summary::after { content: ''; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px; border-right: 2px solid var(--teal-text); border-bottom: 2px solid var(--teal-text); transform: translateY(-70%) rotate(45deg); transition: transform .2s ease; }
+.group-settings[open] > summary::after { transform: translateY(-30%) rotate(-135deg); }
+.group-settings-hint { font-size: 12.5px; opacity: 0.6; padding-right: 24px; }
+.group-settings-body { padding: 0 12px 12px; }
+.group-settings-body .card { max-width: none !important; box-shadow: none; }
+@media (prefers-color-scheme: dark) { .share-hero, .group-settings { background: var(--card-dark); } .share-bar { background: rgba(131, 196, 155, 0.18); } }
+.group-settings-body > p:first-child { margin: 0 0 12px !important; }
+/* Estado del comprobante para el cliente: línea de pasos tipo seguimiento. */
+.gs-amount { font-family: var(--font-display); font-size: 30px; font-weight: 700; text-align: center; letter-spacing: -0.02em; margin: 4px 0 18px; font-variant-numeric: tabular-nums; }
+.gs-steps { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; }
+.gs-steps li { display: flex; gap: 12px; position: relative; padding-bottom: 18px; color: color-mix(in srgb, var(--ink) 45%, transparent); }
+.gs-steps li:last-child { padding-bottom: 0; }
+.gs-steps li:not(:last-child)::after { content: ''; position: absolute; left: 13px; top: 28px; bottom: 2px; width: 2px; background: var(--border); }
+.gs-steps li.done:not(:last-child)::after { background: var(--teal); }
+.gs-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; border: 2px solid var(--border); background: var(--card); }
+.gs-steps li.done { color: var(--ink); }
+.gs-steps li.done .gs-dot { background: var(--teal); border-color: var(--teal); color: #fff; }
+.gs-steps li.current { color: var(--ink); }
+.gs-steps li.current .gs-dot { border-color: var(--teal); box-shadow: 0 0 0 4px rgba(131, 196, 155, 0.3); animation: gs-pulse 1.8s ease-in-out infinite; }
+.gs-steps li.bad { color: var(--rust-text); }
+.gs-steps li.bad .gs-dot { background: var(--rust); border-color: var(--rust); color: #fff; }
+.gs-step-text { display: flex; flex-direction: column; padding-top: 3px; }
+.gs-step-text strong { font-size: 14.5px; }
+.gs-step-text small { font-size: 12.5px; opacity: 0.65; }
+.gs-message { font-size: 14px; line-height: 1.5; opacity: 0.8; }
+@keyframes gs-pulse { 50% { box-shadow: 0 0 0 7px rgba(131, 196, 155, 0.12); } }
+@media (prefers-reduced-motion: reduce) { .gs-steps li.current .gs-dot { animation: none; } }

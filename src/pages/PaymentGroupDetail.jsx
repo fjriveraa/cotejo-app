@@ -8,6 +8,7 @@ import { groupImageUrl, compressImage, MAX_GROUP_IMAGES } from '../lib/groupImag
 import { fetchGroupReport, reportToPng, reportToPdf, reportToXlsx, reportFilename, saveOrShareFile } from '../lib/groupReport'
 import { SkeletonPaymentList } from '../components/Skeleton'
 import Loading from '../components/Loading'
+import QRCode from 'qrcode'
 import { useDialog } from '../hooks/useDialog'
 
 // Palabras que ayudan a reconocer qué columna es cuál en un Excel/CSV con
@@ -200,7 +201,7 @@ function ViewEvidence({ path }) {
   )
 }
 
-function CopyLink({ link }) {
+function CopyLink({ link, big = false }) {
   const [copied, setCopied] = useState(false)
   function copy() {
     navigator.clipboard?.writeText(link).then(() => {
@@ -209,14 +210,33 @@ function CopyLink({ link }) {
     })
   }
   return (
-    <button type="button" className="btn btn-secondary" onClick={copy} style={{ fontSize: 12, padding: '4px 10px' }}>
-      {copied ? 'Copiado' : 'Copiar link'}
+    <button type="button" className={`btn btn-secondary${big ? ' share-btn' : ''}`} onClick={copy} style={big ? undefined : { fontSize: 12, padding: '4px 10px' }}>
+      {copied ? '✓ Copiado' : big ? 'Copiar enlace' : 'Copiar link'}
     </button>
   )
 }
 
+// QR del enlace, para cobrar en persona: el cliente lo escanea con la cámara.
+function QrSheet({ link, title, onClose }) {
+  const [src, setSrc] = useState('')
+  useEffect(() => {
+    QRCode.toDataURL(link, { width: 560, margin: 1, errorCorrectionLevel: 'M', color: { dark: '#173D2E', light: '#FFFFFF' } }).then(setSrc).catch(() => setSrc(''))
+  }, [link])
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="qr-title" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-grip" aria-hidden="true" />
+        <h3 id="qr-title" className="sheet-title">{title}</h3>
+        <p className="sheet-sub">Pide que lo escaneen con la cámara del teléfono.</p>
+        <div className="qr-box">{src ? <img src={src} alt="Código QR del enlace" /> : null}</div>
+        <button type="button" className="btn btn-secondary sheet-cancel" onClick={onClose}>Listo</button>
+      </div>
+    </div>
+  )
+}
+
 // Abre WhatsApp con el mensaje y el enlace listos. Si se pasa un teléfono, va directo a esa persona.
-function WhatsAppShare({ link, text, phone, label = 'WhatsApp' }) {
+function WhatsAppShare({ link, text, phone, label = 'WhatsApp', big = false }) {
   function send() {
     let digits = String(phone || '').replace(/\D/g, '')
     if (digits.length === 8) digits = `504${digits}`
@@ -225,9 +245,13 @@ function WhatsAppShare({ link, text, phone, label = 'WhatsApp' }) {
     window.open(`https://wa.me/${to}?text=${encodeURIComponent(`${text}${sep}${link}`)}`, '_blank', 'noopener')
   }
   return (
+    big ? (
+      <button type="button" className="btn btn-primary share-btn share-btn-main" onClick={send}>{label}</button>
+    ) : (
     <button type="button" className="btn btn-secondary" onClick={send} style={{ fontSize: 12, padding: '4px 10px', color: '#1B7F4B', borderColor: 'rgba(27,127,75,0.5)' }}>
       💬 {label}
     </button>
+    )
   )
 }
 
@@ -562,6 +586,7 @@ export default function PaymentGroupDetail() {
   const navigate = useNavigate()
   const { membership } = useAuth()
   const canManage = ['propietario', 'admin'].includes(membership?.role)
+  const [showQr, setShowQr] = useState(false)
   const [manageBusy, setManageBusy] = useState(false)
   const [editing, setEditing] = useState(false)
   const [shareMsg, setShareMsg] = useState('')
@@ -842,14 +867,103 @@ export default function PaymentGroupDetail() {
       <button type="button" onClick={() => navigate('/grupos')} style={{ background: 'none', border: 'none', padding: '4px 0', margin: '0 0 8px', color: 'var(--teal-text)', fontWeight: 600, fontSize: 15, cursor: 'pointer' }}>← Grupos</button>
       <h2 style={{ marginTop: 0 }}>{group.name}</h2>
       <p style={{ opacity: 0.7, fontSize: 14, marginTop: -8, marginBottom: 20 }}>
-        {group.period_type === 'monthly' ? 'Cobro mensual — se reinicia cada mes.' : 'Cobro único.'}
-        {' '}{paidCount} de {members.length} {members.length === 1 ? 'persona ha' : 'personas han'} pagado
-        {group.period_type === 'monthly' ? ' este mes.' : '.'}
+        {group.period_type === 'monthly' ? 'Cobro mensual. Se reinicia cada mes.' : 'Cobro único.'}
       </p>
 
+      {error && <p className="error-text">{error}</p>}
+      {!group.active && <p style={{ background: 'rgba(0,0,0,0.06)', borderRadius: 8, padding: '8px 12px', fontSize: 14 }}>📦 Grupo archivado: el enlace está desactivado.</p>}
+
+      <div className="share-hero">
+        {members.length > 0 && (
+          <div className="share-progress" aria-label={`${paidCount} de ${members.length} pagaron`}>
+            <div className="share-progress-top">
+              <span><strong>{paidCount}</strong> de {members.length} pagaron</span>
+              <span>{Math.round((paidCount / members.length) * 100)}%</span>
+            </div>
+            <div className="share-bar"><span style={{ width: `${(paidCount / members.length) * 100}%` }} /></div>
+          </div>
+        )}
+        <div className="share-title">Enlace para cobrar</div>
+        <p className="share-sub">Quien lo abre ve tus cuentas y sube su comprobante. Si no está en la lista, se agrega solo.</p>
+        <div className="share-actions">
+          <WhatsAppShare link={groupLink} big text={shareMsg || (kids.length > 0 ? 'Hola 👋 Aquí eliges tu grupo y envías tu comprobante de pago:' : 'Hola 👋 Aquí puedes enviar tu comprobante de pago:')} label="Enviar por WhatsApp" />
+          <CopyLink link={groupLink} big />
+          <button type="button" className="btn btn-secondary share-btn" onClick={() => setShowQr(true)}>Mostrar QR</button>
+        </div>
+      </div>
+
+      {showQr && <QrSheet link={groupLink} title={group.name} onClose={() => setShowQr(false)} />}
+
+      {(kids.length > 0 || (canManage && members.length === 0 && !parentInfo.parent)) && (
+        <div className="card" style={{ marginBottom: 20, maxWidth: 480 }}>
+          <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 4 }}>{kids.length > 0 ? 'Subgrupos' : 'Subgrupos'}</div>
+          <p style={{ fontSize: 12, opacity: 0.65, margin: '0 0 10px' }}>
+            {kids.length > 0 ? 'Quien abre el enlace de este grupo elige su opción y sube el comprobante. Cada pago queda en el subgrupo elegido.' : 'Si este cobro tiene opciones (Prek 1, Prek 2…), crea aquí cada una: se comparte un solo enlace y cada persona elige. Cada subgrupo también tiene su propio enlace.'}
+          </p>
+          <div style={{ display: 'grid', gap: 8 }}>
+            {kids.map((k) => {
+              const kLink = `${origin}/g/${k.link_code}`
+              return (
+                <div key={k.group_id} style={{ padding: '12px 14px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--card)' }}>
+                  <button type="button" onClick={() => navigate(`/grupos/${k.group_id}`)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                      <strong>{k.option_label || k.name}{!k.active ? ' · 📦' : ''}</strong>
+                      <strong>{k.default_expected_amount ? money(k.default_expected_amount) : ''}</strong>
+                    </div>
+                    <div style={{ fontSize: 13, opacity: 0.75, marginTop: 2 }}>
+                      {k.confirmed_count} confirmados ({money(k.confirmed_amount)}){k.pending_count > 0 ? ` · ${k.pending_count} por confirmar` : ''}
+                    </div>
+                  </button>
+                  <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+                    <CopyLink link={kLink} />
+                    <WhatsAppShare link={kLink} text={shareMsg || 'Hola 👋 Aquí puedes enviar tu comprobante de pago:'} />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          {canManage && (
+            <div style={{ marginTop: 12 }}>
+              {!pkgOpen ? (
+                <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '6px 14px' }} onClick={() => setPkgOpen(true)}>+ Nuevo subgrupo</button>
+              ) : (
+                <form onSubmit={createPackage}>
+                  <div className="field">
+                    <label htmlFor="pkgLabel">Nombre del subgrupo (ej. Prek 4)</label>
+                    <input id="pkgLabel" type="text" maxLength={40} value={pkgLabel} onChange={(e) => setPkgLabel(e.target.value)} required />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="pkgAmount">Monto (opcional)</label>
+                    <input id="pkgAmount" type="number" step="0.01" min="0" value={pkgAmount} onChange={(e) => setPkgAmount(e.target.value)} />
+                  </div>
+                  {pkgError && <p className="error-text" style={{ fontSize: 13 }}>{pkgError}</p>}
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button type="submit" className="btn btn-primary" disabled={pkgBusy}>{pkgBusy ? 'Creando...' : 'Crear subgrupo'}</button>
+                    <button type="button" className="btn btn-secondary" onClick={() => setPkgOpen(false)}>Cancelar</button>
+                  </div>
+                </form>
+              )}
+            </div>
+          )}
+          {kids.length > 0 && (
+          <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid rgba(0,0,0,0.08)', fontSize: 14 }}>
+            <strong>Total confirmado: L {kids.reduce((t, k) => t + Number(k.confirmed_amount || 0), 0).toLocaleString('es-HN', { minimumFractionDigits: 2 })}</strong>
+            {' · '}{kids.reduce((t, k) => t + Number(k.confirmed_count || 0), 0)} pagos
+          </div>
+          )}
+        </div>
+      )}
+
+      {(canManage || images.length > 0 || shareMsg) && (
+        <details className="group-settings" open={editing || undefined}>
+          <summary>
+            <span>Ajustes del cobro</span>
+            <span className="group-settings-hint">Nombre, monto, mensaje, imágenes y cantidad</span>
+          </summary>
+          <div className="group-settings-body">
       {canManage && !editing && (
         <p style={{ margin: '-8px 0 16px' }}>
-          <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '4px 12px' }} onClick={startEdit}>✏️ Editar nombre y monto</button>
+          <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '4px 12px' }} onClick={startEdit}>Editar nombre y monto</button>
         </p>
       )}
       {editing && (
@@ -873,9 +987,6 @@ export default function PaymentGroupDetail() {
         </form>
       )}
 
-      {error && <p className="error-text">{error}</p>}
-      {!group.active && <p style={{ background: 'rgba(0,0,0,0.06)', borderRadius: 8, padding: '8px 12px', fontSize: 14 }}>📦 Grupo archivado: el enlace está desactivado.</p>}
-
       {(canManage || images.length > 0) && (
         <div className="card" style={{ marginBottom: 20, maxWidth: 480 }}>
           <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 4 }}>Imágenes de referencia</div>
@@ -897,7 +1008,7 @@ export default function PaymentGroupDetail() {
           )}
           {canManage && images.length < MAX_GROUP_IMAGES && (
             <label className="btn btn-secondary" style={{ display: 'inline-block', fontSize: 13, padding: '6px 14px', cursor: imgBusy ? 'wait' : 'pointer' }}>
-              {imgBusy ? 'Subiendo...' : '🖼 Agregar imagen'}
+              {imgBusy ? 'Subiendo...' : 'Agregar imagen'}
               <input type="file" accept="image/*" multiple disabled={imgBusy} onChange={addImages} style={{ display: 'none' }} />
             </label>
           )}
@@ -963,66 +1074,6 @@ export default function PaymentGroupDetail() {
         </div>
       )}
 
-      {(kids.length > 0 || (canManage && members.length === 0 && !parentInfo.parent)) && (
-        <div className="card" style={{ marginBottom: 20, maxWidth: 480 }}>
-          <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 4 }}>{kids.length > 0 ? 'Subgrupos' : 'Subgrupos'}</div>
-          <p style={{ fontSize: 12, opacity: 0.65, margin: '0 0 10px' }}>
-            {kids.length > 0 ? 'Quien abre el enlace de este grupo elige su opción y sube el comprobante. Cada pago queda en el subgrupo elegido.' : 'Si este cobro tiene opciones (Prek 1, Prek 2…), crea aquí cada una: se comparte un solo enlace y cada persona elige. Cada subgrupo también tiene su propio enlace.'}
-          </p>
-          <div style={{ display: 'grid', gap: 8 }}>
-            {kids.map((k) => {
-              const kLink = `${origin}/g/${k.link_code}`
-              return (
-                <div key={k.group_id} style={{ padding: '12px 14px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--card)' }}>
-                  <button type="button" onClick={() => navigate(`/grupos/${k.group_id}`)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                      <strong>{k.option_label || k.name}{!k.active ? ' · 📦' : ''}</strong>
-                      <strong>{k.default_expected_amount ? money(k.default_expected_amount) : ''}</strong>
-                    </div>
-                    <div style={{ fontSize: 13, opacity: 0.75, marginTop: 2 }}>
-                      {k.confirmed_count} confirmados ({money(k.confirmed_amount)}){k.pending_count > 0 ? ` · ${k.pending_count} por confirmar` : ''}
-                    </div>
-                  </button>
-                  <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-                    <CopyLink link={kLink} />
-                    <WhatsAppShare link={kLink} text={shareMsg || 'Hola 👋 Aquí puedes enviar tu comprobante de pago:'} />
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-          {canManage && (
-            <div style={{ marginTop: 12 }}>
-              {!pkgOpen ? (
-                <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '6px 14px' }} onClick={() => setPkgOpen(true)}>+ Nuevo subgrupo</button>
-              ) : (
-                <form onSubmit={createPackage}>
-                  <div className="field">
-                    <label htmlFor="pkgLabel">Nombre del subgrupo (ej. Prek 4)</label>
-                    <input id="pkgLabel" type="text" maxLength={40} value={pkgLabel} onChange={(e) => setPkgLabel(e.target.value)} required />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="pkgAmount">Monto (opcional)</label>
-                    <input id="pkgAmount" type="number" step="0.01" min="0" value={pkgAmount} onChange={(e) => setPkgAmount(e.target.value)} />
-                  </div>
-                  {pkgError && <p className="error-text" style={{ fontSize: 13 }}>{pkgError}</p>}
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <button type="submit" className="btn btn-primary" disabled={pkgBusy}>{pkgBusy ? 'Creando...' : 'Crear subgrupo'}</button>
-                    <button type="button" className="btn btn-secondary" onClick={() => setPkgOpen(false)}>Cancelar</button>
-                  </div>
-                </form>
-              )}
-            </div>
-          )}
-          {kids.length > 0 && (
-          <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid rgba(0,0,0,0.08)', fontSize: 14 }}>
-            <strong>Total confirmado: L {kids.reduce((t, k) => t + Number(k.confirmed_amount || 0), 0).toLocaleString('es-HN', { minimumFractionDigits: 2 })}</strong>
-            {' · '}{kids.reduce((t, k) => t + Number(k.confirmed_count || 0), 0)} pagos
-          </div>
-          )}
-        </div>
-      )}
-
       {canManage && (
         <p style={{ margin: '0 0 16px', fontSize: 13 }}>
           🏦 Quien paga ve tus cuentas con número completo para copiar.{' '}
@@ -1030,18 +1081,9 @@ export default function PaymentGroupDetail() {
         </p>
       )}
 
-      <div className="card" style={{ marginBottom: 20, maxWidth: 480 }}>
-        <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Enlace general del grupo</div>
-        <p style={{ fontSize: 12, opacity: 0.65, margin: '0 0 8px' }}>
-          Para compartir con todo el grupo a la vez. Si alguien manda un comprobante sin estar en la lista, se agrega
-          solo, marcado como nuevo.
-        </p>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <input readOnly value={groupLink} onFocus={(e) => e.target.select()} style={{ flex: 1, fontSize: 13 }} />
-          <CopyLink link={groupLink} />
-          <WhatsAppShare link={groupLink} text={shareMsg || (kids.length > 0 ? 'Hola 👋 Aquí eliges tu grupo y envías tu comprobante de pago:' : 'Hola 👋 Aquí puedes enviar tu comprobante de pago:')} />
-        </div>
-      </div>
+          </div>
+        </details>
+      )}
 
       <div className="card" style={{ marginBottom: 20, maxWidth: 480 }}>
         <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 4 }}>Descargar informe</div>
