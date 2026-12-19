@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import OutgoingFolders from './OutgoingFolders'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { SkeletonPaymentList } from '../components/Skeleton'
 import { IconUsers } from '../components/icons'
 
 export default function PaymentGroups() {
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tipo') === 'pagos' ? 'pagos' : 'cobros'
+  const tabs = (
+    <div className="seg-control groups-seg" role="tablist">
+      <button type="button" role="tab" aria-selected={tab === 'cobros'} className={`seg-item${tab === 'cobros' ? ' active' : ''}`} onClick={() => setParams({}, { replace: true })}>Cobros</button>
+      <button type="button" role="tab" aria-selected={tab === 'pagos'} className={`seg-item${tab === 'pagos' ? ' active' : ''}`} onClick={() => setParams({ tipo: 'pagos' }, { replace: true })}>Pagos</button>
+    </div>
+  )
   const { membership } = useAuth()
   const [groups, setGroups] = useState([])
   const [loading, setLoading] = useState(true)
@@ -71,10 +80,21 @@ export default function PaymentGroups() {
     load()
   }
 
+  if (tab === 'pagos') {
+    return (
+      <div className="container">
+        <h2 style={{ marginTop: 0 }}>Grupos</h2>
+        {tabs}
+        <OutgoingFolders />
+      </div>
+    )
+  }
+
   if (loading) {
     return (
       <div className="container">
         <h2 style={{ marginTop: 0 }}>Grupos</h2>
+        {tabs}
         <SkeletonPaymentList rows={3} />
       </div>
     )
@@ -83,9 +103,8 @@ export default function PaymentGroups() {
   return (
     <div className="container">
       <h2 style={{ marginTop: 0 }}>Grupos</h2>
-      <p style={{ opacity: 0.7, fontSize: 14, marginTop: -8, marginBottom: 24 }}>
-        Cobros que se repiten a la misma gente, con su propio enlace. Ves quién ya pagó y quién falta.
-      </p>
+      {tabs}
+      <p className="groups-intro">Cobros que se repiten a la misma gente, con su propio enlace. Ves quién ya pagó y quién falta.</p>
 
       {error && (
         <p className="error-text">

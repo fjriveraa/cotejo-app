@@ -40,6 +40,8 @@ const Dashboard = lazy(() => import('./pages/Dashboard'))
 const AllCompaniesQueue = lazy(() => import('./pages/AllCompaniesQueue'))
 const PaymentGroups = lazy(() => import('./pages/PaymentGroups'))
 const PaymentGroupDetail = lazy(() => import('./pages/PaymentGroupDetail'))
+const OutgoingFolderDetail = lazy(() => import('./pages/OutgoingFolderDetail'))
+const OutgoingPublic = lazy(() => import('./pages/OutgoingPublic'))
 const CreateAccount = lazy(() => import('./pages/CreateAccount'))
 const CompanyHub = lazy(() => import('./pages/CompanyHub'))
 const MyAttendance = lazy(() => import('./pages/MyAttendance'))
@@ -493,6 +495,7 @@ export default function App() {
       <Route path="/comprobante/estado/:token" element={<GuestStatus />} />
       <Route path="/comprobante/:organizationId" element={<GuestSubmit />} />
       <Route path="/g/:linkCode" element={<GuestSubmit />} />
+      <Route path="/p/:token" element={<OutgoingPublic />} />
       <Route path="/g/:linkCode/:memberCode" element={<GuestSubmit />} />
       <Route
         path="/comprobantes-invitados"
@@ -510,6 +513,16 @@ export default function App() {
           <ProtectedLayout>
             <RequireQueueAccess>
               <PaymentGroups />
+            </RequireQueueAccess>
+          </ProtectedLayout>
+        }
+      />
+      <Route
+        path="/pagos/:folderId"
+        element={
+          <ProtectedLayout>
+            <RequireQueueAccess>
+              <OutgoingFolderDetail />
             </RequireQueueAccess>
           </ProtectedLayout>
         }
