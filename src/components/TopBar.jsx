@@ -449,7 +449,7 @@ export default function TopBar() {
 
             {memberships.length > 1 && (
               <div className="menu-section">
-                <div className="menu-section-title">{isPersonalOrg ? 'Mis cuentas' : 'Mis empresas'}</div>
+                <div className="menu-section-title">Mis cuentas</div>
                 {/* Solo tiene sentido ver todo mezclado desde la cuenta personal
                     (autónomo) -- entrando a una empresa puntual, lo esperado es
                     ver nada más lo de esa empresa. */}

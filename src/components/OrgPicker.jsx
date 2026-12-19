@@ -38,7 +38,7 @@ export default function OrgPicker() {
   let lastId = null
   try { lastId = localStorage.getItem(LAST_ORG_KEY) } catch { /* sin storage */ }
 
-  // Cuántos pagos esperan en cada empresa: lo que más ayuda a decidir a cuál entrar.
+  // Cuántos pagos esperan en cada cuenta: lo que más ayuda a decidir a cuál entrar.
   useEffect(() => {
     let cancelled = false
     const reviewers = memberships.filter((m) => QUEUE_ROLES.includes(m.role))
@@ -60,7 +60,7 @@ export default function OrgPicker() {
   return (
     <div className="picker-wrap">
       <img src="/logo.png" alt="Cotejo" className="picker-logo" />
-      <h1 className="picker-title">Elige una empresa</h1>
+      <h1 className="picker-title">Elige una cuenta</h1>
       <p className="picker-sub">Puedes cambiarla luego desde el menú.</p>
 
       <div className="picker-list" role="list">
@@ -83,7 +83,7 @@ export default function OrgPicker() {
               <span className="picker-text">
                 <span className="picker-name">{niceName(m.organizations?.name)}</span>
                 <span className="picker-meta">
-                  {roleLabel(m.role)}
+                  {m.organizations?.org_type === 'autonomo' ? 'Personal' : `Empresa · ${roleLabel(m.role)}`}
                   {m.organization_id === lastId && <> · Última usada</>}
                   {!reviews && <> · No revisa pagos</>}
                 </span>
