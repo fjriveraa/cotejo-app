@@ -1,0 +1,27 @@
+/* Cotejo | Sistema de marca v1.0 */
+@font-face{font-family:Montserrat;src:url('../fuentes/montserrat/Montserrat_400Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Montserrat;src:url('../fuentes/montserrat/Montserrat_700Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family:Poppins;src:url('../fuentes/poppins/Poppins_400Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Poppins;src:url('../fuentes/poppins/Poppins_700Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+:root{
+  --ct-brand-dark: #173D2E;
+  --ct-brand-primary: #306950;
+  --ct-brand-accent: #398A5D;
+  --ct-brand-light: #83C49B;
+  --ct-brand-mint: #DEF1E5;
+  --ct-background: #F6F7F5;
+  --ct-surface: #FFFFFF;
+  --ct-text: #17251D;
+  --ct-muted: #53635A;
+  --ct-border: #CAD2CC;
+  --ct-success: #176B50;
+  --ct-warning: #8A5B15;
+  --ct-danger: #A63A36;
+  --ct-warning-bg: #FFF2D9;
+  --ct-danger-bg: #FCE7E5;
+  --ct-font-heading: Montserrat, system-ui, sans-serif;
+  --ct-font-body: Poppins, system-ui, sans-serif;
+  --ct-font-weight-heading: 700;
+  --ct-radius: 16px;
+  --ct-control-min: 48px;
+}

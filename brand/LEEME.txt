@@ -1,0 +1,9 @@
+COTEJO / Kit de marca V1.0
+
+Propuesta basada en opción 01: C geométrica en dos tonos. Logotipo con contornos reales de Montserrat Bold 700 y C personalizada. Poppins para textos. Ambas familias, archivos 400/700 y licencias OFL incluidas.
+
+Paleta compartida con Accesski V3: #173D2E, #306950, #398A5D, #83C49B, #DEF1E5, #F6F7F5. Eslogan propuesto (no aprobado): El orden se comprueba.
+
+Logos SVG escalables, PNG con transparencia y PDF vectoriales. Para fondo oscuro usar inverso. El icono maestro es cuadrado; la vista previa redondeada no debe sustituir el original en tiendas. Plantillas SVG con textos editables; dimensiones nominales; no tienen sangrado ni perfil ICC. PNG de referencia elaborado con fuentes reales y contornos. Los archivos de tarjeta y hoja requieren preparación final para impresión.
+
+La demo HTML es estática, abre localmente y no tramita pagos ni modifica Cotejo.net. Tokens para migración de marca. No se afirma exclusividad: búsqueda web preliminar encontró otros productos Cotejo en software; no se hizo búsqueda inversa de imágenes ni registro marcario formal.
