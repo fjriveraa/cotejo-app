@@ -1,12 +1,26 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import OutgoingFolders from './OutgoingFolders'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { SkeletonPaymentList } from '../components/Skeleton'
 import { IconUsers } from '../components/icons'
 
+// Plantillas: cada tipo de cobro arranca ya armado. En residenciales y torres
+// se crean solas las casas o apartamentos (Casa 1, Casa 2…), cada una con su
+// propio enlace, para ver de un vistazo quién ya pagó la cuota del mes.
+const TEMPLATES = [
+  { id: 'residencial', title: 'Residencial', hint: 'Casas', unit: 'Casa', name: 'Cuota de mantenimiento', period: 'monthly', count: 20 },
+  { id: 'torre', title: 'Torre', hint: 'Apartamentos', unit: 'Apto', name: 'Cuota de mantenimiento', period: 'monthly', count: 24 },
+  { id: 'academia', title: 'Academia', hint: 'Alumnos', unit: null, name: 'Mensualidad', period: 'monthly' },
+  { id: 'otro', title: 'Otro', hint: 'Lo armas tú', unit: null, name: '', period: 'monthly' }
+]
+
 export default function PaymentGroups() {
+  const navigate = useNavigate()
+  const [tpl, setTpl] = useState('residencial')
+  const [unitCount, setUnitCount] = useState('20')
+  const [progress, setProgress] = useState(null)
   const [params, setParams] = useSearchParams()
   const tab = params.get('tipo') === 'pagos' ? 'pagos' : 'cobros'
   const tabs = (
@@ -62,17 +76,32 @@ export default function PaymentGroups() {
     if (!name.trim()) return
     setCreating(true)
     setError(null)
-    const { error } = await supabase.rpc('create_payment_group', {
+    const { data: created, error } = await supabase.rpc('create_payment_group', {
       p_organization_id: membership.organization_id,
       p_name: name.trim(),
       p_period_type: periodType,
       p_default_expected_amount: defaultAmount ? Number(defaultAmount) : null
     })
-    setCreating(false)
     if (error) {
+      setCreating(false)
       setError(error.message)
       return
     }
+    const newId = (Array.isArray(created) ? created[0] : created)?.group_id
+    const t = TEMPLATES.find((x) => x.id === tpl)
+    const n = Math.min(300, Math.max(0, Number(unitCount) || 0))
+    if (newId && t?.unit && n > 0) {
+      // De a 6 a la vez: rápido sin saturar la conexión.
+      let done = 0
+      setProgress({ done: 0, total: n })
+      const names = Array.from({ length: n }, (_, i) => `${t.unit} ${i + 1}`)
+      for (let i = 0; i < names.length; i += 6) {
+        await Promise.all(names.slice(i, i + 6).map((dn) => supabase.rpc('add_payment_group_member', { p_group_id: newId, p_display_name: dn }).then(() => { done += 1; setProgress({ done, total: n }) })))
+      }
+      setProgress(null)
+    }
+    setCreating(false)
+    if (newId) { navigate(`/grupos/${newId}`); return }
     setName('')
     setDefaultAmount('')
     setPeriodType('monthly')
@@ -114,30 +143,49 @@ export default function PaymentGroups() {
       )}
 
       {!showForm ? (
-        <button type="button" className="btn btn-primary" onClick={() => setShowForm(true)} style={{ marginBottom: 20 }}>
+        <button type="button" className="btn btn-primary" onClick={() => { setShowForm(true); if (!name) setName(TEMPLATES.find((t) => t.id === tpl)?.name || '') }} style={{ marginBottom: 20 }}>
           + Nuevo grupo
         </button>
       ) : (
         <div className="card" style={{ marginBottom: 20, maxWidth: 480 }}>
           <form onSubmit={handleCreate}>
             <div className="field">
-              <label htmlFor="groupName">Nombre del grupo</label>
-              <input id="groupName" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="ej. Renta de locales — Pazari" required />
+              <label>¿Qué tipo de cobro es?</label>
+              <div className="out-modes tpl-grid" role="radiogroup">
+                {TEMPLATES.map((t) => (
+                  <button key={t.id} type="button" role="radio" aria-checked={tpl === t.id} className={`out-mode${tpl === t.id ? ' active' : ''}`}
+                    onClick={() => { setTpl(t.id); setPeriodType(t.period); if (t.count) setUnitCount(String(t.count)); if (!name.trim() || TEMPLATES.some((x) => x.name && x.name === name.trim())) setName(t.name) }}>
+                    <strong>{t.title}</strong><small>{t.hint}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+            {TEMPLATES.find((t) => t.id === tpl)?.unit && (
+              <div className="field">
+                <label htmlFor="unitCount">¿Cuántas {tpl === 'torre' ? 'unidades' : 'casas'}?</label>
+                <input id="unitCount" type="number" inputMode="numeric" min="1" max="300" value={unitCount} onChange={(e) => setUnitCount(e.target.value)} />
+                <p className="field-hint">Se crean {TEMPLATES.find((t) => t.id === tpl).unit} 1, {TEMPLATES.find((t) => t.id === tpl).unit} 2… cada una con su enlace. Luego les pones el nombre del dueño si quieres.</p>
+              </div>
+            )}
+            {tpl === 'academia' && <p className="field-hint" style={{ marginTop: -6 }}>Después agregas a tus alumnos uno por uno o importas la lista desde Excel o una foto.</p>}
+            <div className="field">
+              <label htmlFor="groupName">Nombre del cobro</label>
+              <input id="groupName" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="ej. Cuota de mantenimiento — Residencial Los Pinos" required />
             </div>
             <div className="field">
               <label htmlFor="periodType">¿Cómo se cobra?</label>
               <select id="periodType" value={periodType} onChange={(e) => setPeriodType(e.target.value)}>
-                <option value="monthly">Cada mes (la lista de quién pagó se reinicia mensualmente)</option>
-                <option value="once">Una sola vez (cobro único, sin repetirse)</option>
+                <option value="monthly">Cada mes</option>
+                <option value="once">Una sola vez</option>
               </select>
             </div>
             <div className="field">
-              <label htmlFor="defaultAmount">Monto esperado por persona (opcional — puedes ajustarlo por persona después)</label>
+              <label htmlFor="defaultAmount">Monto por persona (opcional)</label>
               <input id="defaultAmount" type="number" step="0.01" min="0" value={defaultAmount} onChange={(e) => setDefaultAmount(e.target.value)} placeholder="ej. 1500" />
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="submit" className="btn btn-primary" disabled={creating}>
-                {creating ? 'Creando...' : 'Crear grupo'}
+                {progress ? `Creando ${progress.done} de ${progress.total}...` : creating ? 'Creando...' : 'Crear grupo'}
               </button>
               <button type="button" className="btn btn-secondary" onClick={() => setShowForm(false)}>Cancelar</button>
             </div>

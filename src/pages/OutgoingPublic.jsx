@@ -64,6 +64,11 @@ export default function OutgoingPublic() {
           ))}
         </div>
 
+        <div className="out-pub-cta">
+          <strong>¿Tú también cobras a varias personas?</strong>
+          <p>Pacientes, alumnos, inquilinos o una residencial: recibe los comprobantes en un enlace y ve quién ya pagó, sin perseguir a nadie.</p>
+          <a href="/signup" className="btn btn-primary">Crear mi cuenta gratis</a>
+        </div>
         <p className="out-pub-foot">Enviado con Cotejo · El orden se comprueba.</p>
       </div>
 

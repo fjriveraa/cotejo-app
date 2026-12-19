@@ -2032,3 +2032,11 @@ a.home-stat:hover { border-color: rgba(48, 105, 80, 0.35); }
 .out-pub-foot { text-align: center; font-size: 12px; opacity: 0.5; margin: 16px 0 0; }
 @media (prefers-color-scheme: dark) { .out-mode, .out-item, .out-payments { background: var(--card-dark); color: var(--ink-dark); } }
 .out-mode small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tpl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 520px) { .tpl-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.field-hint { font-size: 12.5px; opacity: 0.65; margin: 6px 0 0; line-height: 1.4; }
+.out-pub-cta { margin-top: 24px; padding: 18px 16px; border-radius: 16px; background: #DEF1E5; text-align: center; }
+.out-pub-cta strong { display: block; font-family: var(--font-display); font-size: 16px; color: #173D2E; }
+.out-pub-cta p { font-size: 13.5px; margin: 6px 0 14px; color: #173D2E; opacity: 0.8; line-height: 1.45; }
+.out-pub-cta .btn { width: 100%; min-height: 46px; text-decoration: none; }
+@media (prefers-color-scheme: dark) { .out-pub-cta { background: rgba(131, 196, 155, 0.14); } .out-pub-cta strong, .out-pub-cta p { color: var(--ink-dark); } }
