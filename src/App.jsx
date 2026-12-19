@@ -160,7 +160,7 @@ const NO_AUTO_BACK = ['/', '/registrar', '/cola', '/grupos', '/asistencia', '/as
 function AutoBack() {
   const { pathname } = useLocation()
   const clean = pathname.replace(/\/+$/, '') || '/'
-  if (NO_AUTO_BACK.includes(clean) || /^\/grupos\/[^/]+$/.test(clean)) return null
+  if (NO_AUTO_BACK.includes(clean) || /^\/(grupos|pagos)\/[^/]+$/.test(clean)) return null
   return (
     <div style={{ maxWidth: 960, margin: '0 auto', padding: '16px 24px 0', width: '100%', marginBottom: -16, flex: 'none' }}>
       <BackButton />
