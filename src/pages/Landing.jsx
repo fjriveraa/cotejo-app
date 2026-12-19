@@ -7,8 +7,8 @@ export default function Landing() {
   return (
     <div className="landing-wrap">
       <div className="landing-brand">
-        <h1>Cotejo</h1>
-        <p>Controles administrativos para tu negocio o uso personal</p>
+        <h1><img src="/logo.svg" alt="Cotejo" className="landing-logo" /></h1>
+        <p className="landing-slogan">El orden se comprueba.</p>
       </div>
 
       <div className="landing-choices">

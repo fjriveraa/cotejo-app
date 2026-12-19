@@ -30,6 +30,7 @@ const Settings = lazy(() => import('./pages/Settings'))
 const AdminVerifications = lazy(() => import('./pages/AdminVerifications'))
 const ReceivingAccounts = lazy(() => import('./pages/ReceivingAccounts'))
 const GuestSubmit = lazy(() => import('./pages/GuestSubmit'))
+const GoogleCallback = lazy(() => import('./pages/GoogleCallback'))
 const Privacy = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Privacy })))
 const Terms = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Terms })))
 const GuestStatus = lazy(() => import('./pages/GuestStatus'))
@@ -483,6 +484,7 @@ export default function App() {
           </ProtectedLayout>
         }
       />
+      <Route path="/auth/google" element={<GoogleCallback />} />
       <Route path="/privacidad" element={<Privacy />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terminos" element={<Terms />} />

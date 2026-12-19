@@ -573,6 +573,12 @@ button.menu-link {
   margin: 0;
 }
 
+.landing-logo { display: block; height: 52px; width: auto; margin: 0 auto 14px; }
+.landing-brand .landing-slogan { font-size: 16px; letter-spacing: 0.04em; opacity: 0.75; }
+@media (prefers-color-scheme: dark) {
+  .landing-logo { content: url('/logo-white.png'); }
+}
+
 .landing-choices {
   width: 100%;
   max-width: 420px;

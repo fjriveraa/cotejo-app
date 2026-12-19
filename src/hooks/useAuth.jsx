@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
+import { canUseGoogleWeb, startGoogleWeb } from '../lib/googleWeb'
 import { supabase } from '../lib/supabase'
 import { getCanonicalOrigin, isNativeApp } from '../lib/appUrl'
 import { nativeSignIn } from '../lib/nativeAuth'
@@ -277,6 +278,9 @@ export function AuthProvider({ children }) {
     // En la app nativa no se usa redirect: se abre la hoja nativa de Google o
     // Apple y la sesión se crea con el id_token (ver lib/nativeAuth.js).
     if (isNativeApp()) return nativeSignIn(provider)
+    // Google en cotejo.net: flujo propio para que Google muestre "cotejo.net"
+    // y no la dirección de Supabase (ver lib/googleWeb.js).
+    if (provider === 'google' && canUseGoogleWeb()) return startGoogleWeb(redirectTo || `${getCanonicalOrigin()}/`)
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: { redirectTo: redirectTo || `${getCanonicalOrigin()}/` }
