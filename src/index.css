@@ -2105,3 +2105,24 @@ a.home-stat:hover { border-color: rgba(48, 105, 80, 0.35); }
 .state-review { color: var(--amber); font-weight: 600; }
 .state-partial { color: var(--amber); font-weight: 600; }
 .move-period { width: auto; min-width: 0; font-size: 12.5px; padding: 5px 26px 5px 10px; border-radius: 999px; text-transform: capitalize; }
+
+/* ---------- Mis pagos: categorías, orden y meses (19-dic) ---------- */
+.out-view { max-width: 480px; margin: 4px 0 12px; }
+.out-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+.out-filter { max-width: 480px; margin-bottom: 12px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.out-filter::-webkit-scrollbar { display: none; }
+.chip { flex: none; border: 1px solid var(--border); background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 13px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+.chip.active { background: #DEF1E5; border-color: transparent; color: var(--teal-strong, #173D2E); }
+.out-sort { display: flex; align-items: center; justify-content: flex-end; gap: 8px; max-width: 480px; margin-bottom: 10px; font-size: 13px; }
+.out-sort label { opacity: 0.6; margin: 0; font-weight: 500; }
+.out-sort select { width: auto; font-size: 13px; padding: 6px 28px 6px 10px; }
+.out-month { margin-bottom: 14px; }
+.out-month-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 2px 4px 6px; }
+.out-month-name { font-size: 13px; font-weight: 700; letter-spacing: 0.01em; opacity: 0.75; }
+.out-month-sum { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); opacity: 0.85; }
+.out-month-sum.is-ok { color: var(--teal-text); opacity: 1; }
+.out-month-sum.is-due { color: var(--amber); opacity: 1; }
+.out-pay-link { text-decoration: none; color: var(--ink); }
+.out-pay-amt { flex: none; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+.out-bymonth { max-width: 480px; }
+@media (prefers-color-scheme: dark) { .chip { background: var(--card-dark); color: var(--ink-dark); } .chip.active { background: rgba(131, 196, 155, 0.18); color: #83C49B; } }

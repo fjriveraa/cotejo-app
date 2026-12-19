@@ -73,3 +73,46 @@ export function formatPaidOn(d) {
   const s = date.toLocaleDateString('es-HN', { weekday: 'short', day: 'numeric', month: 'short', year: y === new Date().getFullYear() ? undefined : 'numeric' }).replace(/\./g, '')
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
+
+export const CATEGORIES = [
+  { key: 'salud', label: 'Salud' },
+  { key: 'vivienda', label: 'Vivienda' },
+  { key: 'educacion', label: 'Educación' },
+  { key: 'servicios', label: 'Servicios' },
+  { key: 'plazos', label: 'Compras a plazo' },
+  { key: 'otro', label: 'Otro' }
+]
+export const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label]))
+
+export function monthLabel(key) {
+  const [y, m] = key.split('-').map(Number)
+  const s = new Date(y, m - 1, 1).toLocaleDateString('es-HN', { month: 'long', year: 'numeric' })
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+// Suma por moneda: "L 1,500.00 + US$ 20.00".
+export function sumLabel(list) {
+  const by = {}
+  list.forEach((p) => { by[p.currency || 'HNL'] = (by[p.currency || 'HNL'] || 0) + Number(p.amount || 0) })
+  const parts = Object.entries(by).map(([c, v]) => money(v, c))
+  return parts.length ? parts.join(' + ') : money(0)
+}
+
+// Agrupa pagos por mes (AAAA-MM). Con fillFrom, agrega los meses vacíos hasta el actual.
+export function groupByMonth(list, { fillFrom = null, desc = true } = {}) {
+  const map = {}
+  list.forEach((p) => { const k = (p.paid_on || '').slice(0, 7) || 'sin-fecha'; (map[k] ||= []).push(p) })
+  if (fillFrom) {
+    const end = currentMonthKey()
+    let [y, m] = fillFrom.split('-').map(Number)
+    for (let i = 0; i < 120; i++) {
+      const k = `${y}-${String(m).padStart(2, '0')}`
+      map[k] ||= []
+      if (k >= end) break
+      m += 1; if (m > 12) { m = 1; y += 1 }
+    }
+  }
+  const keys = Object.keys(map).sort()
+  if (desc) keys.reverse()
+  return keys.map((k) => ({ key: k, label: k === 'sin-fecha' ? 'Sin fecha' : monthLabel(k), items: map[k] }))
+}

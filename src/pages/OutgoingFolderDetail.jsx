@@ -6,7 +6,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useDialog } from '../hooks/useDialog'
 import { useToast } from '../hooks/useToast'
 import { getCanonicalOrigin } from '../lib/appUrl'
-import { progressOf, money, formatPaidOn, MODE_LABELS } from '../lib/outgoing'
+import { MODE_LABELS, formatPaidOn, groupByMonth, money, progressOf, sumLabel } from '../lib/outgoing'
 import { SkeletonPaymentList } from '../components/Skeleton'
 import Spinner from '../components/Spinner'
 
@@ -227,25 +227,47 @@ export default function OutgoingFolderDetail() {
 
       {payments.length > 0 ? (
         <div className="out-payments">
-          {payments.map((p, i) => (
-            <div key={p.id} className="out-pay">
-              <Thumb path={p.evidence_path} onOpen={setViewUrl} />
-              <div className="out-pay-text">
-                <span className="out-pay-title">{folder.mode === 'cuotas' ? `Pago ${i + 1}` : formatPaidOn(p.paid_on)} · {money(p.amount, p.currency)}</span>
-                <span className="out-pay-meta">{folder.mode === 'cuotas' ? formatPaidOn(p.paid_on) : ''}{p.reference ? `${folder.mode === 'cuotas' ? ' · ' : ''}Ref. ${p.reference}` : ''}</span>
-              </div>
-              <button type="button" className="link-btn out-pay-remove" onClick={() => removePayment(p)}>Quitar</button>
-            </div>
-          ))}
-          {folder.mode === 'cuotas' && folder.installments > payments.length && Array.from({ length: Math.min(folder.installments - payments.length, 12) }).map((_, k) => (
-            <div key={`f${k}`} className="out-pay is-future">
-              <span className="out-thumb out-thumb-empty" aria-hidden="true" />
-              <div className="out-pay-text">
-                <span className="out-pay-title">Pago {payments.length + k + 1}{folder.installment_amount ? ` · ${money(folder.installment_amount, folder.currency)}` : ''}</span>
-                <span className="out-pay-meta">Pendiente</span>
-              </div>
-            </div>
-          ))}
+          {(() => {
+            const order = new Map(payments.map((p, i) => [p.id, i]))
+            const firstMonth = folder.mode === 'mensual'
+              ? [String(folder.created_at || '').slice(0, 7), ...payments.map((p) => (p.paid_on || '').slice(0, 7))].filter(Boolean).sort()[0]
+              : null
+            const months = groupByMonth(payments, { fillFrom: firstMonth, desc: folder.mode !== 'cuotas' })
+            return months.map((g) => (
+              <section key={g.key} className="out-month">
+                <div className="out-month-head">
+                  <span className="out-month-name">{g.label}</span>
+                  <span className={`out-month-sum${folder.mode === 'mensual' ? (g.items.length ? ' is-ok' : ' is-due') : ''}`}>
+                    {folder.mode === 'mensual' ? (g.items.length ? `✓ ${sumLabel(g.items)}` : 'Falta') : sumLabel(g.items)}
+                  </span>
+                </div>
+                {g.items.map((p) => (
+                  <div key={p.id} className="out-pay">
+                    <Thumb path={p.evidence_path} onOpen={setViewUrl} />
+                    <div className="out-pay-text">
+                      <span className="out-pay-title">{folder.mode === 'cuotas' ? `Pago ${order.get(p.id) + 1}` : formatPaidOn(p.paid_on)} · {money(p.amount, p.currency)}</span>
+                      <span className="out-pay-meta">{folder.mode === 'cuotas' ? formatPaidOn(p.paid_on) : ''}{p.reference ? `${folder.mode === 'cuotas' ? ' · ' : ''}Ref. ${p.reference}` : ''}</span>
+                    </div>
+                    <button type="button" className="link-btn out-pay-remove" onClick={() => removePayment(p)}>Quitar</button>
+                  </div>
+                ))}
+              </section>
+            ))
+          })()}
+          {folder.mode === 'cuotas' && folder.installments > payments.length && (
+            <section className="out-month">
+              <div className="out-month-head"><span className="out-month-name">Pendientes</span><span className="out-month-sum is-due">{folder.installments - payments.length} {folder.installments - payments.length === 1 ? 'pago' : 'pagos'}</span></div>
+              {Array.from({ length: Math.min(folder.installments - payments.length, 12) }).map((_, k) => (
+                <div key={`f${k}`} className="out-pay is-future">
+                  <span className="out-thumb out-thumb-empty" aria-hidden="true" />
+                  <div className="out-pay-text">
+                    <span className="out-pay-title">Pago {payments.length + k + 1}{folder.installment_amount ? ` · ${money(folder.installment_amount, folder.currency)}` : ''}</span>
+                    <span className="out-pay-meta">Pendiente</span>
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
         </div>
       ) : !adding && (
         <div className="empty-state-friendly">
