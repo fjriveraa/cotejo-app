@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
-import AccessControlNotice from '../components/AccessControlNotice'
+import FeatureSuggestion from '../components/FeatureSuggestion'
 import { IconShield } from '../components/icons'
 
 // Mensajes de verificación: solo se muestran cuando hace falta actuar
@@ -189,7 +189,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {['propietario', 'admin'].includes(membership?.role) && <div style={{ marginTop: 22 }}><AccessControlNotice /></div>}
+      <div style={{ marginTop: 22 }}><FeatureSuggestion /></div>
     </div>
   )
 }

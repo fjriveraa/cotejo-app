@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import OutgoingFolders from './OutgoingFolders'
+import { useFeatures } from '../lib/features'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { SkeletonPaymentList } from '../components/Skeleton'
@@ -22,8 +23,11 @@ export default function PaymentGroups() {
   const [unitCount, setUnitCount] = useState('20')
   const [progress, setProgress] = useState(null)
   const [params, setParams] = useSearchParams()
-  const tab = params.get('tipo') === 'pagos' ? 'pagos' : 'cobros'
-  const tabs = (
+  const { isOn } = useFeatures()
+  const cobrosOn = isOn('cobros')
+  const pagosOn = isOn('pagos')
+  const tab = (params.get('tipo') === 'pagos' && pagosOn) || !cobrosOn ? 'pagos' : 'cobros'
+  const tabs = !(cobrosOn && pagosOn) ? null : (
     <div className="seg-control groups-seg" role="tablist">
       <button type="button" role="tab" aria-selected={tab === 'cobros'} className={`seg-item${tab === 'cobros' ? ' active' : ''}`} onClick={() => setParams({}, { replace: true })}>Cobros</button>
       <button type="button" role="tab" aria-selected={tab === 'pagos'} className={`seg-item${tab === 'pagos' ? ' active' : ''}`} onClick={() => setParams({ tipo: 'pagos' }, { replace: true })}>Pagos</button>
@@ -112,7 +116,7 @@ export default function PaymentGroups() {
   if (tab === 'pagos') {
     return (
       <div className="container">
-        <h2 style={{ marginTop: 0 }}>Grupos</h2>
+        <h2 style={{ marginTop: 0 }}>{cobrosOn ? 'Grupos' : 'Mis pagos'}</h2>
         {tabs}
         <OutgoingFolders />
       </div>

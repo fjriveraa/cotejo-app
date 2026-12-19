@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
+import { useFeatures } from '../lib/features'
 import {
   IconMenu, IconClose, IconDoc, IconCheckCircle, IconInbox,
   IconShield, IconIdCard, IconLink, IconSearch, IconLogout,
@@ -200,6 +201,8 @@ export default function TopBar() {
   }
 
   const canSeeQueue = membership && QUEUE_ROLES.includes(membership.role)
+  const { isOn: featureOn } = useFeatures()
+  const showGroups = canSeeQueue && (featureOn('cobros') || featureOn('pagos'))
   const isMarcador = membership?.role === 'marcador'
   // Asistencia/horarios/reloj son opcionales: escondidos hasta que el
   // propietario o un admin los activa (menú → "Activar asistencia del personal").
@@ -404,7 +407,7 @@ export default function TopBar() {
             <IconCheckCircle /> Revisar <CountBadge count={pendingPayments + pendingGuests} />
           </NavLink>
         )}
-        {canSeeQueue && (
+        {showGroups && (
           <NavLink to="/grupos" className={({ isActive }) => `nav-pill${isActive ? ' active' : ''}`}>
             <IconUsers /> Grupos
           </NavLink>
@@ -587,10 +590,12 @@ export default function TopBar() {
         )}
         {canSeeQueue ? (
           <>
+            {showGroups && (
             <NavLink to="/grupos" className={({ isActive }) => `tabbar-item${isActive ? ' active' : ''}`}>
               <IconUsers width={21} height={21} />
               <span>Grupos</span>
             </NavLink>
+            )}
             {attOn && (
               <NavLink to="/asistencia" className={({ isActive }) => `tabbar-item${isActive ? ' active' : ''}`}>
                 <IconChart width={21} height={21} />

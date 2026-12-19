@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
+import FeatureSettings from '../components/FeatureSettings'
+import Switch from '../components/Switch'
 import {
   isBiometricSupported, isBiometricEnabled, enableBiometricLock, disableBiometricLock
 } from '../lib/biometric'
@@ -10,7 +12,7 @@ import {
 const DELETE_CONFIRM_WORD = 'ELIMINAR'
 
 export default function Settings() {
-  const { user, signOut } = useAuth()
+  const { user, signOut, membership } = useAuth()
   const showToast = useToast()
 
   const [preview, setPreview] = useState(null)
@@ -110,6 +112,8 @@ export default function Settings() {
         </div>
       </div>
 
+      {membership && <FeatureSettings />}
+
       {biometricAvailable && (
         <div className="settings-group">
           <div className="settings-title">Seguridad</div>
@@ -118,9 +122,7 @@ export default function Settings() {
               Face ID o huella al abrir
               <span className="settings-hint">Se pide cada vez que abres Cotejo en este teléfono.</span>
             </span>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={handleToggleBiometric} disabled={biometricBusy}>
-              {biometricOn ? 'Desactivar' : 'Activar'}
-            </button>
+            <Switch checked={biometricOn} disabled={biometricBusy} onChange={handleToggleBiometric} label="Face ID o huella al abrir" />
           </div>
         </div>
       )}
