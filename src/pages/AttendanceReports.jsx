@@ -235,7 +235,7 @@ function ReportTab({ orgId, orgName, employees, branches, canSupervise }) {
     <div>
       <div className="card att-panel">
         <div className="att-seg" role="group" aria-label="Período">
-          {[['hoy', 'Hoy'], ['semana', 'Semana'], ['mes', 'Mes'], ['anio', 'Año'], ['custom', 'Personalizado']].map(([id, label]) => (
+          {[['hoy', 'Hoy'], ['semana', 'Semana'], ['mes', 'Mes'], ['anio', 'Año'], ['custom', 'Otro']].map(([id, label]) => (
             <button key={id} type="button" className={period === id ? 'active' : ''} onClick={() => setPeriod(id)}>{label}</button>
           ))}
         </div>
@@ -268,7 +268,7 @@ function ReportTab({ orgId, orgName, employees, branches, canSupervise }) {
           </label>
         </div>
         <div className="att-foot">
-          <span className="range">Del {from ? formatDateLong(from) : '…'} al {to ? formatDateLong(to) : '…'}</span>
+          <span className="range">Del {from ? formatDateLong(from).toLowerCase() : '…'} al {to ? formatDateLong(to).toLowerCase() : '…'}</span>
           <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '8px 12px' }} onClick={exportExcel} disabled={rows.length === 0}>Descargar Excel</button>
             <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '8px 12px' }} onClick={exportImage} disabled={rows.length === 0}>Descargar imagen</button>
@@ -453,7 +453,7 @@ function DayDetail({ orgId, row, canEdit, onClose, onChanged }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 18 }}>{shortName(row.employee_name)}</h2>
-            <div style={{ opacity: 0.65, textTransform: 'capitalize' }}>{formatDateLong(row.work_date)}</div>
+            <div style={{ opacity: 0.65 }}>{formatDateLong(row.work_date)}</div>
           </div>
           <button type="button" className="btn btn-secondary" onClick={onClose}>Cerrar</button>
         </div>
@@ -824,7 +824,7 @@ function BranchView({ days, items, offs, employees, branches }) {
               if (todays.length === 0) return null
               return (
                 <div key={d} style={{ display: 'flex', gap: 10, padding: '6px 0', borderTop: '1px solid var(--border)', fontSize: 13 }}>
-                  <strong style={{ minWidth: 86, textTransform: 'capitalize' }}>{formatDateLong(d).split(',')[0]}</strong>
+                  <strong style={{ minWidth: 86 }}>{formatDateLong(d).split(',')[0]}</strong>
                   <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {todays.map((x) => (
                       <span key={x.membership_id} style={{ background: branchColor(branches, g.id).bg, border: `1px solid ${branchColor(branches, g.id).border}`, borderRadius: 10, padding: '2px 8px', opacity: x.is_default ? 0.8 : 1 }}>

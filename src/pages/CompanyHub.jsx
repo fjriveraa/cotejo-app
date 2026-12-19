@@ -200,7 +200,7 @@ export default function CompanyHub() {
             <>
               <p style={{ fontSize: 13, opacity: 0.7, marginTop: 0, marginBottom: 12 }}>
                 Borrar {membership?.organizations?.org_type === 'autonomo' ? 'esta cuenta' : 'esta empresa'} es permanente. Solo funciona si no tiene comprobantes registrados ni otras
-                personas en el equipo -- pensado para empresas creadas por error.
+                personas en el equipo. Pensado para empresas creadas por error.
               </p>
               <button className="btn btn-secondary" style={{ color: '#B91C1C', borderColor: 'rgba(185, 28, 28, 0.4)' }} onClick={() => setConfirmingDelete(true)}>
                 {membership?.organizations?.org_type === 'autonomo' ? 'Borrar cuenta' : 'Borrar empresa'}

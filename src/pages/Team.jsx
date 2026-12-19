@@ -154,11 +154,10 @@ function OrgTeam({ membership: myMembership }) {
                   {m.membership_id === myMembership?.id && <span style={{ marginLeft: 8, fontSize: 12, opacity: 0.7 }}>(tú)</span>}
                 </div>
                 <div className="meta">
-                  {m.status === 'disabled' ? roleLabel(m.role) : null}
-                  {m.status === 'disabled' && <span style={{ marginLeft: 8 }}>· fuera del equipo</span>}
-                  {' · desde '}{new Date(m.created_at).toLocaleDateString('es-HN')}
+                  {m.status === 'disabled' && <>{roleLabel(m.role)} · fuera del equipo · </>}
+                  Desde {new Date(m.created_at).toLocaleDateString('es-HN', { day: 'numeric', month: 'short', year: 'numeric' })}
                   {' · '}
-                  <span style={{ color: m.has_id ? '#306950' : '#B45309' }}>
+                  <span style={{ color: m.has_id ? 'var(--teal-text)' : 'var(--amber)' }}>
                     {m.has_id ? `✓ ID: ${m.id_number || 'foto agregada'}` : 'Sin identificación'}
                   </span>
                 </div>
@@ -223,8 +222,7 @@ export default function Team() {
     <div className="container">
       <h2 style={{ marginTop: 0 }}>Mi equipo</h2>
       <p style={{ opacity: 0.7, fontSize: 14, marginTop: -8, marginBottom: 24 }}>
-        Las personas de cada una de tus empresas. Aquí cambias el rol de cada quien. Puedes quitar a alguien sin
-        borrar su cuenta — solo pierde acceso, y lo puedes reactivar cuando quieras.
+        Cambia el rol de cada persona o quítale el acceso. Puedes reactivarla cuando quieras.
       </p>
       {shown.map((m) => <OrgTeam key={m.id} membership={m} />)}
     </div>

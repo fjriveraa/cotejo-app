@@ -361,7 +361,7 @@ function ImportMembersForm({ groupId, organizationId, onImported }) {
         return
       }
       setText((prev) => (prev ? `${prev}\n${rowsToText(rows)}` : rowsToText(rows)))
-      setFileStatus(`✓ ${rows.length} persona(s) leídas de la imagen. Revisa la lista antes de importar -- la IA puede equivocarse en nombres poco claros.`)
+      setFileStatus(`✓ ${rows.length} persona(s) leídas de la imagen. Revisa la lista antes de importar: la IA puede equivocarse en nombres poco claros.`)
     } catch (err) {
       console.error('Error importando archivo:', err)
       setFileStatus(err.message || 'No se pudo leer el archivo. Prueba con otro, o pega la lista a mano.')
@@ -481,7 +481,7 @@ function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel
         setAiMessage('✓ Comprobante adjunto. Revisa los datos antes de guardar.')
       } else {
         setAiStatus('done')
-        setAiMessage('Comprobante adjunto. No se pudieron leer los datos solos -- complétalos a mano.')
+        setAiMessage('Comprobante adjunto. No se pudieron leer los datos; complétalos a mano.')
       }
     } catch (err) {
       console.error('Error subiendo/leyendo comprobante:', err)

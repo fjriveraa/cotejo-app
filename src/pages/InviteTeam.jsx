@@ -96,8 +96,7 @@ function EmailInviteSection({ organizationId }) {
     <div className="card" style={{ marginBottom: 32 }}>
       <h3 style={{ marginTop: 0, fontSize: 16 }}>Invitar por correo</h3>
       <p style={{ fontSize: 13, opacity: 0.7, marginTop: -6, marginBottom: 16 }}>
-        Para el propietario y las cuentas de sucursal, que no se pueden repartir por enlace.
-        Solo el correo que escribas puede activar esa invitación.
+        Solo esa persona podrá usar la invitación.
       </p>
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
@@ -239,9 +238,7 @@ export default function InviteTeam() {
     <div className="container">
       <h2 style={{ marginTop: 0 }}>Invitar equipo</h2>
       <p style={{ opacity: 0.7, fontSize: 14, marginTop: -8, marginBottom: 24 }}>
-        Comparte un enlace por rol — como el link de una Comunidad de WhatsApp. Cualquiera que lo abra crea su
-        cuenta (o inicia sesión) y queda vinculado automáticamente con ese rol. Puedes desactivar un enlace en
-        cualquier momento sin afectar a quienes ya se unieron.
+        Comparte un enlace o invita por correo. Quien entre queda en tu equipo con el rol que elijas.
       </p>
 
       {error && <p className="error-text">{error}</p>}
@@ -250,7 +247,7 @@ export default function InviteTeam() {
 
       <h3 style={{ fontSize: 16 }}>Invitar por enlace</h3>
       <p style={{ fontSize: 13, opacity: 0.7, marginTop: -6, marginBottom: 16 }}>
-        Para colaborador, contador o supervisor — cualquiera con el enlace se activa solo con ese rol.
+        Para colaborador, contador o supervisor. Quien abra el enlace entra con ese rol.
       </p>
 
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 32 }}>

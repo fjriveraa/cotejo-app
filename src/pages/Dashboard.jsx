@@ -73,7 +73,7 @@ export default function Dashboard() {
     <div className="container">
       <h2 style={{ marginTop: 0, marginBottom: 4 }}>{greeting()}</h2>
       <p style={{ opacity: 0.65, fontSize: 14, marginTop: 0, marginBottom: 24 }}>
-        Esto es lo que pasa hoy en {membership?.organizations?.name || (membership?.organizations?.org_type === 'autonomo' ? 'tu cuenta' : 'tu empresa')}.
+        Esto es lo que pasa hoy.
       </p>
 
       {['propietario', 'admin'].includes(membership?.role) && <AccessControlNotice />}

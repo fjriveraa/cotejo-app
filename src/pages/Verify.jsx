@@ -4,8 +4,8 @@ import { useAuth } from '../hooks/useAuth'
 import { hashFile, computePerceptualHash } from '../lib/fileHash'
 
 const STATUS_LABELS = {
-  unverified: { label: 'Sin verificar', color: '#6B7280' },
-  pending: { label: 'En revisión', color: '#B45309' },
+  unverified: { label: 'Sin verificar', color: '#53635A' },
+  pending: { label: 'En revisión', color: '#8A5B15' },
   verified: { label: 'Verificada', color: 'var(--teal-text)' },
   rejected: { label: 'Rechazada', color: '#B91C1C' }
 }

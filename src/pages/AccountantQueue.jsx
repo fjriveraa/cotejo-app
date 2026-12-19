@@ -8,6 +8,8 @@ import { isPlausibleTransactionDate, parseLocalDate } from '../lib/dateSanity'
 import Loading from '../components/Loading'
 import { useDialog } from '../hooks/useDialog'
 
+import { formatWhen } from '../lib/when'
+
 const STATUS_LABELS = {
   pending: 'Pendiente',
   under_review: 'En revisión',
@@ -808,7 +810,7 @@ export default function AccountantQueue({ embedded = false }) {
                       </div>
                     )}
                     <div className="meta" style={{ marginTop: 2 }}>
-                      Registrado {new Date(p.created_at).toLocaleString('es-HN')}
+                      Registrado {formatWhen(p.created_at)}
                       {p.reference_raw && ` · ref: ${p.reference_raw}`}
                     </div>
                     {isDuplicateRef(p) && (

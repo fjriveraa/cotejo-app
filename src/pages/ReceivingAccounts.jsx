@@ -151,9 +151,7 @@ export default function ReceivingAccounts() {
     <div className="container">
       <h2 style={{ marginTop: 0 }}>Cuentas receptoras</h2>
       <p style={{ opacity: 0.7, fontSize: 14, marginTop: -8, marginBottom: 24 }}>
-        Las cuentas bancarias propias donde {membership?.organizations?.org_type === 'autonomo' ? 'recibes tus pagos' : 'tu empresa recibe pagos'}. Aparecen como opciones al registrar un
-        comprobante, y si un pago llega a una cuenta que no está aquí, se marca como "cuenta desconocida" en la
-        cola de confirmación para que se revise con más cuidado.
+        Las cuentas del banco donde {membership?.organizations?.org_type === 'autonomo' ? 'recibes tus pagos' : 'tu empresa recibe pagos'}. Un pago a otra cuenta se marca para revisarlo con más cuidado.
       </p>
 
       <div className="card" style={{ marginBottom: 32 }}>
@@ -206,14 +204,14 @@ export default function ReceivingAccounts() {
             <label htmlFor="holder">A nombre de</label>
             <input id="holder" type="text" value={form.holder} onChange={(e) => updateField('holder', e.target.value)} placeholder="Titular de la cuenta" />
           </div>
-          <div className="field" style={{ flex: '0 1 130px', margin: 0 }}>
+          <div className="field" style={{ flex: '1 1 120px', margin: 0 }}>
             <label htmlFor="accountType">Tipo</label>
             <select id="accountType" value={form.accountType} onChange={(e) => updateField('accountType', e.target.value)}>
               <option value="Ahorro">Ahorro</option>
               <option value="Cheques">Cheques</option>
             </select>
           </div>
-          <div className="field" style={{ flex: '0 1 100px', margin: 0 }}>
+          <div className="field" style={{ flex: '1 1 120px', margin: 0 }}>
             <label htmlFor="currency">Moneda</label>
             <select id="currency" value={form.currency} onChange={(e) => updateField('currency', e.target.value)}>
               <option value="HNL">HNL</option>

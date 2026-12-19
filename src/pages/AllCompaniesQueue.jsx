@@ -196,7 +196,10 @@ export default function AllCompaniesQueue() {
   if (membership?.organizations?.org_type !== 'autonomo') {
     return (
       <div className="container">
-        <p className="empty-state">Esta vista solo está disponible desde tu cuenta personal -- entra desde ahí para ver todo junto.</p>
+        <div className="empty-state" style={{ opacity: 1 }}>
+          <p style={{ margin: '0 0 14px', opacity: 0.65 }}>Aquí se juntan los pagos de todas tus empresas. Se ve desde tu cuenta personal.</p>
+          <button type="button" className="btn btn-primary" onClick={() => navigate('/cola')}>Ver los pagos de esta empresa</button>
+        </div>
       </div>
     )
   }

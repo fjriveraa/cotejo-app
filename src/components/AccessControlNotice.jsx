@@ -21,7 +21,7 @@ export default function AccessControlNotice() {
         Además de comprobantes, Cotejo registra la entrada, el almuerzo y la salida de tu equipo, y te deja armar los horarios, asignar turnos y ver reportes.
       </p>
       <div style={{ display: 'flex', gap: 8 }}>
-        <Link to="/asistencia" className="btn btn-primary" style={{ fontSize: 13, padding: '6px 14px' }}>Ver Asistencia</Link>
+        <Link to="/asistencia" className="btn btn-secondary" style={{ fontSize: 13, padding: '6px 14px' }}>Ver asistencia</Link>
         <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '6px 14px' }} onClick={close}>Cerrar</button>
       </div>
     </div>

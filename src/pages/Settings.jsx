@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
@@ -94,26 +95,54 @@ export default function Settings() {
   }
 
   return (
-    <div className="container">
+    <div className="container settings">
       <h2 style={{ marginTop: 0 }}>Ajustes</h2>
-      <p style={{ opacity: 0.7, fontSize: 14, marginTop: -8, marginBottom: 24 }}>
-        Conectado como {user?.email}
-      </p>
+
+      <div className="settings-group">
+        <div className="settings-title">Cuenta</div>
+        <div className="settings-row">
+          <span>Correo</span>
+          <span className="settings-value">{user?.email}</span>
+        </div>
+        <div className="settings-row">
+          <span>Entras con</span>
+          <span className="settings-value">{user?.app_metadata?.provider === 'google' ? 'Google' : user?.app_metadata?.provider === 'apple' ? 'Apple' : 'Correo y contraseña'}</span>
+        </div>
+      </div>
 
       {biometricAvailable && (
-        <div className="card" style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Seguridad</div>
-          <p style={{ fontSize: 13, opacity: 0.7, marginTop: 0, marginBottom: 12 }}>
-            Pide Face ID / Touch ID (o tu huella) cada vez que abras Cotejo en este teléfono.
-          </p>
-          <button type="button" className="btn btn-secondary" onClick={handleToggleBiometric} disabled={biometricBusy}>
-            {biometricOn ? 'Desactivar bloqueo biométrico' : 'Activar bloqueo biométrico'}
-          </button>
+        <div className="settings-group">
+          <div className="settings-title">Seguridad</div>
+          <div className="settings-row">
+            <span>
+              Face ID o huella al abrir
+              <span className="settings-hint">Se pide cada vez que abres Cotejo en este teléfono.</span>
+            </span>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={handleToggleBiometric} disabled={biometricBusy}>
+              {biometricOn ? 'Desactivar' : 'Activar'}
+            </button>
+          </div>
         </div>
       )}
 
-      <div className="card" style={{ borderColor: 'rgba(185, 28, 28, 0.3)' }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: '#B91C1C', marginBottom: 4 }}>Zona de peligro</div>
+      <div className="settings-group">
+        <div className="settings-title">Ayuda</div>
+        <a className="settings-row settings-link" href="mailto:farohn@outlook.com">
+          <span>Escríbenos<span className="settings-hint">farohn@outlook.com</span></span>
+          <span aria-hidden="true">›</span>
+        </a>
+        <Link className="settings-row settings-link" to="/privacidad">
+          <span>Política de privacidad</span><span aria-hidden="true">›</span>
+        </Link>
+        <Link className="settings-row settings-link" to="/terminos">
+          <span>Términos de uso</span><span aria-hidden="true">›</span>
+        </Link>
+      </div>
+
+      <button type="button" className="btn btn-secondary settings-logout" onClick={signOut}>Cerrar sesión</button>
+
+      <div className="settings-danger">
+        <div className="settings-title" style={{ color: 'var(--rust-text)' }}>Eliminar cuenta</div>
 
         {loadingPreview ? (
           <p style={{ fontSize: 13, opacity: 0.6 }}>Revisando tu cuenta...</p>
@@ -129,14 +158,14 @@ export default function Settings() {
         ) : !confirming ? (
           <>
             <p style={{ fontSize: 13, opacity: 0.7, marginTop: 0, marginBottom: 12 }}>
-              Esto elimina tu acceso a Cotejo por completo{orgs.length > 0 ? ` y a las ${orgs.length === 1 ? 'empresa' : `${orgs.length} empresas`} donde participas` : ''}.
+              Esto elimina tu acceso a Cotejo por completo{orgs.length > 0 ? ` y a ${orgs.length === 1 ? 'la empresa' : `las ${orgs.length} empresas`} donde participas` : ''}.
               Es permanente y no se puede deshacer. Tu historial de pagos ya registrados se conserva (no se borra),
               pero tu cuenta deja de poder acceder a él.
             </p>
             <button
               type="button"
               className="btn btn-secondary"
-              style={{ color: '#B91C1C', borderColor: 'rgba(185, 28, 28, 0.4)' }}
+              style={{ color: 'var(--rust-text)' }}
               onClick={() => setConfirming(true)}
             >
               Eliminar mi cuenta

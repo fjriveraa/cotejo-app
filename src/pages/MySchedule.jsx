@@ -56,7 +56,7 @@ export default function MySchedule() {
           {days.map((d) => (
             <div key={d.work_date} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '10px 0', borderTop: '1px solid rgba(0,0,0,0.06)', background: d.work_date === today ? 'rgba(43,100,89,0.07)' : undefined }}>
               <div>
-                <div style={{ fontWeight: 700, textTransform: 'capitalize' }}>{formatDateLong(d.work_date)}{d.work_date === today && ' · hoy'}</div>
+                <div style={{ fontWeight: 700 }}>{formatDateLong(d.work_date)}{d.work_date === today && ' · hoy'}</div>
                 {d.branch_name && !d.is_off && <div style={{ fontSize: 12, opacity: 0.65 }}>{d.branch_name}</div>}
               </div>
               <div style={{ textAlign: 'right', fontSize: 14 }}>

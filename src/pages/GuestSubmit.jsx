@@ -714,7 +714,7 @@ export default function GuestSubmit() {
                     onClick={() => setManualOverride(true)}
                     style={{ background: 'none', border: 'none', padding: 0, marginTop: 10, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontSize: 13, opacity: 0.75 }}
                   >
-                    Algo no está bien -- editar a mano
+                    Algo no está bien: editar a mano
                   </button>
                 </div>
               ) : (

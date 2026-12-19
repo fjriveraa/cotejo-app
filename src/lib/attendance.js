@@ -59,7 +59,8 @@ export function formatTime(value) {
 
 export function formatDateLong(dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number)
-  return new Intl.DateTimeFormat('es-HN', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(Date.UTC(y, m - 1, d)))
+  const s = new Intl.DateTimeFormat('es-HN', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(Date.UTC(y, m - 1, d)))
+  return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
 export function addDays(dateStr, n) {

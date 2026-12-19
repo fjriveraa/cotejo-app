@@ -23,12 +23,26 @@ const emptyForm = {
   customer_waiting: false
 }
 
+import { formatWhen } from '../lib/when'
+
+const STATUS_TEXT = {
+  pending: 'Pendiente',
+  under_review: 'En revisión',
+  confirmed_manual: 'Confirmado',
+  not_found: 'No encontrado',
+  rejected: 'Rechazado',
+  voided: 'Anulado',
+}
+
 export default function EmployeeDashboard() {
   const { membership } = useAuth()
   const country = membership?.organizations?.country || DEFAULT_COUNTRY
   const bankOptions = bankNamesForCountry(country)
   const [accounts, setAccounts] = useState([])
   const [form, setForm] = useState(emptyForm)
+  const [showMore, setShowMore] = useState(false)
+  const [fileName, setFileName] = useState('')
+  const hasExtraDetails = Boolean(form.origin_account_holder || form.origin_account_number || form.origin_bank || form.destination_account_holder || form.notes)
   const [file, setFile] = useState(null)
   const [evidencePath, setEvidencePath] = useState(null)
   const [extraction, setExtraction] = useState(null)
@@ -83,6 +97,7 @@ export default function EmployeeDashboard() {
 
   function resetEvidence() {
     setFile(null)
+    setFileName('')
     setEvidencePath(null)
     setExtraction(null)
     setAiStatus('idle')
@@ -268,6 +283,8 @@ export default function EmployeeDashboard() {
 
       setSuccess('Comprobante registrado. Queda por confirmar.')
       setForm(emptyForm)
+      setShowMore(false)
+      setFileName('')
       resetEvidence()
       loadRecent()
     } catch (err) {
@@ -286,11 +303,17 @@ export default function EmployeeDashboard() {
         <form onSubmit={handleSubmit}>
           <div className="field">
             <label htmlFor="file">Foto o captura del comprobante</label>
+            <label htmlFor="file" className={`upload-box${fileName ? ' has-file' : ''}`}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M5 20h14" /></svg>
+              <span className="upload-text">{fileName || 'Toca para subir la foto o captura'}</span>
+              {fileName && <span className="upload-change">Cambiar</span>}
+            </label>
             <input
               id="file"
+              className="visually-hidden"
               type="file"
               accept="image/*,application/pdf"
-              onChange={handleFileChange}
+              onChange={(e) => { setFileName(e.target.files?.[0]?.name || ''); handleFileChange(e) }}
             />
             {aiMessage && (
               <p
@@ -342,7 +365,7 @@ export default function EmployeeDashboard() {
             <div className="field">
               <label htmlFor="receiving_account_id">¿A cuál de tus cuentas cayó este pago?</label>
               <p style={{ fontSize: 12, opacity: 0.6, marginTop: -4, marginBottom: 6 }}>
-                No es el banco del cliente -- es la cuenta TUYA donde debió llegar el dinero.
+                No es el banco del cliente: es tu cuenta, donde debió llegar el dinero.
               </p>
               <select
                 id="receiving_account_id"
@@ -397,64 +420,74 @@ export default function EmployeeDashboard() {
             )}
           </div>
 
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <div className="field" style={{ flex: '1 1 200px' }}>
-              <label htmlFor="origin_account_holder">Cuenta origen · nombre (opcional)</label>
-              <input
-                id="origin_account_holder"
-                type="text"
-                value={form.origin_account_holder}
-                onChange={(e) => updateField('origin_account_holder', e.target.value)}
-                placeholder="Quién envía"
-              />
-            </div>
-            <div className="field" style={{ flex: '1 1 160px' }}>
-              <label htmlFor="origin_account_number">Cuenta origen · número (opcional)</label>
-              <input
-                id="origin_account_number"
-                type="text"
-                value={form.origin_account_number}
-                onChange={(e) => updateField('origin_account_number', e.target.value)}
-              />
-            </div>
-            <div className="field" style={{ flex: '1 1 160px' }}>
-              <label htmlFor="origin_bank">Banco origen (opcional)</label>
-              <input
-                id="origin_bank"
-                type="text"
-                list="bank-options"
-                value={form.origin_bank}
-                onChange={(e) => updateField('origin_bank', e.target.value)}
-                placeholder="Banco de quien envía"
-              />
-            </div>
-          </div>
           <datalist id="bank-options">
             {bankOptions.map((name) => (
               <option key={name} value={name} />
             ))}
           </datalist>
 
-          <div className="field">
-            <label htmlFor="destination_account_holder">Cuenta destino · nombre/razón social (opcional)</label>
-            <input
-              id="destination_account_holder"
-              type="text"
-              value={form.destination_account_holder}
-              onChange={(e) => updateField('destination_account_holder', e.target.value)}
-              placeholder="A nombre de quién está la cuenta receptora"
-            />
-          </div>
+          {showMore || hasExtraDetails ? (
+            <div className="more-fields">
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              <div className="field" style={{ flex: '1 1 200px' }}>
+                <label htmlFor="origin_account_holder">Cuenta origen · nombre (opcional)</label>
+                <input
+                  id="origin_account_holder"
+                  type="text"
+                  value={form.origin_account_holder}
+                  onChange={(e) => updateField('origin_account_holder', e.target.value)}
+                  placeholder="Quién envía"
+                />
+              </div>
+              <div className="field" style={{ flex: '1 1 160px' }}>
+                <label htmlFor="origin_account_number">Cuenta origen · número (opcional)</label>
+                <input
+                  id="origin_account_number"
+                  type="text"
+                  value={form.origin_account_number}
+                  onChange={(e) => updateField('origin_account_number', e.target.value)}
+                />
+              </div>
+              <div className="field" style={{ flex: '1 1 160px' }}>
+                <label htmlFor="origin_bank">Banco origen (opcional)</label>
+                <input
+                  id="origin_bank"
+                  type="text"
+                  list="bank-options"
+                  value={form.origin_bank}
+                  onChange={(e) => updateField('origin_bank', e.target.value)}
+                  placeholder="Banco de quien envía"
+                />
+              </div>
+            </div>
 
-          <div className="field">
-            <label htmlFor="notes">Notas (opcional)</label>
-            <textarea
-              id="notes"
-              rows={2}
-              value={form.notes}
-              onChange={(e) => updateField('notes', e.target.value)}
-            />
-          </div>
+            <div className="field">
+              <label htmlFor="destination_account_holder">Cuenta destino · nombre/razón social (opcional)</label>
+              <input
+                id="destination_account_holder"
+                type="text"
+                value={form.destination_account_holder}
+                onChange={(e) => updateField('destination_account_holder', e.target.value)}
+                placeholder="A nombre de quién está la cuenta receptora"
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="notes">Notas (opcional)</label>
+              <textarea
+                id="notes"
+                rows={2}
+                value={form.notes}
+                onChange={(e) => updateField('notes', e.target.value)}
+              />
+            </div>
+            </div>
+          ) : (
+            <button type="button" className="more-toggle" onClick={() => setShowMore(true)}>
+              Más detalles (opcional)
+              <span className="more-toggle-hint">Quién envía, banco, cuenta destino y notas</span>
+            </button>
+          )}
 
           <div className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <input
@@ -474,7 +507,7 @@ export default function EmployeeDashboard() {
             type="submit"
             className="btn btn-primary"
             disabled={submitting || aiStatus === 'uploading' || aiStatus === 'analyzing'}
-            style={{ marginTop: 8 }}
+            style={{ marginTop: 8, width: '100%', minHeight: 46 }}
           >
             {submitting && <Spinner />}{submitting ? 'Registrando...' : 'Registrar pago'}
           </button>
@@ -495,10 +528,10 @@ export default function EmployeeDashboard() {
               <div>
                 <div className="amount">{p.currency} {Number(p.amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}</div>
                 <div className="meta">
-                  {new Date(p.created_at).toLocaleDateString('es-HN')} {p.reference_raw ? `· ${p.reference_raw}` : ''}
+                  {formatWhen(p.created_at)}{p.reference_raw ? ` · ${p.reference_raw}` : ''}
                 </div>
               </div>
-              <span className={`status-pill status-${p.verification_status}`}>{p.verification_status}</span>
+              <span className={`status-pill status-${p.verification_status}`}>{STATUS_TEXT[p.verification_status] || p.verification_status}</span>
             </div>
           ))}
         </div>
