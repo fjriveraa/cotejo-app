@@ -418,7 +418,7 @@ export default function GuestSubmit() {
   const dateNotice = !dateWarning ? null : dateWarning.kind === 'old' ? (
     <div style={{ background: 'rgba(176, 137, 0, 0.1)', borderRadius: 10, padding: 12, marginTop: 10, fontSize: 14 }}>
       <div>
-        📅 Este comprobante es del <strong>{parseLocalDate(dateWarning.date)?.toLocaleDateString('es-HN', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>
+        Este comprobante es del <strong>{parseLocalDate(dateWarning.date)?.toLocaleDateString('es-HN', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>
         {' '}(hace {dateWarning.daysAgo >= 60 ? `${Math.round(dateWarning.daysAgo / 30)} meses` : `${dateWarning.daysAgo} días`}).
       </div>
       {oldDateConfirmed && form.transactionDate === dateWarning.date ? (
@@ -431,7 +431,7 @@ export default function GuestSubmit() {
       )}
     </div>
   ) : (
-    <p style={{ color: '#B08900', fontSize: 13, marginTop: 8 }}>⚠ No pudimos leer bien la fecha del comprobante. Escríbela abajo.</p>
+    <p style={{ color: 'var(--amber)', fontSize: 13, marginTop: 8 }}>⚠ No pudimos leer bien la fecha del comprobante. Escríbela abajo.</p>
   )
 
   if (loadingDirectOrg) {
@@ -630,7 +630,7 @@ export default function GuestSubmit() {
                     htmlFor="file"
                     style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '28px 16px', border: '2px dashed var(--teal)', borderRadius: 14, background: 'rgba(43, 100, 89, 0.06)', cursor: 'pointer', textAlign: 'center', fontWeight: 600, color: 'var(--teal-text)' }}
                   >
-                    <span style={{ fontSize: 34, lineHeight: 1 }}>📷</span>
+                    <span className="capture-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.2-1.8A1.5 1.5 0 0 1 10.5 3.5h3a1.5 1.5 0 0 1 1.2.7L15.9 6h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" /><circle cx="12" cy="12.5" r="3.5" /></svg></span>
                     <span style={{ fontSize: 16 }}>{v2 && stepBadge(2)}{v2 ? 'Sube tu comprobante de pago' : 'Subir o tomar foto del comprobante'}</span>
                     <span style={{ fontSize: 13, fontWeight: 400, opacity: 0.75 }}>Nosotros leemos los datos por ti</span>
                   </label>
@@ -664,7 +664,7 @@ export default function GuestSubmit() {
                         <img src={previewUrl} alt="Tu comprobante" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                       </button>
                     ) : (
-                      <span style={{ fontSize: 13 }}>📄 {file?.name}</span>
+                      <span style={{ fontSize: 13 }}>{file?.name}</span>
                     )}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
                       {previewUrl && (

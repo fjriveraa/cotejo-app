@@ -24,7 +24,7 @@ function ViewEvidence({ path }) {
 
 const FORENSICS_LABELS = {
   posible_ia: { text: '🚨 Posible imagen generada por IA', color: '#7C2D12', bg: '#FEE2E2' },
-  revisar: { text: '⚠ Revisar — señales de manipulación', color: '#92400E', bg: '#FEF3C7' },
+  revisar: { text: '⚠ Revisar — señales de manipulación', color: 'var(--amber)', bg: '#FEF3C7' },
   limpio: { text: '✓ Sin señales de manipulación', color: 'var(--teal-text)', bg: '#E6F4F1' },
   sin_datos: { text: 'Sin resultado claro', color: '#6B7280', bg: '#F3F4F6' }
 }
@@ -59,9 +59,9 @@ function ForensicsCheck({ submissionId, existingScore, existingLabel, onChecked 
   return (
     <span>
       <button type="button" className="btn btn-secondary" onClick={run} disabled={loading} style={{ fontSize: 12, padding: '4px 10px' }}>
-        {loading ? 'Analizando...' : '🔍 Analizar con forensia'}
+        {loading ? 'Analizando...' : 'Analizar con forensia'}
       </button>
-      {error && <span style={{ marginLeft: 8, fontSize: 12, color: '#B91C1C' }}>{error}</span>}
+      {error && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--rust-text)' }}>{error}</span>}
     </span>
   )
 }
@@ -166,7 +166,7 @@ function groupByMonthAndDay(rows) {
 
 const STATUS_BADGE = {
   confirmed: { text: 'Confirmado', color: 'var(--teal-text)', bg: '#E6F4F1' },
-  not_confirmed: { text: 'No se pudo confirmar', color: '#92400E', bg: '#FEF3C7' }
+  not_confirmed: { text: 'No se pudo confirmar', color: 'var(--amber)', bg: '#FEF3C7' }
 }
 
 const summaryStyle = { cursor: 'pointer', display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', listStyle: 'revert' }
@@ -194,7 +194,7 @@ function GuestArchive({ rows, loading, error }) {
           return (
             <details key={month.key} open={month.key === currentMonthKey} className="card" style={{ marginBottom: 12, padding: 14 }}>
               <summary style={summaryStyle}>
-                <span style={{ fontWeight: 700, fontSize: 15 }}>📁 {month.label}</span>
+                <span style={{ fontWeight: 700, fontSize: 15 }}>{month.label}</span>
                 <span className="meta">
                   {month.rows.length} comprobante{month.rows.length === 1 ? '' : 's'}
                   {monthTotal ? ` · confirmado: ${monthTotal}` : ''}
@@ -462,7 +462,7 @@ export default function GuestQueue({ embedded = false }) {
 
               {s.group_name && (
                 <div className="gq-group">
-                  <span>📁</span>
+                  
                   <span>
                     {s.group_name}
                     {s.quantity > 1 ? ` · ×${s.quantity}` : ''}
@@ -501,7 +501,7 @@ export default function GuestQueue({ embedded = false }) {
 
               <div className="gq-chips">
                 <span className={`gq-chip ${s.is_in_person ? 'gq-chip-ok' : ''}`}>
-                  {s.is_in_person ? '📍 Enviado en tienda' : 'Enviado a distancia'}
+                  {s.is_in_person ? 'Enviado en tienda' : 'Enviado a distancia'}
                 </span>
               </div>
 

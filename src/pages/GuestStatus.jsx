@@ -8,7 +8,7 @@ import Loading from '../components/Loading'
 const STATUS_INFO = {
   pending: {
     label: 'Recibido',
-    color: '#B45309',
+    color: 'var(--amber)',
     message: 'Ya llegó. No necesitas enviar nada más: vuelve a este enlace para ver cuando quede confirmado.'
   },
   confirmed: {
@@ -23,7 +23,7 @@ const STATUS_INFO = {
   },
   not_confirmed: {
     label: 'No pudimos confirmarlo',
-    color: '#B91C1C',
+    color: 'var(--rust-text)',
     message: 'Quien recibe el pago no pudo confirmar este comprobante con la información que tiene. Te recomendamos contactarle directamente para resolverlo.'
   }
 }
@@ -83,7 +83,7 @@ export default function GuestStatus() {
         <PublicPageHeader />
         <h1 style={{ textAlign: 'center', marginBottom: 4 }}>{info.organization_name}</h1>
         {alreadySent && (
-          <p style={{ fontSize: 13, background: '#FEF3C7', color: '#92400E', padding: '8px 12px', borderRadius: 8, marginTop: -8 }}>
+          <p style={{ fontSize: 13, background: '#FEF3C7', color: 'var(--amber)', padding: '8px 12px', borderRadius: 8, marginTop: -8 }}>
             Ya habíamos recibido este mismo comprobante antes — aquí está su estado.
           </p>
         )}

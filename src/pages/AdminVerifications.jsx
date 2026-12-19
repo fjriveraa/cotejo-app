@@ -121,7 +121,7 @@ export default function AdminVerifications() {
                     {v.rtn_duplicate_org_name && (
                       <span
                         style={{
-                          fontSize: 12, fontWeight: 700, color: '#92400E', background: '#FEF3C7',
+                          fontSize: 12, fontWeight: 700, color: 'var(--amber)', background: '#FEF3C7',
                           padding: '4px 10px', borderRadius: 6, display: 'inline-block', width: 'fit-content'
                         }}
                       >

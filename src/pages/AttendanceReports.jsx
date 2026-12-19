@@ -369,7 +369,7 @@ function DayRows({ rows, onOpenDetail }) {
                 <td style={td}>{formatMinutes(r.worked_minutes)}</td>
                 <td style={{ ...td, color: r.late_minutes > 0 ? '#A63A36' : undefined, fontWeight: r.late_minutes > 0 ? 700 : 400 }}>{r.late_minutes > 0 ? `${r.late_minutes} min` : '—'}</td>
                 <td style={td}>{r.overtime_minutes > 0 ? formatMinutes(r.overtime_minutes) : '—'}</td>
-                <td style={td}>{r.incomplete ? <span title="Marcas incompletas" style={{ color: '#92400E' }}>⚠</span> : ''}</td>
+                <td style={td}>{r.incomplete ? <span title="Marcas incompletas" style={{ color: 'var(--amber)' }}>⚠</span> : ''}</td>
               </>
             )}
           </tr>

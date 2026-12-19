@@ -247,7 +247,7 @@ export default function ReceivingAccounts() {
                 </div>
                 <div className="meta">
                   **** {acc.last4} · {acc.currency}
-                  {acc.show_to_payers && ' · 👁 visible para quien paga'}
+                  {acc.show_to_payers && ' · visible para quien paga'}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

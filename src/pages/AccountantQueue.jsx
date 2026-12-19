@@ -172,7 +172,7 @@ export function EvidenceModal({ payment, onClose }) {
                           {typeof row.confidence === 'number' && (
                             <span
                               className="confidence-dot"
-                              style={{ background: row.confidence >= 0.7 ? '#306950' : row.confidence > 0 ? '#B08900' : '#A63A36' }}
+                              style={{ background: row.confidence >= 0.7 ? '#306950' : row.confidence > 0 ? 'var(--amber)' : '#A63A36' }}
                               title={`${Math.round(row.confidence * 100)}% confianza`}
                             />
                           )}
@@ -188,7 +188,7 @@ export function EvidenceModal({ payment, onClose }) {
               <p style={{ fontSize: 12, opacity: 0.7, marginTop: 8 }}>Nota IA: {extraction.notes}</p>
             )}
             {compareRows.some((r) => r.mismatch) && (
-              <p style={{ fontSize: 12, color: '#B08900', marginTop: 6, fontWeight: 600 }}>
+              <p style={{ fontSize: 12, color: 'var(--amber)', marginTop: 6, fontWeight: 600 }}>
                 ⚠ Hay campos donde la IA detectó algo distinto a lo registrado — revísalos antes de confirmar.
               </p>
             )}
@@ -351,7 +351,7 @@ export function EvidenceThumb({ path, onClick }) {
 
   return (
     <button type="button" onClick={onClick} className="evidence-thumb" aria-label="Ver comprobante">
-      {url ? <img src={url} alt="" /> : <span className="evidence-thumb-placeholder">📄</span>}
+      {url ? <img src={url} alt="" /> : <span className="evidence-thumb-placeholder"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /></svg></span>}
     </button>
   )
 }
@@ -766,7 +766,7 @@ export default function AccountantQueue({ embedded = false }) {
                       {c.reference_raw ? ` · ref: ${c.reference_raw}` : ''}
                     </div>
                     {c.self_confirmed && (
-                      <div style={{ fontSize: 12, fontWeight: 600, color: '#B45309', marginTop: 2 }}>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--amber)', marginTop: 2 }}>
                         ⚠ Autoconfirmado por el propietario — sin doble revisión
                       </div>
                     )}

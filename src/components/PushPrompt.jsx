@@ -59,7 +59,7 @@ export default function PushPrompt({ reason = 'los recordatorios de marcar entra
   if (!needs) return null
   return (
     <div className="card" style={{ marginBottom: 12, borderLeft: '4px solid #C8553D', background: 'rgba(200,85,61,0.07)' }}>
-      <strong>🔔 Activa las notificaciones</strong>
+      <strong>Activa las notificaciones</strong>
       <p style={{ margin: '6px 0 10px', fontSize: 14, opacity: 0.85 }}>
         Sin ellas no te llegan {reason} al teléfono, y se te puede pasar marcar.
       </p>

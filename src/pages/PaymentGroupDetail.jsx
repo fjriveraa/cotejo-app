@@ -102,7 +102,7 @@ function PaymentStreak({ history }) {
             height: 12,
             borderRadius: '50%',
             display: 'inline-block',
-            background: h.paid === null ? '#e5e7eb' : h.paid ? '#306950' : '#B91C1C'
+            background: h.paid === null ? '#e5e7eb' : h.paid ? '#306950' : 'var(--rust-text)'
           }}
         />
       ))}
@@ -196,7 +196,7 @@ function ViewEvidence({ path }) {
       <button type="button" className="btn btn-secondary" onClick={open} disabled={loading} style={{ fontSize: 12, padding: '4px 10px' }}>
         {loading ? 'Abriendo...' : 'Ver comprobante'}
       </button>
-      {error && <span style={{ marginLeft: 8, fontSize: 12, color: '#B91C1C' }}>{error}</span>}
+      {error && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--rust-text)' }}>{error}</span>}
     </span>
   )
 }
@@ -248,8 +248,8 @@ function WhatsAppShare({ link, text, phone, label = 'WhatsApp', big = false }) {
     big ? (
       <button type="button" className="btn btn-primary share-btn share-btn-main" onClick={send}>{label}</button>
     ) : (
-    <button type="button" className="btn btn-secondary" onClick={send} style={{ fontSize: 12, padding: '4px 10px', color: '#1B7F4B', borderColor: 'rgba(27,127,75,0.5)' }}>
-      💬 {label}
+    <button type="button" className="btn btn-secondary" onClick={send} style={{ fontSize: 12, padding: '4px 10px', color: 'var(--teal-text)', borderColor: 'rgba(27,127,75,0.5)' }}>
+      {label}
     </button>
     )
   )
@@ -871,7 +871,7 @@ export default function PaymentGroupDetail() {
       </p>
 
       {error && <p className="error-text">{error}</p>}
-      {!group.active && <p style={{ background: 'rgba(0,0,0,0.06)', borderRadius: 8, padding: '8px 12px', fontSize: 14 }}>📦 Grupo archivado: el enlace está desactivado.</p>}
+      {!group.active && <p style={{ background: 'rgba(0,0,0,0.06)', borderRadius: 8, padding: '8px 12px', fontSize: 14 }}>Grupo archivado: el enlace está desactivado.</p>}
 
       <div className="share-hero">
         {members.length > 0 && (
@@ -907,7 +907,7 @@ export default function PaymentGroupDetail() {
                 <div key={k.group_id} style={{ padding: '12px 14px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--card)' }}>
                   <button type="button" onClick={() => navigate(`/grupos/${k.group_id}`)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                      <strong>{k.option_label || k.name}{!k.active ? ' · 📦' : ''}</strong>
+                      <strong>{k.option_label || k.name}{!k.active ? ' · archivado' : ''}</strong>
                       <strong>{k.default_expected_amount ? money(k.default_expected_amount) : ''}</strong>
                     </div>
                     <div style={{ fontSize: 13, opacity: 0.75, marginTop: 2 }}>
@@ -1001,7 +1001,7 @@ export default function PaymentGroupDetail() {
                     <img src={groupImageUrl(p)} alt={`Referencia ${i + 1}`} style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 10, border: '1px solid rgba(0,0,0,0.12)', display: 'block' }} />
                   </a>
                   {i === 0 && <span style={{ position: 'absolute', left: 4, bottom: 4, fontSize: 11, fontWeight: 700, background: 'var(--teal)', color: '#fff', borderRadius: 6, padding: '1px 6px' }}>Portada</span>}
-                  {canManage && <button type="button" aria-label="Quitar imagen" onClick={() => removeImage(p)} style={{ position: 'absolute', top: -6, right: -6, width: 24, height: 24, borderRadius: 12, border: 'none', background: '#B3261E', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>×</button>}
+                  {canManage && <button type="button" aria-label="Quitar imagen" onClick={() => removeImage(p)} style={{ position: 'absolute', top: -6, right: -6, width: 24, height: 24, borderRadius: 12, border: 'none', background: 'var(--rust)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>×</button>}
                 </div>
               ))}
             </div>
@@ -1076,7 +1076,7 @@ export default function PaymentGroupDetail() {
 
       {canManage && (
         <p style={{ margin: '0 0 16px', fontSize: 13 }}>
-          🏦 Quien paga ve tus cuentas con número completo para copiar.{' '}
+          Quien paga ve tus cuentas con número completo para copiar.{' '}
           <button type="button" onClick={() => navigate('/cuentas')} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--teal-text)', textDecoration: 'underline', cursor: 'pointer', fontSize: 13 }}>Administrar cuentas</button>
         </p>
       )}
@@ -1091,9 +1091,9 @@ export default function PaymentGroupDetail() {
           {kids.length > 0 ? 'Incluye todos los subgrupos de este grupo, con el total y quién pagó, está en revisión o falta.' : 'Quién pagó, quién está en revisión y quién falta, con el total confirmado.'}
         </p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-secondary" disabled={Boolean(reportBusy)} onClick={() => downloadReport('png')}>{reportBusy === 'png' ? 'Generando...' : '🖼 Imagen'}</button>
-          <button type="button" className="btn btn-secondary" disabled={Boolean(reportBusy)} onClick={() => downloadReport('pdf')}>{reportBusy === 'pdf' ? 'Generando...' : '📄 PDF'}</button>
-          <button type="button" className="btn btn-secondary" disabled={Boolean(reportBusy)} onClick={() => downloadReport('xlsx')}>{reportBusy === 'xlsx' ? 'Generando...' : '📊 Excel'}</button>
+          <button type="button" className="btn btn-secondary" disabled={Boolean(reportBusy)} onClick={() => downloadReport('png')}>{reportBusy === 'png' ? 'Generando...' : 'Imagen'}</button>
+          <button type="button" className="btn btn-secondary" disabled={Boolean(reportBusy)} onClick={() => downloadReport('pdf')}>{reportBusy === 'pdf' ? 'Generando...' : 'PDF'}</button>
+          <button type="button" className="btn btn-secondary" disabled={Boolean(reportBusy)} onClick={() => downloadReport('xlsx')}>{reportBusy === 'xlsx' ? 'Generando...' : 'Excel'}</button>
         </div>
         {reportError && <p className="error-text" style={{ margin: '8px 0 0', fontSize: 13 }}>{reportError}</p>}
       </div>

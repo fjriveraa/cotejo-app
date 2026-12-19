@@ -9,8 +9,8 @@ const OWNER_ROLES = ['propietario', 'admin']
 
 const VERIFICATION_BADGE = {
   verified: { label: '✓ Verificada', color: 'var(--teal-text)', bg: 'rgba(43, 100, 89, 0.08)' },
-  pending: { label: 'Verificación en revisión', color: '#B45309', bg: '#FEF3C7' },
-  rejected: { label: 'Verificación rechazada', color: '#B91C1C', bg: '#FEE2E2' }
+  pending: { label: 'Verificación en revisión', color: 'var(--amber)', bg: '#FEF3C7' },
+  rejected: { label: 'Verificación rechazada', color: 'var(--rust-text)', bg: '#FEE2E2' }
 }
 
 // Antes, administrar la empresa era una lista de links sueltos escondidos
@@ -195,14 +195,14 @@ export default function CompanyHub() {
 
       {isOwner && (
         <div className="card" style={{ marginTop: 32, borderColor: 'rgba(185, 28, 28, 0.3)' }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#B91C1C', marginBottom: 4 }}>Zona de peligro</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--rust-text)', marginBottom: 4 }}>Zona de peligro</div>
           {!confirmingDelete ? (
             <>
               <p style={{ fontSize: 13, opacity: 0.7, marginTop: 0, marginBottom: 12 }}>
                 Borrar {membership?.organizations?.org_type === 'autonomo' ? 'esta cuenta' : 'esta empresa'} es permanente. Solo funciona si no tiene comprobantes registrados ni otras
                 personas en el equipo. Pensado para empresas creadas por error.
               </p>
-              <button className="btn btn-secondary" style={{ color: '#B91C1C', borderColor: 'rgba(185, 28, 28, 0.4)' }} onClick={() => setConfirmingDelete(true)}>
+              <button className="btn btn-secondary" style={{ color: 'var(--rust-text)', borderColor: 'rgba(185, 28, 28, 0.4)' }} onClick={() => setConfirmingDelete(true)}>
                 {membership?.organizations?.org_type === 'autonomo' ? 'Borrar cuenta' : 'Borrar empresa'}
               </button>
             </>

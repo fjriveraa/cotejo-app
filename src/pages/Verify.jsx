@@ -7,7 +7,7 @@ const STATUS_LABELS = {
   unverified: { label: 'Sin verificar', color: '#53635A' },
   pending: { label: 'En revisión', color: '#8A5B15' },
   verified: { label: 'Verificada', color: 'var(--teal-text)' },
-  rejected: { label: 'Rechazada', color: '#B91C1C' }
+  rejected: { label: 'Rechazada', color: 'var(--rust-text)' }
 }
 
 async function uploadFile(file, organizationId, kind) {

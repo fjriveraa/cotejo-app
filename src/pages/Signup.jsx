@@ -270,7 +270,7 @@ export default function Signup() {
             </>
           )}
           {duplicateWarning && (
-            <p style={{ color: '#B45309', fontSize: 13, marginBottom: 12 }}>
+            <p style={{ color: 'var(--amber)', fontSize: 13, marginBottom: 12 }}>
               Ya existe un registro llamado "{duplicateWarning}" en Cotejo. Si esa empresa es tuya, mejor pídele
               a quien la creó un enlace de invitación, o búscala en "Buscar empresas" para unirte. Si es otro
               negocio distinto, toca de nuevo para continuar de todas formas.

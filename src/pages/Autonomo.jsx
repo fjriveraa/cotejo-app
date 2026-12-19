@@ -74,7 +74,7 @@ export default function Autonomo() {
             />
           </div>
           {duplicateWarning && (
-            <p style={{ color: '#B45309', fontSize: 13, marginBottom: 12 }}>
+            <p style={{ color: 'var(--amber)', fontSize: 13, marginBottom: 12 }}>
               Ya existe un registro llamado "{duplicateWarning}" en Cotejo. Si es tuyo, mejor pídele a esa persona
               un enlace de invitación o búscalo en "Buscar empresas". Si es otro negocio, toca de nuevo para
               continuar de todas formas.

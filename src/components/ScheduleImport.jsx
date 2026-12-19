@@ -236,7 +236,7 @@ export default function ScheduleImport({ orgId, employees, branches, onClose, on
                     <tr key={s.id} style={{ borderTop: '1px solid rgba(0,0,0,0.06)', opacity: s.use ? 1 : 0.45, background: s.confidence != null && s.confidence < 0.6 ? 'rgba(146,64,14,0.08)' : undefined }}>
                       <td><input type="checkbox" checked={s.use} onChange={(e) => update(s.id, { use: e.target.checked })} /></td>
                       <td style={{ whiteSpace: 'nowrap' }}>{formatDateLong(s.date)}</td>
-                      <td>{s.employee}{s.note && <div style={{ fontSize: 11, color: '#92400E' }}>{s.note}</div>}</td>
+                      <td>{s.employee}{s.note && <div style={{ fontSize: 11, color: 'var(--amber)' }}>{s.note}</div>}</td>
                       <td>{s.branch || '—'}</td>
                       <td><input type="time" style={cellInput} value={s.start_time || ''} onChange={(e) => update(s.id, { start_time: e.target.value })} /></td>
                       <td><input type="time" style={cellInput} value={s.lunch_start || ''} onChange={(e) => update(s.id, { lunch_start: e.target.value })} /></td>

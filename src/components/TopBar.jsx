@@ -26,8 +26,8 @@ const QUEUE_ROLES = ['contador', 'propietario', 'supervisor', 'admin', 'auditor'
 
 const VERIFICATION_BADGE = {
   verified: { label: '✓ Verificada', color: 'var(--teal-text)' },
-  pending: { label: 'Verificación en revisión', color: '#B45309' },
-  rejected: { label: 'Verificación rechazada', color: '#B91C1C' }
+  pending: { label: 'Verificación en revisión', color: 'var(--amber)' },
+  rejected: { label: 'Verificación rechazada', color: 'var(--rust-text)' }
 }
 
 function CountBadge({ count }) {

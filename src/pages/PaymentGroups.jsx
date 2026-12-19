@@ -145,7 +145,7 @@ export default function PaymentGroups() {
                       {kids.length > 0
                         ? `Grupo principal · ${kids.length} ${kids.length === 1 ? 'subgrupo' : 'subgrupos'}`
                         : `${g.member_count} ${g.member_count === 1 ? 'persona' : 'personas'} en la lista · ${g.period_type === 'monthly' ? 'cobro mensual' : 'cobro único'}`}
-                      {!g.active && ' · 📦 archivado'}
+                      {!g.active && ' · archivado'}
                     </div>
                   </div>
                 </Link>
@@ -158,7 +158,7 @@ export default function PaymentGroups() {
                       </div>
                       <div className="meta">
                         {k.member_count} {k.member_count === 1 ? 'persona' : 'personas'} en la lista
-                        {!k.active && ' · 📦 archivado'}
+                        {!k.active && ' · archivado'}
                       </div>
                     </div>
                   </Link>
