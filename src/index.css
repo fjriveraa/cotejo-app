@@ -1763,3 +1763,52 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin:
 .upload-change { margin-left: auto; flex: none; font-size: 13px; color: var(--teal-text); }
 input.visually-hidden:focus-visible + .upload-box, .upload-box:focus-within { outline: 2px solid var(--teal); outline-offset: 1px; }
 @media (prefers-color-scheme: dark) { .upload-box { background: var(--card-dark); } .upload-box.has-file { color: var(--ink-dark); } }
+
+/* ---------- Etapa 2 (19-dic): inicio con lo pendiente ---------- */
+.brand-link { display: inline-flex; align-items: center; }
+.home-now {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  background: var(--teal-strong, #173D2E); background: #173D2E; color: #fff;
+  border-radius: 18px; padding: 20px; margin-bottom: 22px; text-decoration: none;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+a.home-now:active { transform: scale(0.99); }
+.home-now-loading { min-height: 132px; opacity: 0.25; }
+.home-now-label { font-size: 13px; font-weight: 500; color: #B9DCC6; }
+.home-now-value { font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.home-now-sub { font-size: 13.5px; color: #C9E3D3; }
+.home-now-cta { margin-top: 12px; align-self: stretch; text-align: center; background: #fff; color: #173D2E; font-weight: 600; font-size: 14.5px; border-radius: 12px; padding: 11px; text-decoration: none; }
+.home-now-calm { background: var(--card); color: var(--ink); border: 1px solid var(--border); }
+.home-now-calm .home-now-label { color: var(--teal-text); }
+.home-now-calm .home-now-value { font-size: 20px; }
+.home-now-calm .home-now-cta { background: transparent; border: 1px solid var(--border); color: var(--teal-text); }
+.home-today-title { font-family: var(--font-display); font-weight: 700; font-size: 17px; margin: 0 0 10px; }
+.home-today-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.home-stat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 14px 8px; min-height: 92px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; color: var(--ink); text-decoration: none; }
+.home-stat-value { font-size: 24px; font-weight: 600; color: var(--teal-text); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.home-stat-label { font-size: 12px; line-height: 1.3; opacity: 0.65; }
+a.home-stat:hover { border-color: rgba(48, 105, 80, 0.35); }
+@media (prefers-color-scheme: dark) {
+  .home-now-calm, .home-stat { background: var(--card-dark); color: var(--ink-dark); border-color: var(--border-dark); }
+}
+@media (prefers-reduced-motion: reduce) { a.home-now:active { transform: none; } }
+
+/* Barra de abajo: lo inactivo se ve apagado, pero el número rojo siempre a todo color. */
+.tabbar-item { opacity: 1; color: color-mix(in srgb, var(--ink) 58%, transparent); }
+.tabbar-item.active, .tabbar-item-primary { color: var(--teal-text); }
+@media (prefers-color-scheme: dark) { .tabbar-item { color: color-mix(in srgb, var(--ink-dark) 60%, transparent); } .tabbar-item.active { color: #83C49B; } }
+
+/* Cuadros del resumen: mismo tamaño exacto, número a la misma altura y
+   etiqueta en un espacio fijo de dos líneas (aunque sea de una). */
+.home-today-grid { grid-auto-rows: 1fr; }
+.home-stat { height: 100%; min-height: 96px; justify-content: flex-start; padding: 16px 8px 12px; }
+.home-stat-value { height: 30px; display: flex; align-items: center; }
+.home-stat-label { min-height: calc(2 * 1.3em); display: flex; align-items: center; justify-content: center; }
+.stat-grid { grid-auto-rows: 1fr; }
+.stat-tile { height: 100%; }
+/* Botones secundarios de cada pago: los tres del mismo ancho y alto. */
+.actions-secondary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.actions-secondary .btn { min-height: 38px; height: 100%; }
+.att-downloads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.att-downloads .btn { min-height: 38px; }
+.att-filters, .att-panel .att-grid { align-items: end; }

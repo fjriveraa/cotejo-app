@@ -395,7 +395,7 @@ export default function GuestQueue({ embedded = false }) {
   if (loading) {
     return (
       <div className="container">
-        <h2 style={{ marginTop: 0 }}>Comprobantes de invitados</h2>
+        <h2 style={{ marginTop: 0 }}>Comprobantes por enlace</h2>
         <SkeletonPaymentList rows={4} />
       </div>
     )
@@ -404,10 +404,10 @@ export default function GuestQueue({ embedded = false }) {
   return (
     <div className="container">
       {embedded ? (
-        <p className="hub-intro">Clientes que enviaron su comprobante sin cuenta. La persona ve el resultado en el enlace que recibió.</p>
+        <p className="hub-intro">Enviados por tus clientes desde tu enlace de cobro. Ven el resultado en ese mismo enlace.</p>
       ) : (
         <>
-          <h2 style={{ marginTop: 0 }}>Comprobantes de invitados</h2>
+          <h2 style={{ marginTop: 0 }}>Comprobantes por enlace</h2>
           <p style={{ opacity: 0.7, fontSize: 14, marginTop: -8, marginBottom: 24 }}>
             Comprobantes que clientes enviaron directamente, sin necesitar cuenta en Cotejo. Al confirmar o no poder
             confirmar, la persona ve el resultado en el enlace que le dimos al enviarlo.
@@ -421,7 +421,7 @@ export default function GuestQueue({ embedded = false }) {
         <div className="empty-state-friendly">
           <IconInbox width={36} height={36} />
           <div className="title">Bandeja al día</div>
-          <div className="subtitle">No hay comprobantes de invitados pendientes de revisar.</div>
+          <div className="subtitle">No hay comprobantes por enlace pendientes de revisar.</div>
         </div>
       ) : (
         <>

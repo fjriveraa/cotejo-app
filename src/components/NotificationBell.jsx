@@ -226,7 +226,7 @@ function QueueBell() {
     <button
       type="button"
       onClick={() => navigate('/cola')}
-      aria-label={pending > 0 ? `Actividad, ${pending} por hacer` : 'Actividad'}
+      aria-label={pending > 0 ? `Avisos, ${pending} por revisar` : 'Avisos'}
       style={{
         position: 'relative', background: 'none', color: 'var(--ink)', border: '1px solid var(--border, #e5e0d8)',
         borderRadius: 8, padding: '6px 9px', cursor: 'pointer', display: 'flex', alignItems: 'center'

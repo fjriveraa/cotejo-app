@@ -81,16 +81,16 @@ export default function QueueHub() {
     <>
       <div className="container seg-container">
         <div className="seg-control">
-          <Seg id="hacer" label="Por hacer" count={pending} />
-          <Seg id="reciente" label="Reciente" dot={unseen > 0 && tab !== 'reciente'} />
+          <Seg id="hacer" label="Por revisar" count={pending} />
+          <Seg id="reciente" label="Historial" dot={unseen > 0 && tab !== 'reciente'} />
         </div>
         {tab === 'hacer' && (
           <div className="sub-pills">
             <button type="button" className={`sub-pill${sub === 'pagos' ? ' active' : ''}`} onClick={() => chooseSub('pagos')}>
-              Pagos del equipo{counts.pagos > 0 && <b>{counts.pagos}</b>}
+              Del equipo{counts.pagos > 0 && <b>{counts.pagos}</b>}
             </button>
             <button type="button" className={`sub-pill${sub === 'invitados' ? ' active' : ''}`} onClick={() => chooseSub('invitados')}>
-              Clientes invitados{counts.invitados > 0 && <b>{counts.invitados}</b>}
+              Por enlace{counts.invitados > 0 && <b>{counts.invitados}</b>}
             </button>
           </div>
         )}

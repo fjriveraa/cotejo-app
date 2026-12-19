@@ -3,13 +3,22 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import AccessControlNotice from '../components/AccessControlNotice'
-import { IconDoc, IconCheckCircle, IconInbox, IconShield } from '../components/icons'
+import { IconShield } from '../components/icons'
 
 // Mensajes de verificación: solo se muestran cuando hace falta actuar
 // (pendiente o rechazada). Una vez verificada, esta alerta desaparece sola.
 const VERIFICATION_ALERTS = {
-  pending: { text: 'Tu empresa está en revisión. Te avisamos apenas quede verificada.', personal: 'Tu identidad está en revisión. Te avisamos apenas quede verificada.', color: '#B45309', bg: '#FEF3C7' },
-  rejected: { text: 'La verificación de tu empresa fue rechazada. Revisa los documentos y vuelve a enviarlos.', personal: 'La verificación de tu identidad fue rechazada. Revisa los documentos y vuelve a enviarlos.', color: '#B91C1C', bg: '#FEE2E2' }
+  pending: { text: 'Tu empresa está en revisión. Te avisamos apenas quede verificada.', personal: 'Tu identidad está en revisión. Te avisamos apenas quede verificada.', color: 'var(--amber)', bg: 'rgba(138, 91, 21, 0.1)' },
+  rejected: { text: 'La verificación de tu empresa fue rechazada. Revisa los documentos y vuelve a enviarlos.', personal: 'La verificación de tu identidad fue rechazada. Revisa los documentos y vuelve a enviarlos.', color: 'var(--rust-text)', bg: 'rgba(166, 58, 54, 0.1)' }
+}
+
+function waitingFor(iso) {
+  const min = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000))
+  if (min < 60) return `${min} min`
+  const h = Math.round(min / 60)
+  if (h < 24) return `${h} h`
+  const d = Math.round(h / 24)
+  return d === 1 ? '1 día' : `${d} días`
 }
 
 function greeting() {
@@ -24,7 +33,7 @@ function greeting() {
 // de pendientes sin contexto.
 export default function Dashboard() {
   const { membership } = useAuth()
-  const [counts, setCounts] = useState({ payments: 0, guests: 0, confirmedToday: 0 })
+  const [counts, setCounts] = useState({ payments: 0, guests: 0, confirmedToday: 0, oldest: null })
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -36,7 +45,7 @@ export default function Dashboard() {
       const todayStart = new Date()
       todayStart.setHours(0, 0, 0, 0)
 
-      const [{ count: payments }, { count: guests }, { count: confirmedToday }] = await Promise.all([
+      const [{ count: payments }, { count: guests }, { count: confirmedToday }, oldestPay, oldestGuest] = await Promise.all([
         supabase
           .from('payment_records')
           .select('id', { count: 'exact', head: true })
@@ -52,11 +61,26 @@ export default function Dashboard() {
           .select('id', { count: 'exact', head: true })
           .eq('organization_id', membership.organization_id)
           .eq('verification_status', 'confirmed_manual')
-          .gte('verified_at', todayStart.toISOString())
+          .gte('verified_at', todayStart.toISOString()),
+        supabase
+          .from('payment_records')
+          .select('created_at')
+          .eq('organization_id', membership.organization_id)
+          .in('verification_status', ['pending', 'under_review'])
+          .order('created_at', { ascending: true })
+          .limit(1),
+        supabase
+          .from('guest_submissions')
+          .select('created_at')
+          .eq('organization_id', membership.organization_id)
+          .eq('status', 'pending')
+          .order('created_at', { ascending: true })
+          .limit(1)
       ])
+      const oldest = [oldestPay?.data?.[0]?.created_at, oldestGuest?.data?.[0]?.created_at].filter(Boolean).sort()[0] || null
 
       if (!cancelled) {
-        setCounts({ payments: payments || 0, guests: guests || 0, confirmedToday: confirmedToday || 0 })
+        setCounts({ payments: payments || 0, guests: guests || 0, confirmedToday: confirmedToday || 0, oldest })
         setLoading(false)
       }
     }
@@ -71,12 +95,7 @@ export default function Dashboard() {
 
   return (
     <div className="container">
-      <h2 style={{ marginTop: 0, marginBottom: 4 }}>{greeting()}</h2>
-      <p style={{ opacity: 0.65, fontSize: 14, marginTop: 0, marginBottom: 24 }}>
-        Esto es lo que pasa hoy.
-      </p>
-
-      {['propietario', 'admin'].includes(membership?.role) && <AccessControlNotice />}
+      <h2 style={{ marginTop: 0, marginBottom: 16 }}>{greeting()}</h2>
 
       {verificationAlert && (
         <div
@@ -88,44 +107,42 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="stat-grid">
-        <div className="stat-tile">
-          <div className="stat-value">{loading ? '—' : counts.payments}</div>
-          <div className="stat-label">Pagos por confirmar</div>
+      {loading ? (
+        <div className="home-now home-now-loading" aria-busy="true" />
+      ) : totalPending > 0 ? (
+        <Link to={counts.payments > 0 ? '/cola' : '/comprobantes-invitados'} className="home-now">
+          <span className="home-now-label">Pendiente ahora</span>
+          <span className="home-now-value">{totalPending} {totalPending === 1 ? 'pago' : 'pagos'} por revisar</span>
+          {counts.oldest && <span className="home-now-sub">El más antiguo espera desde hace {waitingFor(counts.oldest)}</span>}
+          <span className="home-now-cta">Revisar</span>
+        </Link>
+      ) : (
+        <div className="home-now home-now-calm">
+          <span className="home-now-label">Todo al día</span>
+          <span className="home-now-value">No hay pagos por revisar</span>
+          <Link to="/registrar" className="home-now-cta">Registrar un pago</Link>
         </div>
-        <div className="stat-tile">
-          <div className="stat-value">{loading ? '—' : counts.guests}</div>
-          <div className="stat-label">Comprobantes de invitados</div>
-        </div>
-        <div className="stat-tile stat-tile-accent">
-          <div className="stat-value">{loading ? '—' : counts.confirmedToday}</div>
-          <div className="stat-label">Confirmados hoy</div>
-        </div>
-      </div>
-
-      {!loading && totalPending === 0 && (
-        <p style={{ fontSize: 14, opacity: 0.65, marginTop: -6, marginBottom: 24 }}>
-          Todo al día — no hay nada pendiente de revisar en este momento.
-        </p>
       )}
 
-      <div className="group-header" style={{ marginTop: 8 }}>Accesos directos</div>
-      <div className="quick-actions">
-        <Link to="/registrar" className="quick-action quick-action-primary">
-          <IconDoc width={22} height={22} />
-          <span>Registrar pago</span>
-        </Link>
-        <Link to="/cola" className="quick-action">
-          <IconCheckCircle width={22} height={22} />
-          <span>Cola de confirmación</span>
-          {counts.payments > 0 && <span className="nav-count">{counts.payments > 99 ? '99+' : counts.payments}</span>}
-        </Link>
-        <Link to="/comprobantes-invitados" className="quick-action">
-          <IconInbox width={22} height={22} />
-          <span>Comprobantes de invitados</span>
-          {counts.guests > 0 && <span className="nav-count">{counts.guests > 99 ? '99+' : counts.guests}</span>}
-        </Link>
+      <div className="home-today">
+        <div className="home-today-title">Resumen</div>
+        <div className="home-today-grid">
+          <Link to="/cola" className="home-stat">
+            <span className="home-stat-value">{loading ? '—' : counts.payments}</span>
+            <span className="home-stat-label">Del equipo</span>
+          </Link>
+          <Link to="/comprobantes-invitados" className="home-stat">
+            <span className="home-stat-value">{loading ? '—' : counts.guests}</span>
+            <span className="home-stat-label">Por enlace</span>
+          </Link>
+          <div className="home-stat">
+            <span className="home-stat-value">{loading ? '—' : counts.confirmedToday}</span>
+            <span className="home-stat-label">Confirmados hoy</span>
+          </div>
+        </div>
       </div>
+
+      {['propietario', 'admin'].includes(membership?.role) && <div style={{ marginTop: 22 }}><AccessControlNotice /></div>}
     </div>
   )
 }

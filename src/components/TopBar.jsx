@@ -1,6 +1,6 @@
 import { roleLabel } from '../lib/roles'
 import { useEffect, useState } from 'react'
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
@@ -350,7 +350,9 @@ export default function TopBar() {
   return (
     <header className="topbar">
       <div className="topbar-top">
-        <img src="/logo.png" alt="Cotejo" className="brand" style={{ height: 24, width: 'auto' }} />
+        <Link to="/" className="brand-link" aria-label="Ir al inicio">
+          <img src="/logo.png" alt="Cotejo" className="brand" style={{ height: 24, width: 'auto' }} />
+        </Link>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <NotificationBell />
           <button
@@ -399,7 +401,7 @@ export default function TopBar() {
         </NavLink>
         {canSeeQueue && (
           <NavLink to="/cola" className={({ isActive }) => `nav-pill${isActive || location.pathname === '/comprobantes-invitados' ? ' active' : ''}`}>
-            <IconCheckCircle /> Actividad <CountBadge count={pendingPayments + pendingGuests} />
+            <IconCheckCircle /> Revisar <CountBadge count={pendingPayments + pendingGuests} />
           </NavLink>
         )}
         {canSeeQueue && (
@@ -580,7 +582,7 @@ export default function TopBar() {
               <IconCheckCircle width={21} height={21} />
               <CountBadge count={pendingPayments + pendingGuests} />
             </span>
-            <span>Actividad</span>
+            <span>Revisar</span>
           </NavLink>
         )}
         {canSeeQueue ? (

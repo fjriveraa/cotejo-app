@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { SkeletonPaymentList } from '../components/Skeleton'
+import { IconUsers } from '../components/icons'
 
 export default function PaymentGroups() {
   const { membership } = useAuth()
@@ -126,7 +127,11 @@ export default function PaymentGroups() {
       )}
 
       {groups.length === 0 ? (
-        <p className="empty-state">Todavía no tienes grupos.</p>
+        <div className="empty-state-friendly">
+          <IconUsers width={36} height={36} />
+          <div className="title">Todavía no tienes grupos</div>
+          <div className="subtitle">Por ejemplo, la cuota mensual de tus clientes. Crea el primero con «+ Nuevo grupo».</div>
+        </div>
       ) : (
         <div className="payment-list">
           {groups.filter((g) => !parentOf[g.group_id]).map((g) => {

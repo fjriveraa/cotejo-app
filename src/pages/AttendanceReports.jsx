@@ -269,7 +269,7 @@ function ReportTab({ orgId, orgName, employees, branches, canSupervise }) {
         </div>
         <div className="att-foot">
           <span className="range">Del {from ? formatDateLong(from).toLowerCase() : '…'} al {to ? formatDateLong(to).toLowerCase() : '…'}</span>
-          <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <span className="att-downloads">
             <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '8px 12px' }} onClick={exportExcel} disabled={rows.length === 0}>Descargar Excel</button>
             <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '8px 12px' }} onClick={exportImage} disabled={rows.length === 0}>Descargar imagen</button>
           </span>

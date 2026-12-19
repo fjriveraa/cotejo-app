@@ -637,7 +637,7 @@ export default function AccountantQueue({ embedded = false }) {
   if (loading) {
     return (
       <div className="container">
-        <h2 style={{ marginTop: 0 }}>Cola de confirmación</h2>
+        <h2 style={{ marginTop: 0 }}>Pagos por revisar</h2>
         <SkeletonPaymentList rows={5} />
       </div>
     )
@@ -646,7 +646,7 @@ export default function AccountantQueue({ embedded = false }) {
   return (
     <div className="container">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        {embedded ? <p className="hub-intro" style={{ margin: 0, flex: 1 }}>Pagos del equipo por revisar.</p> : <h2 style={{ marginTop: 0, marginBottom: 0 }}>Cola de confirmación</h2>}
+        {embedded ? <p className="hub-intro" style={{ margin: 0, flex: 1 }}>Registrados por tu equipo.</p> : <h2 style={{ marginTop: 0, marginBottom: 0 }}>Pagos por revisar</h2>}
         <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, maxWidth: '100%', minWidth: 0 }}>
           <span style={{ opacity: 0.6, whiteSpace: 'nowrap' }}>Ordenar por</span>
           <select
