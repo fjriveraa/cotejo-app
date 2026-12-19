@@ -98,17 +98,27 @@ export function EvidenceModal({ payment, onClose }) {
   // Compara lo que la IA detectó contra lo que quedó registrado, campo por
   // campo, para que un desajuste salte a la vista en vez de tener que leer
   // dos listas por separado y comparar de memoria.
+  const norm = (v) => (v === null || v === undefined ? '' : String(v).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''))
   const compareRows = Object.entries(FIELD_LABELS).map(([key, label]) => {
     const iaValue = extraction?.[key] ?? null
-    const registeredValue = payment[key] ?? null
-    const iaStr = iaValue === null || iaValue === undefined ? '' : String(iaValue).trim().toLowerCase()
-    const regStr = registeredValue === null || registeredValue === undefined ? '' : String(registeredValue).trim().toLowerCase()
-    const mismatch = Boolean(iaStr) && Boolean(regStr) && iaStr !== regStr
+    const niceDate = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('es-HN', { day: 'numeric', month: 'short', year: 'numeric' }) : v }
+    const registeredValue = key === 'amount'
+      ? `${payment.currency} ${Number(payment.amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}`
+      : key === 'transaction_date' && payment[key] ? niceDate(payment[key]) : (payment[key] ?? null)
+    let iaN = norm(iaValue)
+    let regN = norm(payment[key])
+    if (key === 'amount') { iaN = String(Number(iaValue)); regN = String(Number(payment.amount)) }
+    // Números enmascarados (**-***-9493): basta con que coincidan los dígitos visibles.
+    if (key === 'origin_account_number' && iaN && regN) { const d = (x) => x.replace(/\D/g, '').slice(-4); iaN = d(iaN); regN = d(regN) }
+    const mismatch = Boolean(iaN) && Boolean(regN) && iaN !== regN
+    const conf = extraction?.confidence?.[key]
     return {
       key, label, iaValue, registeredValue, mismatch,
-      confidence: extraction?.confidence?.[key]
+      onlyIa: !regN && Boolean(iaN),
+      lowConf: typeof conf === 'number' && conf < 0.7
     }
-  })
+  }).filter((r) => r.iaValue != null || r.registeredValue != null)
+  const mismatchCount = compareRows.filter((r) => r.mismatch).length
 
   return (
     <div
@@ -125,7 +135,7 @@ export function EvidenceModal({ payment, onClose }) {
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <h3 style={{ margin: 0 }}>Comprobante</h3>
-          <button className="btn btn-secondary" onClick={onClose}>Cerrar</button>
+          <button type="button" className="ev-close" onClick={onClose} aria-label="Cerrar">×</button>
         </div>
 
         <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
@@ -142,55 +152,43 @@ export function EvidenceModal({ payment, onClose }) {
               <img
                 src={signedUrl}
                 alt="Comprobante"
-                style={{ maxWidth: '100%', borderRadius: 8, border: '1px solid #e5e0d8' }}
+                style={{ maxWidth: '100%', borderRadius: 12, border: '1px solid var(--border)', display: 'block', margin: '0 auto' }}
               />
             )}
           </div>
 
           <div style={{ flex: '2 1 320px', minWidth: 280 }}>
-            <h4 style={{ marginTop: 0 }}>
-              {extraction ? 'Detectado por IA vs. registrado' : 'Datos registrados'}
-            </h4>
-            {!extraction && <p style={{ fontSize: 13, opacity: 0.6, marginTop: -6 }}>Este pago se registró manualmente, sin lectura automática.</p>}
-
-            <table className="compare-table">
-              <thead>
-                {extraction && <tr><th>Campo</th><th>IA</th><th>Registrado</th></tr>}
-              </thead>
-              <tbody>
-                {compareRows.map((row) => {
-                  const isAmount = row.key === 'amount'
-                  const registeredDisplay = isAmount
-                    ? `${payment.currency} ${Number(payment.amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}`
-                    : (row.registeredValue ?? '—')
-                  return (
-                    <tr key={row.key} className={row.mismatch ? 'compare-mismatch' : ''}>
-                      <td className="compare-label">{row.label}</td>
-                      {extraction && (
-                        <td>
-                          {row.iaValue ?? '—'}
-                          {typeof row.confidence === 'number' && (
-                            <span
-                              className="confidence-dot"
-                              style={{ background: row.confidence >= 0.7 ? '#306950' : row.confidence > 0 ? 'var(--amber)' : '#A63A36' }}
-                              title={`${Math.round(row.confidence * 100)}% confianza`}
-                            />
-                          )}
-                        </td>
-                      )}
-                      <td><strong>{registeredDisplay}</strong></td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-            {extraction?.notes && (
-              <p style={{ fontSize: 12, opacity: 0.7, marginTop: 8 }}>Nota IA: {extraction.notes}</p>
+            {extraction ? (
+              <div className={`ev-summary${mismatchCount ? ' is-warn' : ''}`}>
+                <span className="ev-summary-icon" aria-hidden="true">{mismatchCount ? '!' : '✓'}</span>
+                <span>
+                  <strong>{mismatchCount ? `${mismatchCount} ${mismatchCount === 1 ? 'dato no coincide' : 'datos no coinciden'}` : 'Todo coincide con el comprobante'}</strong>
+                  <small>{mismatchCount ? 'Revísalo antes de confirmar.' : 'Cotejo leyó la imagen y comparó cada dato.'}</small>
+                </span>
+              </div>
+            ) : (
+              <p className="ev-manual">Registrado a mano, sin lectura del comprobante.</p>
             )}
-            {compareRows.some((r) => r.mismatch) && (
-              <p style={{ fontSize: 12, color: 'var(--amber)', marginTop: 6, fontWeight: 600 }}>
-                ⚠ Hay campos donde la IA detectó algo distinto a lo registrado — revísalos antes de confirmar.
-              </p>
+
+            <dl className="ev-list">
+              {compareRows.map((row) => (
+                <div key={row.key} className={`ev-row${row.mismatch ? ' is-warn' : ''}`}>
+                  <dt>{row.label.replace(' (nombre)', '').replace(' (número)', ' · número')}</dt>
+                  <dd>
+                    <span className="ev-value">{row.registeredValue ?? row.iaValue}</span>
+                    {row.mismatch && <span className="ev-sub">En la imagen dice: {String(row.iaValue)}</span>}
+                    {row.onlyIa && <span className="ev-sub">Leído del comprobante</span>}
+                    {!row.mismatch && !row.onlyIa && row.lowConf && <span className="ev-sub">Lectura poco clara, confírmalo</span>}
+                  </dd>
+                  {extraction && <span className={`ev-mark${row.mismatch ? ' is-warn' : row.lowConf ? ' is-soft' : ''}`} aria-hidden="true">{row.mismatch ? '!' : '✓'}</span>}
+                </div>
+              ))}
+            </dl>
+            {extraction?.notes && (
+              <details className="ev-notes">
+                <summary>Nota de la lectura</summary>
+                <p>{extraction.notes}</p>
+              </details>
             )}
           </div>
         </div>
