@@ -7,6 +7,7 @@ import OnboardingTour, { hasSeenOnboarding } from '../components/OnboardingTour'
 import { isPlausibleTransactionDate, parseLocalDate } from '../lib/dateSanity'
 import Loading from '../components/Loading'
 import { useDialog } from '../hooks/useDialog'
+import { useToast } from '../hooks/useToast'
 
 import { formatWhen } from '../lib/when'
 
@@ -357,7 +358,9 @@ export function EvidenceThumb({ path, onClick }) {
 
 export default function AccountantQueue({ embedded = false }) {
   const dialog = useDialog()
+  const showToast = useToast()
   const { membership } = useAuth()
+  const [problemPayment, setProblemPayment] = useState(null)
   const [payments, setPayments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -577,14 +580,21 @@ export default function AccountantQueue({ embedded = false }) {
     setBusyId(p.id)
     setError(null)
     try {
-      const { error } = await supabase.rpc('confirm_payment', {
+      const { data, error } = await supabase.rpc('confirm_payment', {
         p_payment_id: p.id,
         p_expected_version: p.version
       })
       if (error) throw error
       setFlashId(p.id)
+      try { navigator.vibrate?.(12) } catch { /* sin vibración */ }
       await new Promise((resolve) => setTimeout(resolve, 650))
       await Promise.all([loadQueue(), loadConfirmedToday()])
+      const confirmed = Array.isArray(data) ? data[0] : data
+      showToast(`Confirmado ${p.currency} ${Number(p.amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}${p.origin_account_holder ? ` · ${p.origin_account_holder}` : ''}`, {
+        tone: 'success',
+        duration: 6000,
+        action: confirmed?.version != null ? { label: 'Deshacer', onClick: () => undoConfirm(confirmed) } : null
+      })
     } catch (err) {
       console.error(err)
       setError(friendlyRpcError(err.message))
@@ -594,6 +604,43 @@ export default function AccountantQueue({ embedded = false }) {
     }
   }
   const handleUnderReview = (p) => callRpc('mark_under_review', p)
+
+  // Deshacer usa la misma reversión de siempre (queda en el historial con su motivo).
+  async function undoConfirm(confirmed) {
+    const { error } = await supabase.rpc('revert_confirmation', {
+      p_payment_id: confirmed.id,
+      p_expected_version: confirmed.version,
+      p_reason: 'Deshecho justo después de confirmar'
+    })
+    if (error) { showToast(friendlyRpcError(error.message), { tone: 'error' }); return }
+    await Promise.all([loadQueue(), loadConfirmedToday()])
+    showToast('Listo, el pago volvió a "Por revisar"')
+  }
+
+  function checksFor(p) {
+    const rows = []
+    if (hasKnownAccounts) {
+      rows.push(p.receiving_account_id
+        ? { ok: true, label: 'Cuenta destino', value: 'Es tu cuenta' }
+        : { ok: false, label: 'Cuenta destino', value: 'No es ninguna de tus cuentas' })
+    }
+    if (p.reference_raw) {
+      rows.push(isDuplicateRef(p)
+        ? { ok: false, label: 'Referencia', value: 'Repetida en otro pago' }
+        : { ok: true, label: 'Referencia', value: 'No se repite' })
+    }
+    if (!p.transaction_date) rows.push({ ok: false, label: 'Fecha', value: 'No se detectó' })
+    else if (!isPlausibleTransactionDate(p.transaction_date)) rows.push({ ok: false, label: 'Fecha', value: 'Parece incorrecta' })
+    else rows.push({ ok: true, label: 'Fecha', value: parseLocalDate(p.transaction_date).toLocaleDateString('es-HN', { day: 'numeric', month: 'short' }).replace('.', '') })
+    const iaAmount = p.extraction?.amount
+    if (iaAmount != null && iaAmount !== '') {
+      const same = Math.abs(Number(iaAmount) - Number(p.amount)) < 0.005
+      rows.push(same
+        ? { ok: true, label: 'Monto', value: 'Igual al comprobante' }
+        : { ok: false, label: 'Monto', value: `El comprobante dice ${Number(iaAmount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}` })
+    }
+    return rows
+  }
 
   async function handleNotFound(p) {
     const reason = await dialog.prompt({
@@ -766,121 +813,43 @@ export default function AccountantQueue({ embedded = false }) {
                       <IconCheckCircle width={40} height={40} />
                     </div>
                   )}
-                  <EvidenceThumb path={p.evidence_path} onClick={() => setViewingPayment(p)} />
-                  <div style={{ flex: '1 1 200px' }}>
-                    {/* Lo primero que hace falta para cotejar es a qué día ir en la app
-                        del banco — no la hora en que esto se registró en Cotejo (eso va
-                        abajo, en gris). Sin fecha detectada se avisa en vez de callar. */}
-                    <div
-                      style={{
-                        fontSize: 13, fontWeight: 700, letterSpacing: 0.2,
-                        color: p.transaction_date && isPlausibleTransactionDate(p.transaction_date) ? '#306950' : '#B08900'
-                      }}
-                    >
-                      {!p.transaction_date && '⚠ Fecha no detectada'}
-                      {p.transaction_date && !isPlausibleTransactionDate(p.transaction_date) && (
-                        <span title="La IA detectó esta fecha pero no parece correcta (año/rango implausible) — verifícala contra el comprobante">
-                          ⚠ Fecha dudosa: {parseLocalDate(p.transaction_date).toLocaleDateString('es-HN', { day: '2-digit', month: 'short', year: 'numeric' })}
-                        </span>
-                      )}
-                      {p.transaction_date && isPlausibleTransactionDate(p.transaction_date) &&
-                        parseLocalDate(p.transaction_date).toLocaleDateString('es-HN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
-                      <div className="amount">
-                        {p.currency} {Number(p.amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
-                      </div>
-                      {p.customer_waiting && (
-                        <span
-                          style={{
-                            fontSize: 11, fontWeight: 700, color: 'var(--rust-text)', background: 'rgba(162, 72, 58, 0.12)',
-                            padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap'
-                          }}
-                        >
-                          ● cliente esperando
-                        </span>
-                      )}
-                    </div>
-                    {/* El monto solo no alcanza para distinguir pagos — si hay varios
-                        comprobantes pendientes por el mismo monto, el nombre de quien
-                        envía es lo que realmente los diferencia de un vistazo. */}
-                    {p.origin_account_holder && (
-                      <div style={{ fontSize: 14, fontWeight: 600, marginTop: 2 }}>
-                        {p.origin_account_holder}
-                      </div>
-                    )}
-                    <div className="meta" style={{ marginTop: 2 }}>
-                      Registrado {formatWhen(p.created_at)}
-                      {p.reference_raw && ` · ref: ${p.reference_raw}`}
-                    </div>
-                    {isDuplicateRef(p) && (
-                      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--rust-text)', marginTop: 3 }}>
-                        ⚠ Misma referencia que otro pago pendiente — revisa si es el mismo comprobante repetido
-                      </div>
-                    )}
-                    {hasKnownAccounts && !p.receiving_account_id && (
-                      <div
-                        style={{ fontSize: 12, fontWeight: 700, color: 'var(--rust-text)', marginTop: 3 }}
-                        title="El banco destino no coincide con ninguna de tus cuentas receptoras registradas — puede ser una cuenta nueva sin agregar, o el cliente pagó a la cuenta equivocada"
-                      >
-                        ⚠ Cuenta destino desconocida
-                      </div>
-                    )}
-                    {p.notes && <div className="meta" style={{ marginTop: 2 }}>{p.notes}</div>}
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' }}>
+                  <div className="pay-card">
+                    <div className="pay-top">
+                      <span className="pay-meta">Registrado {formatWhen(p.created_at)}</span>
                       <span className={`status-pill status-${p.verification_status}`}>
                         {STATUS_LABELS[p.verification_status] || p.verification_status}
                       </span>
-                      {p.extraction && (
-                        <span style={{ fontSize: 11, opacity: 0.6 }}>✓ leído por IA</span>
-                      )}
-                      {p.evidence_path && (
-                        <button
-                          type="button"
-                          onClick={() => setViewingPayment(p)}
-                          style={{
-                            fontSize: 12, background: 'none', border: 'none', textDecoration: 'underline',
-                            cursor: 'pointer', color: 'var(--teal-text)', padding: 0
-                          }}
-                        >
-                          Ver comprobante
-                        </button>
-                      )}
                     </div>
-                  </div>
-                  {/* "Confirmar" es, por lejos, la acción más común — se le da todo el
-                      peso visual arriba; las otras tres son excepciones y viven más
-                      pequeñas debajo, para que la vista no se sienta como 4 opciones
-                      igual de probables cuando en la práctica no lo son. */}
-                  <div className="actions-row actions-row-tiered">
-                    <button
-                      className="btn btn-primary"
-                      disabled={busyId === p.id}
-                      onClick={() => handleConfirm(p)}
-                    >
-                      Confirmar
-                    </button>
-                    <div className="actions-secondary">
-                      <button
-                        className="btn btn-secondary"
-                        disabled={busyId === p.id}
-                        onClick={() => handleUnderReview(p)}
-                      >
-                        En revisión
+                    <div className="pay-main">
+                      <div style={{ minWidth: 0 }}>
+                        <div className="pay-amount">{p.currency} {Number(p.amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}</div>
+                        {p.origin_account_holder && <div className="pay-name">{p.origin_account_holder}</div>}
+                        {p.customer_waiting && <span className="pay-waiting">Cliente esperando</span>}
+                      </div>
+                      <EvidenceThumb path={p.evidence_path} onClick={() => setViewingPayment(p)} />
+                    </div>
+                    <div className="pay-checks">
+                      <div className="pay-checks-head">
+                        <span>{p.extraction ? 'Cotejo revisó' : 'Revisión'}</span>
+                        {p.evidence_path && (
+                          <button type="button" className="link-btn" onClick={() => setViewingPayment(p)}>Ver comprobante</button>
+                        )}
+                      </div>
+                      {checksFor(p).map((c) => (
+                        <div key={c.label} className={`pay-check ${c.ok ? 'is-ok' : 'is-warn'}`}>
+                          <span className="pay-check-label">{c.label}</span>
+                          <span className="pay-check-value">{c.ok ? '✓' : '⚠'} {c.value}</span>
+                        </div>
+                      ))}
+                      {p.reference_raw && <div className="pay-ref">Ref. {p.reference_raw}</div>}
+                      {p.notes && <div className="pay-ref">{p.notes}</div>}
+                    </div>
+                    <div className="pay-actions">
+                      <button className="btn btn-primary" disabled={busyId === p.id} onClick={() => handleConfirm(p)}>
+                        Confirmar
                       </button>
-                      <button
-                        className="btn btn-amber"
-                        disabled={busyId === p.id}
-                        onClick={() => handleNotFound(p)}
-                      >
-                        No encontrado
-                      </button>
-                      <button
-                        className="btn btn-rust"
-                        disabled={busyId === p.id}
-                        onClick={() => setDuplicatePayment(p)}
-                      >
-                        Duplicado
+                      <button className="btn btn-secondary" disabled={busyId === p.id} onClick={() => setProblemPayment(p)}>
+                        Hay un problema
                       </button>
                     </div>
                   </div>
@@ -889,6 +858,34 @@ export default function AccountantQueue({ embedded = false }) {
             </div>
           </div>
         ))
+      )}
+
+      {problemPayment && (
+        <div className="sheet-backdrop" onClick={() => setProblemPayment(null)}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="problem-title" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-grip" aria-hidden="true" />
+            <h3 id="problem-title" className="sheet-title">¿Qué pasa con este pago?</h3>
+            <p className="sheet-sub">
+              {problemPayment.currency} {Number(problemPayment.amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
+              {problemPayment.origin_account_holder ? ` · ${problemPayment.origin_account_holder}` : ''}
+            </p>
+            <button type="button" className="sheet-option" onClick={() => { const p = problemPayment; setProblemPayment(null); handleNotFound(p) }}>
+              <span className="sheet-option-title">No aparece en el banco</span>
+              <span className="sheet-option-hint">Lo marcas como no encontrado y escribes por qué.</span>
+            </button>
+            <button type="button" className="sheet-option" onClick={() => { const p = problemPayment; setProblemPayment(null); setDuplicatePayment(p) }}>
+              <span className="sheet-option-title">Ya se registró antes</span>
+              <span className="sheet-option-hint">Es el mismo comprobante repetido. Eliges cuál es el original.</span>
+            </button>
+            {problemPayment.verification_status !== 'under_review' && (
+              <button type="button" className="sheet-option" onClick={() => { const p = problemPayment; setProblemPayment(null); handleUnderReview(p) }}>
+                <span className="sheet-option-title">Lo reviso después</span>
+                <span className="sheet-option-hint">Queda aparte como "En revisión", sin avisarle a nadie.</span>
+              </button>
+            )}
+            <button type="button" className="btn btn-secondary sheet-cancel" onClick={() => setProblemPayment(null)}>Cancelar</button>
+          </div>
+        </div>
       )}
 
       {viewingPayment && (

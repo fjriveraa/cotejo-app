@@ -1812,3 +1812,84 @@ a.home-stat:hover { border-color: rgba(48, 105, 80, 0.35); }
 .att-downloads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
 .att-downloads .btn { min-height: 38px; }
 .att-filters, .att-panel .att-grid { align-items: end; }
+
+/* ---------- Etapa 3 (19-dic): tarjeta de pago y hoja de problemas ---------- */
+.payment-row-with-thumb { display: block; }
+.pay-card { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.pay-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pay-meta { font-size: 12.5px; opacity: 0.6; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pay-main { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.pay-main .evidence-thumb, .pay-main img { flex: none; }
+.pay-amount { font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.pay-name { font-size: 14.5px; font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
+.pay-waiting { display: inline-block; margin-top: 6px; font-size: 11.5px; font-weight: 600; color: var(--rust-text); background: rgba(166, 58, 54, 0.1); padding: 2px 9px; border-radius: 999px; }
+.pay-checks { background: var(--paper); border-radius: 12px; padding: 10px 12px; }
+.pay-checks-head { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 600; opacity: 0.75; margin-bottom: 4px; }
+.pay-check { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 0; font-size: 13px; }
+.pay-check + .pay-check { border-top: 1px solid var(--border); }
+.pay-check-label { opacity: 0.65; flex: none; }
+.pay-check-value { text-align: right; font-weight: 600; min-width: 0; }
+.pay-check.is-ok .pay-check-value { color: var(--teal-text); }
+.pay-check.is-warn .pay-check-value { color: var(--amber); }
+.pay-ref { font-size: 12px; opacity: 0.6; margin-top: 6px; overflow-wrap: anywhere; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--teal-text); cursor: pointer; opacity: 1; }
+.pay-actions { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; }
+.pay-actions .btn { min-height: 46px; font-size: 15px; }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(15, 26, 21, 0.45); display: flex; align-items: flex-end; justify-content: center; animation: dlg-fade-in .18s ease; }
+.sheet { width: 100%; max-width: 520px; background: var(--card); border-radius: 20px 20px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px)); animation: dlg-slide-up .24s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@media (min-width: 821px) { .sheet-backdrop { align-items: center; } .sheet { border-radius: 20px; animation-name: dlg-pop-in; } }
+.sheet-grip { width: 40px; height: 4px; border-radius: 4px; background: var(--border); margin: 0 auto 12px; }
+.sheet-title { margin: 0; font-size: 18px; text-align: center; }
+.sheet-sub { margin: 4px 0 14px; text-align: center; font-size: 13.5px; opacity: 0.65; }
+.sheet-option { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; padding: 14px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; font: inherit; color: var(--ink); cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+.sheet-option:hover { border-color: rgba(48, 105, 80, 0.4); background: rgba(48, 105, 80, 0.03); }
+.sheet-option-title { font-size: 15px; font-weight: 600; }
+.sheet-option-hint { font-size: 12.5px; opacity: 0.65; }
+.sheet-cancel { width: 100%; min-height: 46px; margin-top: 4px; }
+.toast-has-action { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.toast-action { flex: none; background: transparent; border: 0; color: #83C49B; font: inherit; font-weight: 700; font-size: 14px; padding: 4px 2px; cursor: pointer; }
+@media (prefers-color-scheme: dark) {
+  .pay-checks { background: var(--paper-dark); }
+  .sheet, .sheet-option { background: var(--card-dark); color: var(--ink-dark); }
+}
+@media (prefers-reduced-motion: reduce) { .sheet, .sheet-backdrop { animation: none; } }
+.pay-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pay-actions .btn { white-space: nowrap; font-size: 14.5px; padding-inline: 8px; }
+
+/* ---------- Registrar en 2 pasos (19-dic): primero la foto, luego revisar ---------- */
+.capture-steps { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 18px; font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--ink) 45%, transparent); }
+.capture-steps > span:not(.capture-steps-line) { display: inline-flex; align-items: center; gap: 6px; }
+.capture-steps i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; border: 1.5px solid currentColor; }
+.capture-steps .on { color: var(--teal-text); }
+.capture-steps .on i { background: var(--teal); border-color: var(--teal); color: #fff; }
+.capture-steps .done { color: var(--teal-text); }
+.capture-steps .done i { background: #DEF1E5; border-color: #DEF1E5; color: var(--teal-text); }
+.capture-steps-line { width: 32px; height: 1.5px; background: var(--border); }
+.capture-hero { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 32px; }
+.capture-drop { width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 36px 20px 28px; background: var(--card); border: 1.5px dashed rgba(48, 105, 80, 0.35); border-radius: 20px; cursor: pointer; transition: border-color .2s ease, background-color .2s ease, transform .15s ease; }
+.capture-drop:hover { border-color: var(--teal); background: rgba(222, 241, 229, 0.35); }
+.capture-drop:active { transform: scale(0.99); }
+.capture-icon { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: #DEF1E5; color: var(--teal-text); margin-bottom: 6px; }
+.capture-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.capture-sub { font-size: 14px; opacity: 0.65; max-width: 280px; line-height: 1.45; }
+.capture-btn { margin-top: 12px; width: 100%; max-width: 320px; min-height: 50px; font-size: 15.5px; pointer-events: none; }
+.capture-manual { background: none; border: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--teal-text); cursor: pointer; padding: 8px 12px; }
+.capture-strip { display: flex; align-items: center; gap: 12px; padding: 10px; margin-bottom: 18px; border-radius: 14px; background: var(--paper); }
+.capture-strip.is-done { background: rgba(222, 241, 229, 0.6); }
+.capture-strip.is-error { background: rgba(166, 58, 54, 0.07); }
+.capture-thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex: none; background: var(--card); }
+.capture-thumb-empty { display: grid; place-items: center; color: var(--teal-text); border: 1px solid var(--border); }
+.capture-strip-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.capture-strip-title { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.capture-strip-status { display: flex; align-items: center; gap: 6px; font-size: 12.5px; opacity: 0.75; line-height: 1.35; }
+.capture-strip.is-done .capture-strip-status { color: var(--teal-text); opacity: 1; }
+.capture-strip.is-error .capture-strip-status { color: var(--rust-text); opacity: 1; }
+.capture-change { flex: none; font-size: 13px; font-weight: 600; color: var(--teal-text); cursor: pointer; padding: 8px 10px; border-radius: 10px; }
+.capture-change:hover { background: rgba(48, 105, 80, 0.07); }
+@media (prefers-color-scheme: dark) {
+  .capture-drop { background: var(--card-dark); }
+  .capture-strip { background: var(--paper-dark); }
+  .capture-icon, .capture-steps .done i { background: rgba(131, 196, 155, 0.18); color: #83C49B; border-color: transparent; }
+}
+.account-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 6px 6px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; min-height: 44px; }
+.account-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

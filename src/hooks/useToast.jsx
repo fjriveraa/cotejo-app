@@ -21,9 +21,9 @@ export function ToastProvider({ children }) {
   }, [])
 
   const showToast = useCallback((message, opts = {}) => {
-    const { tone = 'default', duration = 3200 } = opts
+    const { tone = 'default', duration = 3200, action = null } = opts
     const id = ++idCounter
-    setToasts((prev) => [...prev, { id, message, tone }])
+    setToasts((prev) => [...prev, { id, message, tone, action }])
     timers.current[id] = setTimeout(() => dismiss(id), duration)
     return id
   }, [dismiss])
@@ -35,10 +35,19 @@ export function ToastProvider({ children }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`toast toast-${t.tone}`}
+            className={`toast toast-${t.tone}${t.action ? ' toast-has-action' : ''}`}
             onClick={() => dismiss(t.id)}
           >
-            {t.message}
+            <span className="toast-text">{t.message}</span>
+            {t.action && (
+              <button
+                type="button"
+                className="toast-action"
+                onClick={(e) => { e.stopPropagation(); dismiss(t.id); t.action.onClick() }}
+              >
+                {t.action.label}
+              </button>
+            )}
           </div>
         ))}
       </div>

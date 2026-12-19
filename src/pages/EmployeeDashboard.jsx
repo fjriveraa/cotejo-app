@@ -42,6 +42,9 @@ export default function EmployeeDashboard() {
   const [form, setForm] = useState(emptyForm)
   const [showMore, setShowMore] = useState(false)
   const [fileName, setFileName] = useState('')
+  const [previewUrl, setPreviewUrl] = useState('')
+  const [manual, setManual] = useState(false)
+  const started = Boolean(fileName) || manual
   const hasExtraDetails = Boolean(form.origin_account_holder || form.origin_account_number || form.origin_bank || form.destination_account_holder || form.notes)
   const [file, setFile] = useState(null)
   const [evidencePath, setEvidencePath] = useState(null)
@@ -97,7 +100,6 @@ export default function EmployeeDashboard() {
 
   function resetEvidence() {
     setFile(null)
-    setFileName('')
     setEvidencePath(null)
     setExtraction(null)
     setAiStatus('idle')
@@ -285,6 +287,8 @@ export default function EmployeeDashboard() {
       setForm(emptyForm)
       setShowMore(false)
       setFileName('')
+      setManual(false)
+      setPreviewUrl((old) => { if (old) URL.revokeObjectURL(old); return '' })
       resetEvidence()
       loadRecent()
     } catch (err) {
@@ -299,36 +303,54 @@ export default function EmployeeDashboard() {
     <div className="container">
       <h2 style={{ marginTop: 0 }}>Registrar comprobante</h2>
 
+      <input
+        id="file"
+        className="visually-hidden"
+        type="file"
+        accept="image/*,application/pdf"
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          setFileName(f?.name || '')
+          setPreviewUrl((old) => { if (old) URL.revokeObjectURL(old); return f && f.type.startsWith('image/') ? URL.createObjectURL(f) : '' })
+          handleFileChange(e)
+        }}
+      />
+
+      <div className="capture-steps" aria-label="Pasos">
+        <span className={started ? 'done' : 'on'}><i>{started ? '✓' : '1'}</i>Foto</span>
+        <span className="capture-steps-line" aria-hidden="true" />
+        <span className={started ? 'on' : ''}><i>2</i>Revisa y registra</span>
+      </div>
+
+      {!started ? (
+        <div className="capture-hero">
+          <label htmlFor="file" className="capture-drop">
+            <span className="capture-icon" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.2-1.8A1.5 1.5 0 0 1 10.5 3.5h3a1.5 1.5 0 0 1 1.2.7L15.9 6h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" /><circle cx="12" cy="12.5" r="3.5" /></svg>
+            </span>
+            <span className="capture-title">Sube el comprobante</span>
+            <span className="capture-sub">Cotejo lee el monto, la fecha y la referencia por ti.</span>
+            <span className="btn btn-primary capture-btn">Tomar foto o elegir captura</span>
+          </label>
+          <button type="button" className="capture-manual" onClick={() => setManual(true)}>Registrar sin foto</button>
+        </div>
+      ) : (
       <div className="card" style={{ marginBottom: 32 }}>
         <form onSubmit={handleSubmit}>
-          <div className="field">
-            <label htmlFor="file">Foto o captura del comprobante</label>
-            <label htmlFor="file" className={`upload-box${fileName ? ' has-file' : ''}`}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M5 20h14" /></svg>
-              <span className="upload-text">{fileName || 'Toca para subir la foto o captura'}</span>
-              {fileName && <span className="upload-change">Cambiar</span>}
-            </label>
-            <input
-              id="file"
-              className="visually-hidden"
-              type="file"
-              accept="image/*,application/pdf"
-              onChange={(e) => { setFileName(e.target.files?.[0]?.name || ''); handleFileChange(e) }}
-            />
-            {aiMessage && (
-              <p
-                style={{
-                  fontSize: 13,
-                  marginTop: 6,
-                  color: aiStatus === 'error' ? '#A63A36' : aiStatus === 'done' ? '#306950' : 'inherit',
-                  opacity: aiStatus === 'uploading' || aiStatus === 'analyzing' ? 0.7 : 1
-                }}
-              >
-                {(aiStatus === 'uploading' || aiStatus === 'analyzing') && '⏳ '}
-                {aiStatus === 'done' && '✓ '}
-                {aiMessage}
-              </p>
+          <div className={`capture-strip is-${aiStatus}`}>
+            {previewUrl ? <img src={previewUrl} alt="" className="capture-thumb" /> : (
+              <span className="capture-thumb capture-thumb-empty" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /></svg>
+              </span>
             )}
+            <div className="capture-strip-text">
+              <span className="capture-strip-title">{fileName || 'Sin foto'}</span>
+              <span className="capture-strip-status">
+                {(aiStatus === 'uploading' || aiStatus === 'analyzing') && <Spinner />}
+                {aiMessage || (fileName ? '' : 'Agrégala si la tienes.')}
+              </span>
+            </div>
+            <label htmlFor="file" className="capture-change">{fileName ? 'Cambiar' : 'Agregar'}</label>
           </div>
 
           <div className="field">
@@ -346,18 +368,11 @@ export default function EmployeeDashboard() {
 
           {accounts.length === 1 && !needsManualBank && (
             <div className="field">
-              <label>Cuenta receptora</label>
-              <p style={{ fontSize: 13, opacity: 0.7, margin: 0 }}>
-                Se registrará en <strong>{accounts[0].bank} · {accounts[0].alias} ({accounts[0].last4})</strong>, tu única
-                cuenta configurada.{' '}
-                <button
-                  type="button"
-                  onClick={() => updateField('receiving_account_id', OTHER)}
-                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontSize: 13 }}
-                >
-                  No es correcto
-                </button>
-              </p>
+              <label>Llegó a</label>
+              <div className="account-row">
+                <span><strong>{accounts[0].bank}</strong> · {accounts[0].alias} ({accounts[0].last4})</span>
+                <button type="button" className="capture-change" onClick={() => updateField('receiving_account_id', OTHER)}>Cambiar</button>
+              </div>
             </div>
           )}
 
@@ -513,6 +528,7 @@ export default function EmployeeDashboard() {
           </button>
         </form>
       </div>
+      )}
 
       <h3>Tus últimos registros</h3>
       {recent.length === 0 ? (
