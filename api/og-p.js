@@ -42,7 +42,7 @@ export default async function handler(req, res) {
       else progress = `${count} ${count === 1 ? 'comprobante' : 'comprobantes'}`
       const who = [f.payer_name ? `De ${f.payer_name}` : '', f.payee_name ? `para ${f.payee_name}` : ''].filter(Boolean).join(' ')
       const title = esc(`${f.name} · Comprobantes de pago`)
-      const desc = esc(`💰 ${total || bold('L 0.00')} pagados · ${progress}${who ? ` · ${who}` : ''}. Toca para ver cada comprobante.`)
+      const desc = esc(`💰 ${total || bold('L 0.00')} pagados · ${progress}${who ? ` · ${who.replace(/\.$/, '')}` : ''}. Toca para ver cada comprobante.`)
       html = html
         .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
         .replace(/(property="og:title" content=")[^"]*"/, `$1${title}"`)
