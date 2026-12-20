@@ -2126,3 +2126,10 @@ a.home-stat:hover { border-color: rgba(48, 105, 80, 0.35); }
 .out-pay-amt { flex: none; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
 .out-bymonth { max-width: 480px; }
 @media (prefers-color-scheme: dark) { .chip { background: var(--card-dark); color: var(--ink-dark); } .chip.active { background: rgba(131, 196, 155, 0.18); color: #83C49B; } }
+
+/* ---------- Registrar: ¿Dónde lo guardo? (20-dic) ---------- */
+.save-dest .att-seg { margin-top: 2px; }
+.save-dest-body { margin-top: 10px; display: flex; flex-direction: column; }
+.save-dest-sub { font-size: 12.5px; opacity: 0.7; font-weight: 500; margin-bottom: 4px; }
+.save-ok { background: #DEF1E5; color: var(--teal-strong, #173D2E); border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 600; margin: 0 0 14px; }
+.save-ok a { color: inherit; text-decoration: underline; }

@@ -1,0 +1,107 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+
+// "¿Dónde lo guardo?" al registrar un comprobante.
+//   cobro: dinero que recibiste (va a Revisar; opcional, a un grupo de cobro)
+//   pago:  dinero que tú pagaste (va a una carpeta de Mis pagos, sin revisión)
+// El valor lo maneja el padre: { kind, folderId, newFolderName, groupId, memberId }.
+
+export function normName(s) {
+  return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/\b(s\.?\s*de\s*r\.?\s*l\.?|s\.?\s*a\.?(\s*de\s*c\.?\s*v\.?)?|sociedad|de|responsabilidad|limitada|anonima|del|la|el|y)\b/g, ' ')
+    .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+// ¿Dos nombres son la misma persona o empresa? (FARO HN S DE RL ~ FARO HN SOCIEDAD DE RESPONSABILIDAD LIMITADA)
+export function sameName(a, b) {
+  const x = normName(a), y = normName(b)
+  if (!x || !y) return false
+  if (x === y || x.includes(y) || y.includes(x)) return true
+  const tx = new Set(x.split(' ').filter((t) => t.length > 2))
+  const ty = y.split(' ').filter((t) => t.length > 2)
+  const hits = ty.filter((t) => tx.has(t)).length
+  return hits >= 2 && hits >= Math.min(tx.size, ty.length) - 1
+}
+
+// Sugiere si el comprobante es un pago que hiciste.
+export function guessKind({ orgName, originHolder, destHolder, destIsMine }) {
+  if (originHolder && sameName(originHolder, orgName)) return 'pago'
+  if (destIsMine) return 'cobro'
+  if (destHolder && !sameName(destHolder, orgName)) return 'pago'
+  return 'cobro'
+}
+
+export default function SaveDestination({ organizationId, value, onChange, payeeHint }) {
+  const [folders, setFolders] = useState([])
+  const [groups, setGroups] = useState([])
+  const [members, setMembers] = useState([])
+
+  useEffect(() => {
+    if (!organizationId) return
+    supabase.from('outgoing_folders').select('id, name, payee_name').eq('organization_id', organizationId).eq('archived', false)
+      .order('updated_at', { ascending: false }).then(({ data }) => setFolders(data || []))
+    supabase.rpc('list_payment_groups', { p_organization_id: organizationId })
+      .then(({ data }) => setGroups((data || []).filter((g) => g.active !== false)))
+  }, [organizationId])
+
+  // Sugiere la carpeta según a quién le pagaste.
+  useEffect(() => {
+    if (value.kind !== 'pago' || value.folderTouched) return
+    const hit = payeeHint ? folders.find((f) => sameName(f.payee_name, payeeHint) || sameName(f.name, payeeHint)) : null
+    const next = hit ? { folderId: hit.id, newFolderName: '' } : { folderId: '', newFolderName: value.newFolderName || titleCase(payeeHint) }
+    if (next.folderId !== value.folderId || next.newFolderName !== value.newFolderName) onChange({ ...value, ...next })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value.kind, folders, payeeHint])
+
+  useEffect(() => {
+    setMembers([])
+    if (!value.groupId) return
+    supabase.rpc('list_payment_group_members', { p_group_id: value.groupId })
+      .then(({ data }) => setMembers((data || []).filter((m) => m.active !== false)))
+  }, [value.groupId])
+
+  const set = (patch) => onChange({ ...value, ...patch })
+
+  return (
+    <div className="field save-dest">
+      <label>¿Dónde lo guardo?</label>
+      <div className="att-seg att-seg-full" role="radiogroup" aria-label="Tipo de comprobante">
+        <button type="button" role="radio" aria-checked={value.kind === 'cobro'} className={value.kind === 'cobro' ? 'active' : ''} onClick={() => set({ kind: 'cobro' })}>Cobro que recibí</button>
+        <button type="button" role="radio" aria-checked={value.kind === 'pago'} className={value.kind === 'pago' ? 'active' : ''} onClick={() => set({ kind: 'pago' })}>Pago que hice</button>
+      </div>
+
+      {value.kind === 'pago' ? (
+        <div className="save-dest-body">
+          <label htmlFor="sdFolder" className="save-dest-sub">Carpeta de Mis pagos</label>
+          <select id="sdFolder" value={value.folderId || ''} onChange={(e) => set({ folderId: e.target.value, folderTouched: true })}>
+            <option value="">+ Carpeta nueva</option>
+            {folders.map((f) => <option key={f.id} value={f.id}>{f.name}{f.payee_name && f.payee_name !== f.name ? ` · ${f.payee_name}` : ''}</option>)}
+          </select>
+          {!value.folderId && (
+            <input aria-label="Nombre de la carpeta nueva" value={value.newFolderName || ''} onChange={(e) => set({ newFolderName: e.target.value, folderTouched: true })} placeholder="ej. Renta del local" maxLength={120} style={{ marginTop: 8 }} />
+          )}
+          <small className="field-hint">No necesita revisión: es un pago que tú hiciste.</small>
+        </div>
+      ) : groups.length > 0 && (
+        <div className="save-dest-body">
+          <label htmlFor="sdGroup" className="save-dest-sub">Grupo de cobro (opcional)</label>
+          <select id="sdGroup" value={value.groupId || ''} onChange={(e) => set({ groupId: e.target.value, memberId: '' })}>
+            <option value="">Ninguno · solo guardar</option>
+            {groups.map((g) => <option key={g.group_id} value={g.group_id}>{g.name}</option>)}
+          </select>
+          {value.groupId && (
+            <select aria-label="Persona del grupo" value={value.memberId || ''} onChange={(e) => set({ memberId: e.target.value })} style={{ marginTop: 8 }}>
+              <option value="">¿Quién pagó?</option>
+              {members.map((m) => <option key={m.member_id} value={m.member_id}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}</option>)}
+            </select>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function titleCase(s) {
+  return (s || '').toLowerCase().replace(/\b(s\.?\s*a\.?\s*de\s*c\.?\s*v\.?|s\.?\s*de\s*r\.?\s*l\.?)\.?$/i, '').trim()
+    .replace(/(^|\s)\S/g, (c) => c.toUpperCase()).slice(0, 120)
+}

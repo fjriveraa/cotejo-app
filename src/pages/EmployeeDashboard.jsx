@@ -5,6 +5,8 @@ import { bankNamesForCountry, DEFAULT_COUNTRY } from '../lib/banks'
 import { isPlausibleTransactionDate } from '../lib/dateSanity'
 import Spinner from '../components/Spinner'
 import { IconDoc } from '../components/icons'
+import { Link } from 'react-router-dom'
+import SaveDestination, { guessKind } from '../components/SaveDestination'
 
 const OTHER = '__other__'
 
@@ -56,6 +58,9 @@ export default function EmployeeDashboard() {
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(null)
   const [recent, setRecent] = useState([])
+  const canChooseDest = ['propietario', 'admin', 'contador'].includes(membership?.role)
+  const [dest, setDest] = useState({ kind: 'cobro' })
+  const [savedLink, setSavedLink] = useState(null)
 
   useEffect(() => {
     if (!membership) return
@@ -105,6 +110,7 @@ export default function EmployeeDashboard() {
     setAiStatus('idle')
     setAiMessage(null)
     setDateWarning(null)
+    setDest({ kind: 'cobro' })
   }
 
   function normalize(str) {
@@ -174,6 +180,12 @@ export default function EmployeeDashboard() {
       if (data.destination_account_holder && !prev.destination_account_holder) next.destination_account_holder = data.destination_account_holder
 
       const resolved = resolveReceivingAccount(data)
+      setDest((d) => d.touched ? d : { kind: guessKind({
+        orgName: membership?.organizations?.name,
+        originHolder: data.origin_account_holder,
+        destHolder: data.destination_account_holder,
+        destIsMine: Boolean(resolved.match)
+      }) })
       if (resolved.match) {
         // Si hay registro de la cuenta, el banco sale del registro aunque el
         // comprobante no lo muestre (o lo muestre escrito distinto).
@@ -239,6 +251,16 @@ export default function EmployeeDashboard() {
   const selectedAccount = accounts.find((a) => a.id === form.receiving_account_id)
   const needsManualBank = form.receiving_account_id === OTHER
 
+  function clearAfterSave() {
+    setForm(emptyForm)
+    setShowMore(false)
+    setFileName('')
+    setManual(false)
+    setPreviewUrl((old) => { if (old) URL.revokeObjectURL(old); return '' })
+    resetEvidence()
+    loadRecent()
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     setError(null)
@@ -246,6 +268,69 @@ export default function EmployeeDashboard() {
 
     if (!form.amount || Number(form.amount) <= 0) {
       setError('Ingresa un monto válido.')
+      return
+    }
+    setSavedLink(null)
+
+    if (canChooseDest && dest.kind === 'pago') {
+      if (!dest.folderId && !(dest.newFolderName || '').trim()) { setError('Elige una carpeta o escribe el nombre de una nueva.'); return }
+      setSubmitting(true)
+      try {
+        let folderId = dest.folderId
+        if (!folderId) {
+          const { data: f, error: fErr } = await supabase.from('outgoing_folders').insert({
+            organization_id: membership.organization_id, created_by: membership.id,
+            name: dest.newFolderName.trim(), payee_name: form.destination_account_holder || null,
+            mode: 'libre', currency: form.currency
+          }).select('id').single()
+          if (fErr) throw fErr
+          folderId = f.id
+        }
+        const { error: pErr } = await supabase.from('outgoing_payments').insert({
+          folder_id: folderId, organization_id: membership.organization_id, created_by: membership.id,
+          amount: Number(form.amount), currency: form.currency,
+          paid_on: form.transaction_date || new Date().toLocaleDateString('en-CA', { timeZone: 'America/Tegucigalpa' }),
+          reference: form.reference_raw || null, note: form.notes || null,
+          evidence_path: evidencePath, extraction
+        })
+        if (pErr) throw pErr
+        setSuccess('Guardado en Mis pagos.')
+        setSavedLink(`/pagos/${folderId}`)
+        clearAfterSave()
+      } catch (err) {
+        console.error(err)
+        setError('No se pudo guardar en Mis pagos. Inténtalo de nuevo.')
+      } finally {
+        setSubmitting(false)
+      }
+      return
+    }
+
+    if (canChooseDest && dest.kind === 'cobro' && dest.groupId) {
+      if (!dest.memberId) { setError('Elige quién pagó en el grupo, o quita el grupo.'); return }
+      setSubmitting(true)
+      try {
+        let groupPath = null
+        if (evidencePath) {
+          groupPath = `${membership.organization_id}/${crypto.randomUUID()}.${evidencePath.split('.').pop()}`
+          const { error: cErr } = await supabase.storage.from('evidence').copy(evidencePath, groupPath, { destinationBucket: 'guest-evidence' })
+          if (cErr) groupPath = null
+        }
+        const { error: gErr } = await supabase.rpc('register_manual_group_payment', {
+          p_group_id: dest.groupId, p_member_id: dest.memberId, p_amount: Number(form.amount),
+          p_transaction_date: form.transaction_date || null, p_notes: form.notes || null,
+          p_evidence_path: groupPath, p_currency: form.currency
+        })
+        if (gErr) throw gErr
+        setSuccess('Registrado en el grupo de cobro.')
+        setSavedLink(`/grupos/${dest.groupId}`)
+        clearAfterSave()
+      } catch (err) {
+        console.error(err)
+        setError(err.message || 'No se pudo registrar en el grupo.')
+      } finally {
+        setSubmitting(false)
+      }
       return
     }
 
@@ -284,13 +369,7 @@ export default function EmployeeDashboard() {
       if (insertError) throw insertError
 
       setSuccess('Comprobante registrado. Queda por confirmar.')
-      setForm(emptyForm)
-      setShowMore(false)
-      setFileName('')
-      setManual(false)
-      setPreviewUrl((old) => { if (old) URL.revokeObjectURL(old); return '' })
-      resetEvidence()
-      loadRecent()
+      clearAfterSave()
     } catch (err) {
       console.error(err)
       setError(err.message || 'No se pudo registrar el pago.')
@@ -322,6 +401,9 @@ export default function EmployeeDashboard() {
         <span className={started ? 'on' : ''}><i>2</i>Revisa y registra</span>
       </div>
 
+      {!started && success && (
+        <p className="save-ok" role="status">✓ {success}{savedLink && <> · <Link to={savedLink}>Ver</Link></>}</p>
+      )}
       {!started ? (
         <div className="capture-hero">
           <label htmlFor="file" className="capture-drop">
@@ -366,7 +448,16 @@ export default function EmployeeDashboard() {
             />
           </div>
 
-          {accounts.length === 1 && !needsManualBank && (
+          {canChooseDest && (
+            <SaveDestination
+              organizationId={membership.organization_id}
+              value={dest}
+              onChange={(v) => setDest({ ...v, touched: true })}
+              payeeHint={form.destination_account_holder}
+            />
+          )}
+
+          {!(canChooseDest && dest.kind === 'pago') && accounts.length === 1 && !needsManualBank && (
             <div className="field">
               <label>Llegó a</label>
               <div className="account-row">
@@ -376,7 +467,7 @@ export default function EmployeeDashboard() {
             </div>
           )}
 
-          {accounts.length >= 2 && (
+          {!(canChooseDest && dest.kind === 'pago') && accounts.length >= 2 && (
             <div className="field">
               <label htmlFor="receiving_account_id">¿A cuál de tus cuentas cayó este pago?</label>
               <p style={{ fontSize: 12, opacity: 0.6, marginTop: -4, marginBottom: 6 }}>
@@ -398,7 +489,7 @@ export default function EmployeeDashboard() {
             </div>
           )}
 
-          {needsManualBank && (
+          {!(canChooseDest && dest.kind === 'pago') && needsManualBank && (
             <div className="field">
               <label htmlFor="manual_bank">Nombre del banco</label>
               <input
@@ -504,7 +595,7 @@ export default function EmployeeDashboard() {
             </button>
           )}
 
-          <div className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {!(canChooseDest && dest.kind === 'pago') && <div className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <input
               id="customer_waiting"
               type="checkbox"
@@ -513,10 +604,10 @@ export default function EmployeeDashboard() {
               style={{ width: 'auto' }}
             />
             <label htmlFor="customer_waiting" style={{ margin: 0 }}>El cliente está esperando confirmación</label>
-          </div>
+          </div>}
 
           {error && <p className="error-text">{error}</p>}
-          {success && <p style={{ color: 'var(--teal-text)', fontSize: 13, marginTop: 8 }}>{success}</p>}
+          {success && <p style={{ color: 'var(--teal-text)', fontSize: 13, marginTop: 8 }}>{success}{savedLink && <> <Link to={savedLink}>Ver</Link></>}</p>}
 
           <button
             type="submit"
@@ -524,7 +615,7 @@ export default function EmployeeDashboard() {
             disabled={submitting || aiStatus === 'uploading' || aiStatus === 'analyzing'}
             style={{ marginTop: 8, width: '100%', minHeight: 46 }}
           >
-            {submitting && <Spinner />}{submitting ? 'Registrando...' : 'Registrar pago'}
+            {submitting && <Spinner />}{submitting ? 'Guardando...' : (canChooseDest && dest.kind === 'pago') ? 'Guardar en Mis pagos' : 'Registrar pago'}
           </button>
         </form>
       </div>

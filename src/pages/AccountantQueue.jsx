@@ -1,3 +1,4 @@
+import MovePaymentSheet from '../components/MovePaymentSheet'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
@@ -357,8 +358,10 @@ export function EvidenceThumb({ path, onClick }) {
 export default function AccountantQueue({ embedded = false }) {
   const dialog = useDialog()
   const showToast = useToast()
-  const { membership } = useAuth()
+  const { membership, memberships } = useAuth()
   const [problemPayment, setProblemPayment] = useState(null)
+  const [moving, setMoving] = useState(null) // { payment, kind }
+  const canMove = ['propietario', 'admin', 'contador'].includes(membership?.role)
   const [payments, setPayments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -881,9 +884,32 @@ export default function AccountantQueue({ embedded = false }) {
                 <span className="sheet-option-hint">Queda aparte como "En revisión", sin avisarle a nadie.</span>
               </button>
             )}
+            {canMove && (
+              <button type="button" className="sheet-option" onClick={() => { const p = problemPayment; setProblemPayment(null); setMoving({ payment: p, kind: 'pago' }) }}>
+                <span className="sheet-option-title">Es un pago que hice yo</span>
+                <span className="sheet-option-hint">Lo guardas en una carpeta de Mis pagos. No necesita confirmarse.</span>
+              </button>
+            )}
+            {canMove && (memberships || []).filter((m) => ['propietario', 'admin', 'contador'].includes(m.role) && m.organization_id !== membership.organization_id).length > 0 && (
+              <button type="button" className="sheet-option" onClick={() => { const p = problemPayment; setProblemPayment(null); setMoving({ payment: p, kind: 'cobro' }) }}>
+                <span className="sheet-option-title">Va en otra de mis empresas</span>
+                <span className="sheet-option-hint">Lo mueves como cobro a la empresa correcta.</span>
+              </button>
+            )}
             <button type="button" className="btn btn-secondary sheet-cancel" onClick={() => setProblemPayment(null)}>Cancelar</button>
           </div>
         </div>
+      )}
+
+      {moving && (
+        <MovePaymentSheet
+          payment={moving.payment}
+          kind={moving.kind}
+          memberships={memberships}
+          currentOrgId={membership.organization_id}
+          onClose={() => setMoving(null)}
+          onDone={() => { const id = moving.payment.id; setMoving(null); setPayments((list) => list.filter((x) => x.id !== id)) }}
+        />
       )}
 
       {viewingPayment && (
