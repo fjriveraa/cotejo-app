@@ -6,6 +6,7 @@ import { isPlausibleTransactionDate, parseLocalDate } from '../lib/dateSanity'
 import PublicPageHeader from '../components/PublicPageHeader'
 import Spinner from '../components/Spinner'
 import Loading from '../components/Loading'
+import { dateLabel, todayKey } from '../lib/installments'
 
 const emptyForm = {
   submitterName: '',
@@ -99,6 +100,8 @@ export default function GuestSubmit() {
   // ni dejar que lo cambie -- ya sabemos quién es.
   const [groupInfo, setGroupInfo] = useState(null)
   const [payPeriod, setPayPeriod] = useState(null)
+  const [linkStatus, setLinkStatus] = useState(null) // cuotas y si ya dejó su correo
+  const [payerEmail, setPayerEmail] = useState('')
   const [unpaidPeriods, setUnpaidPeriods] = useState([])
   const [qtyCfg, setQtyCfg] = useState({ allow: false, label: '', max: 10, v2: false, linkAmount: null, linkName: '' })
   const [qty, setQty] = useState(1)
@@ -202,6 +205,11 @@ export default function GuestSubmit() {
           setQtyCfg({ allow: Boolean(info?.[0]?.allow_quantity), label: info?.[0]?.quantity_label || '', max: info?.[0]?.quantity_max || 10, v2: Boolean(info?.[0]?.compact_layout), linkAmount: info?.[0]?.expected_amount ?? null, linkName: info?.[0]?.group_name || '' })
         }
       })
+      if (row.member_id && memberCode) {
+        supabase.rpc('member_link_status', { p_link_code: linkCode, p_member_code: memberCode }).then(({ data: st }) => {
+          if (!cancelled && st?.[0]) setLinkStatus(st[0])
+        })
+      }
       if (row.member_id) {
         // Enlace individual: ya sabemos quién es -- se precarga el nombre y
         // no se le pide que lo escriba.
@@ -420,6 +428,13 @@ export default function GuestSubmit() {
 
       if (rpcError) throw rpcError
 
+      // Correo para recordatorios (opcional). Si falla no frena el envío.
+      const contactMail = /@/.test(form.submitterContact) ? form.submitterContact : ''
+      const mail = (payerEmail.trim() || (linkStatus && !linkStatus.has_email ? contactMail.trim() : '')).toLowerCase()
+      if (mail && memberCode && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) {
+        try { await supabase.rpc('set_member_email_from_link', { p_link_code: linkCode, p_member_code: memberCode, p_email: mail }) } catch { /* opcional */ }
+      }
+
       if (data?.duplicate) {
         if (data.tracking_token) navigate(`/comprobante/estado/${data.tracking_token}?ya_enviado=1`)
         else setError('Este comprobante ya se había enviado antes. Si crees que es un error, escríbele a quien te compartió el enlace.')
@@ -534,6 +549,22 @@ export default function GuestSubmit() {
               <p style={{ fontSize: 13, opacity: 0.75, marginTop: -8 }}>
                 Enviando como <strong>{groupInfo.member_display_name}</strong>.
               </p>
+            )}
+            {groupInfo?.period_type === 'installments' && linkStatus?.installments > 0 && (
+              linkStatus.paid_count >= linkStatus.installments ? (
+                <div className="inst-banner done">Ya completaste tus {linkStatus.installments} pagos ✓</div>
+              ) : (
+                <div className="inst-banner">
+                  <div><strong>Estás pagando la cuota {linkStatus.paid_count + 1} de {linkStatus.installments}</strong></div>
+                  <div className="inst-banner-sub">
+                    L {Number(linkStatus.installment_amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
+                    {linkStatus.next_due ? ` · ${linkStatus.next_due < todayKey() ? 'venció' : 'vence'} el ${dateLabel(linkStatus.next_due)}` : ''}
+                  </div>
+                  <div className="inst-bars" style={{ gridTemplateColumns: `repeat(${linkStatus.installments}, minmax(0, 1fr))` }} aria-hidden="true">
+                    {Array.from({ length: linkStatus.installments }, (_, i) => <span key={i} className={`inst-bar ${i < linkStatus.paid_count ? 'paid' : i === linkStatus.paid_count ? 'late' : 'todo'}`} />)}
+                  </div>
+                </div>
+              )
             )}
             {groupInfo?.period_type === 'monthly' && payPeriod && (
               <div className="field pay-period">
@@ -799,6 +830,13 @@ export default function GuestSubmit() {
                 <label htmlFor="submitterContact">Tu teléfono o correo (para que te contacten si hace falta)</label>
                 <input id="submitterContact" type="text" value={form.submitterContact} onChange={(e) => updateField('submitterContact', e.target.value)} />
               </div>
+              {linkStatus && !linkStatus.has_email && (
+                <div className="field">
+                  <label htmlFor="payerEmail">Correo para avisos (opcional)</label>
+                  <input id="payerEmail" type="email" inputMode="email" autoComplete="email" value={payerEmail} onChange={(e) => setPayerEmail(e.target.value)} maxLength={160} placeholder="ej. nombre@gmail.com" />
+                  <small className="field-hint">Te avisamos cuando se acerque tu próximo pago. Puedes darte de baja cuando quieras.</small>
+                </div>
+              )}
               <div className="field">
                 <label htmlFor="notes">Notas (opcional)</label>
                 <textarea id="notes" rows={2} value={form.notes} onChange={(e) => updateField('notes', e.target.value)} />

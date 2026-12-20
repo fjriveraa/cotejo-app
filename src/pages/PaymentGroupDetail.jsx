@@ -10,6 +10,8 @@ import { SkeletonPaymentList } from '../components/Skeleton'
 import Loading from '../components/Loading'
 import QRCode from 'qrcode'
 import { useDialog } from '../hooks/useDialog'
+import { installmentState, dateLabel } from '../lib/installments'
+import { MemberEditSheet, BillingCard, reminderText } from '../components/GroupExtras'
 
 // Palabras que ayudan a reconocer qué columna es cuál en un Excel/CSV con
 // encabezados. Si no se reconoce ninguna, se asume el mismo orden que ya
@@ -23,9 +25,12 @@ const AMOUNT_HEADER_RE = /monto|renta|cuota|amount|pago|esperado/i
 // usa el textarea de pegado manual -- así el admin revisa/corrige todo en
 // un solo lugar antes de confirmar la importación, sin importar de dónde
 // vino cada fila.
+const EMAIL_TOKEN_RE = /^[^@\s,]+@[^@\s,]+\.[^@\s,]+$/
+
 function rowsToText(rows) {
   return rows
     .map((r) => {
+      if (r.email) return `${rowsToText([{ ...r, email: null }])}, ${r.email}`
       // El monto solo se puede poner en la 3ra posición, así que si hay monto pero no
       // identificador, se deja ese hueco vacío en vez de correr el monto a la 2da posición.
       if (r.amount != null) return `${r.name}, ${r.identifier || ''}, ${r.amount}`
@@ -52,6 +57,7 @@ function parseSpreadsheetFile(file) {
         let nameIdx = firstRow.findIndex((c) => NAME_HEADER_RE.test(c))
         let idIdx = firstRow.findIndex((c) => IDENTIFIER_HEADER_RE.test(c))
         let amountIdx = firstRow.findIndex((c) => AMOUNT_HEADER_RE.test(c))
+        const emailIdx = firstRow.findIndex((c) => /correo|e-?mail/i.test(c))
         const hasHeader = nameIdx !== -1
         const dataRows = hasHeader ? grid.slice(1) : grid
         if (!hasHeader) { nameIdx = 0; idIdx = 1; amountIdx = 2 }
@@ -63,7 +69,10 @@ function parseSpreadsheetFile(file) {
             const identifier = idIdx !== -1 ? String(r[idIdx] ?? '').trim() : ''
             const rawAmount = amountIdx !== -1 ? r[amountIdx] : ''
             const amount = rawAmount !== '' && Number.isFinite(Number(rawAmount)) ? Number(rawAmount) : null
-            return { name, identifier: identifier || null, amount }
+            // El correo se toma de su columna o de cualquier celda que lo parezca.
+            const emailCell = emailIdx !== -1 ? String(r[emailIdx] ?? '').trim() : String(r.find((c) => EMAIL_TOKEN_RE.test(String(c).trim())) ?? '').trim()
+            const email = EMAIL_TOKEN_RE.test(emailCell) ? emailCell.toLowerCase() : null
+            return { name, identifier: identifier || null, amount, email }
           })
           .filter(Boolean)
         resolve(rows)
@@ -447,16 +456,26 @@ function ImportMembersForm({ groupId, organizationId, onImported }) {
     let ok = 0
     let failed = 0
     for (const line of lines) {
-      const [rawName, rawIdentifier, rawAmount] = line.split(',').map((v) => v?.trim())
+      const parts = line.split(',').map((v) => v?.trim())
+      const email = parts.find((v) => EMAIL_TOKEN_RE.test(v || ''))
+      const [rawName, rawIdentifier, rawAmount] = parts.filter((v) => v !== email)
       if (!rawName) { failed += 1; continue }
-      const { error } = await supabase.rpc('add_payment_group_member', {
+      const amountNum = rawAmount && Number.isFinite(Number(rawAmount)) ? Number(rawAmount) : null
+      const { data: added, error } = await supabase.rpc('add_payment_group_member', {
         p_group_id: groupId,
         p_display_name: rawName,
         p_identifier: rawIdentifier || null,
-        p_expected_amount: rawAmount ? Number(rawAmount) : null
+        p_expected_amount: amountNum
       })
-      if (error) failed += 1
-      else ok += 1
+      if (error) { failed += 1; continue }
+      ok += 1
+      const newId = (Array.isArray(added) ? added[0] : added)?.member_id
+      if (email && newId) {
+        await supabase.rpc('update_payment_group_member', {
+          p_member_id: newId, p_display_name: rawName, p_identifier: rawIdentifier || null,
+          p_email: email.toLowerCase(), p_expected_amount: amountNum
+        })
+      }
     }
     setBusy(false)
     setResult(`${ok} agregados${failed > 0 ? `, ${failed} con error` : ''}.`)
@@ -482,13 +501,13 @@ function ImportMembersForm({ groupId, organizationId, onImported }) {
           {fileStatus && <p style={{ fontSize: 12, marginTop: 4, color: fileStatus.startsWith('✓') ? '#306950' : 'inherit', opacity: fileStatus.startsWith('✓') ? 1 : 0.7 }}>{fileStatus}</p>}
         </div>
         <div className="field">
-          <label htmlFor="importText">Una persona por línea: nombre, identificador (opcional), monto esperado (opcional)</label>
+          <label htmlFor="importText">Una persona por línea: nombre, identificador, monto y correo (todo opcional menos el nombre)</label>
           <textarea
             id="importText"
             rows={6}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={'Juan Pérez, Local 4, 1500\nMaría Gómez, Local 5, 1500'}
+            placeholder={'Juan Pérez, Local 4, 1500, juan@gmail.com\nMaría Gómez, Local 5, 1500'}
             required
           />
         </div>
@@ -645,6 +664,71 @@ function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel
   )
 }
 
+const INST_SECTIONS = [
+  { key: 'late', title: 'Deben una cuota', hint: null },
+  { key: 'review', title: 'En revisión', hint: 'Mandaron comprobante y falta confirmarlo en Revisar.' },
+  { key: 'ontrack', title: 'Al día', hint: null },
+  { key: 'done', title: 'Terminaron', hint: null }
+]
+
+function InstallmentSections({ groups, canManage, group, groupId, registeringFor, setRegisteringFor, onChanged, remindLink, editBtn, missingConfig }) {
+  const total = Object.values(groups).reduce((n, l) => n + l.length, 0)
+  if (total === 0) return null
+  return (
+    <>
+      {missingConfig && canManage && (
+        <p className="inst-warn">Para contar las cuotas, pon el número de pagos y el monto de cada una en «Ajustes del cobro».</p>
+      )}
+      {INST_SECTIONS.map((sec) => groups[sec.key].length > 0 && (
+        <div key={sec.key} style={{ marginBottom: 24 }}>
+          <h3 style={{ fontSize: 15, marginBottom: 8 }}>{sec.title} ({groups[sec.key].length})</h3>
+          {sec.hint && <p style={{ fontSize: 12.5, opacity: 0.65, margin: '-4px 0 10px' }}>{sec.hint}</p>}
+          <div className="payment-list">
+            {groups[sec.key].map(({ m, st }) => (
+              <div key={m.member_id} className="payment-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="amount" style={{ fontSize: 15 }}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}</div>
+                    <div className={`meta inst-state inst-${st.key}`}>{st.label}</div>
+                  </div>
+                  <div className="actions-row">
+                    {!st.done && (
+                      <WhatsAppShare link={remindLink(m)} phone={m.contact} label="Recordar"
+                        text={reminderText({ group, member: m, inst: st })} />
+                    )}
+                    {m.evidence_path && <ViewEvidence path={m.evidence_path} />}
+                    {!st.done && canManage && (
+                      <button type="button" className="btn btn-primary" style={{ fontSize: 12, padding: '4px 10px' }} onClick={() => setRegisteringFor(m.member_id)}>Registrar pago</button>
+                    )}
+                    {st.done && <CopyLink link={remindLink(m)} />}
+                    {editBtn(m)}
+                  </div>
+                </div>
+                {st.n > 0 && (
+                  <div className="inst-bars" style={{ gridTemplateColumns: `repeat(${st.n}, minmax(0, 1fr))` }} aria-label={st.label}>
+                    {st.bars.map((b, i) => <span key={i} className={`inst-bar ${b}`} />)}
+                  </div>
+                )}
+                {registeringFor === m.member_id && (
+                  <RegisterPaymentForm
+                    groupDefault={group?.default_expected_amount}
+                    monthly={false}
+                    groupId={groupId}
+                    organizationId={group.organization_id}
+                    member={{ ...m, confirmed_amount: 0 }}
+                    onCancel={() => setRegisteringFor(null)}
+                    onDone={() => { setRegisteringFor(null); onChanged() }}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </>
+  )
+}
+
 export default function PaymentGroupDetail() {
   const dialog = useDialog()
   const { groupId } = useParams()
@@ -687,6 +771,9 @@ export default function PaymentGroupDetail() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [registeringFor, setRegisteringFor] = useState(null)
+  const [billing, setBilling] = useState(null)
+  const [contacts, setContacts] = useState({})
+  const [editingMember, setEditingMember] = useState(null)
 
   useEffect(() => {
     load()
@@ -737,6 +824,17 @@ export default function PaymentGroupDetail() {
       setOrgGroups((listRes.data || []).filter((g) => g.group_id !== groupId && !hasParent.has(g.group_id)))
     } catch { /* sin subgrupos si falla */ }
     setMembers(memberData || [])
+    // Cuotas, fechas, recordatorios y correos (si fallan, la pantalla sigue).
+    try {
+      const [bRes, cRes] = await Promise.all([
+        supabase.rpc('get_group_billing', { p_group_id: groupId }),
+        supabase.rpc('list_group_member_contacts', { p_group_id: groupId })
+      ])
+      setBilling(bRes.data?.[0] || null)
+      const map = {}
+      ;(cRes.data || []).forEach((c) => { map[c.member_id] = c })
+      setContacts(map)
+    } catch { /* sin extras */ }
     // Periodos e historial son "extra" -- si fallan (ej. rol sin acceso a auditor, o el RPC
     // todavía no está desplegado), no se bloquea la pantalla principal por eso.
     setPeriods(periodError ? [] : (periodData || []))
@@ -797,7 +895,7 @@ export default function PaymentGroupDetail() {
   async function downloadReport(kind) {
     setReportBusy(kind); setReportError(null)
     try {
-      const report = await fetchGroupReport(supabase, { groupId, group, kids, orgName: membership?.organizations?.name })
+      const report = await fetchGroupReport(supabase, { groupId, group, kids, orgName: membership?.organizations?.name, billing })
       if (kind === 'png') await saveOrShareFile(await reportToPng(report), reportFilename(report, 'png'))
       else if (kind === 'pdf') await saveOrShareFile(await reportToPdf(report), reportFilename(report, 'pdf'))
       else await saveOrShareFile(reportToXlsx(report), reportFilename(report, 'xlsx'))
@@ -923,6 +1021,22 @@ export default function PaymentGroupDetail() {
   const pending = activeMembers.filter((m) => m.pay_state === 'missing' || m.pay_state === 'partial')
   const inReview = activeMembers.filter((m) => m.pay_state === 'review')
   const paidList = activeMembers.filter((m) => m.pay_state === 'paid')
+  const isInst = group.period_type === 'installments'
+  const instCfg = { installments: billing?.installments, firstDue: billing?.first_due_date, groupDefault: group.default_expected_amount }
+  const instOf = (m) => installmentState(m, instCfg)
+  const instRows = isInst ? activeMembers.map((m) => ({ m, st: instOf(m) })) : []
+  const instGroups = {
+    late: instRows.filter((r) => r.st.key === 'late'),
+    review: instRows.filter((r) => r.st.key === 'review'),
+    ontrack: instRows.filter((r) => r.st.key === 'ontrack'),
+    done: instRows.filter((r) => r.st.key === 'done')
+  }
+  const progressDone = isInst ? instGroups.done.length + instGroups.ontrack.length : paidCount
+  const withEmail = activeMembers.filter((m) => contacts[m.member_id]?.email).length
+  const remindLink = (m) => `${origin}/g/${group.link_code}/${m.member_code}`
+  const editBtn = (m) => canManage && (
+    <button type="button" className="btn btn-secondary" style={{ fontSize: 12, padding: '4px 10px' }} onClick={() => setEditingMember(m)}>Editar</button>
+  )
   const isMonthly = group.period_type === 'monthly'
   const thisMonth = currentMonthKey()
   const historyByMember = {}
@@ -937,7 +1051,11 @@ export default function PaymentGroupDetail() {
       <button type="button" onClick={() => navigate('/grupos')} style={{ background: 'none', border: 'none', padding: '4px 0', margin: '0 0 8px', color: 'var(--teal-text)', fontWeight: 600, fontSize: 15, cursor: 'pointer' }}>← Grupos</button>
       <h2 style={{ marginTop: 0 }}>{group.name}</h2>
       <p style={{ opacity: 0.7, fontSize: 14, marginTop: -8, marginBottom: 20 }}>
-        {group.period_type === 'monthly' ? 'Cobro mensual. Se reinicia cada mes.' : 'Cobro único.'}
+        {isInst
+          ? `En cuotas${billing?.installments ? ` · ${billing.installments} pagos` : ''}${group.default_expected_amount ? ` de ${money(group.default_expected_amount)}` : ''}${billing?.first_due_date ? ` · vencen el día ${Number(billing.first_due_date.slice(8))}` : ''}`
+          : group.period_type === 'monthly'
+            ? `Cobro mensual. Se reinicia cada mes.${billing?.due_day ? ` Vence el día ${billing.due_day}.` : ''}`
+            : `Cobro único.${billing?.first_due_date ? ` Fecha límite: ${dateLabel(billing.first_due_date)}.` : ''}`}
       </p>
 
       {error && <p className="error-text">{error}</p>}
@@ -945,12 +1063,12 @@ export default function PaymentGroupDetail() {
 
       <div className="share-hero">
         {members.length > 0 && (
-          <div className="share-progress" aria-label={`${paidCount} de ${activeMembers.length} pagaron`}>
+          <div className="share-progress" aria-label={`${progressDone} de ${activeMembers.length} ${isInst ? 'al día' : 'pagaron'}`}>
             <div className="share-progress-top">
-              <span><strong>{paidCount}</strong> de {activeMembers.length} pagaron{inReview.length ? ` · ${inReview.length} en revisión` : ''}</span>
-              <span>{activeMembers.length ? Math.round((paidCount / activeMembers.length) * 100) : 0}%</span>
+              <span><strong>{progressDone}</strong> de {activeMembers.length} {isInst ? 'al día' : 'pagaron'}{isInst ? (instGroups.late.length ? ` · ${instGroups.late.length} deben` : '') : (inReview.length ? ` · ${inReview.length} en revisión` : '')}</span>
+              <span>{activeMembers.length ? Math.round((progressDone / activeMembers.length) * 100) : 0}%</span>
             </div>
-            <div className="share-bar"><span style={{ width: `${(paidCount / members.length) * 100}%` }} /></div>
+            <div className="share-bar"><span style={{ width: `${activeMembers.length ? (progressDone / activeMembers.length) * 100 : 0}%` }} /></div>
           </div>
         )}
         <div className="share-title">Enlace para cobrar</div>
@@ -961,6 +1079,16 @@ export default function PaymentGroupDetail() {
           <button type="button" className="btn btn-secondary share-btn" onClick={() => setShowQr(true)}>Mostrar QR</button>
         </div>
       </div>
+
+      {editingMember && (
+        <MemberEditSheet
+          member={editingMember}
+          contact={contacts[editingMember.member_id]}
+          groupDefault={group.default_expected_amount}
+          onClose={() => setEditingMember(null)}
+          onSaved={() => { setEditingMember(null); load() }}
+        />
+      )}
 
       {showQr && <QrSheet link={groupLink} title={group.name} onClose={() => setShowQr(false)} />}
 
@@ -1028,9 +1156,13 @@ export default function PaymentGroupDetail() {
         <details className="group-settings" open={editing || undefined}>
           <summary>
             <span>Ajustes del cobro</span>
-            <span className="group-settings-hint">Nombre, monto, mensaje, imágenes y cantidad</span>
+            <span className="group-settings-hint">Fechas, recordatorios, nombre, monto, mensaje e imágenes</span>
           </summary>
           <div className="group-settings-body">
+      {canManage && kids.length === 0 && (
+        <BillingCard key={`${billing?.installments}-${billing?.first_due_date}-${billing?.due_day}-${billing?.reminders_enabled}-${billing?.reminders_timing}`}
+          group={group} billing={billing} withEmail={withEmail} total={activeMembers.length} onSaved={load} />
+      )}
       {canManage && !editing && (
         <p style={{ margin: '-8px 0 16px' }}>
           <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '4px 12px' }} onClick={startEdit}>Editar nombre y monto</button>
@@ -1174,7 +1306,22 @@ export default function PaymentGroupDetail() {
         <ImportMembersForm groupId={groupId} organizationId={group.organization_id} onImported={load} />
       </div>
 
-      {pending.length > 0 && (
+      {isInst && (
+        <InstallmentSections
+          groups={instGroups}
+          canManage={canManage}
+          group={group}
+          groupId={groupId}
+          registeringFor={registeringFor}
+          setRegisteringFor={setRegisteringFor}
+          onChanged={load}
+          remindLink={remindLink}
+          editBtn={editBtn}
+          missingConfig={!billing?.installments || !group.default_expected_amount}
+        />
+      )}
+
+      {!isInst && pending.length > 0 && (
         <>
           <h3 style={{ fontSize: 15, marginBottom: 8 }}>Faltan ({pending.length})</h3>
           <div className="payment-list" style={{ marginBottom: 24 }}>
@@ -1196,8 +1343,10 @@ export default function PaymentGroupDetail() {
                     <WhatsAppShare
                       link={`${origin}/g/${group.link_code}/${m.member_code}`}
                       phone={m.contact}
-                      text={`Hola ${m.display_name} 👋 Este es tu enlace para enviar tu comprobante de pago:`}
+                      label="Recordar"
+                      text={reminderText({ group, member: m, exp: m.expected_amount ?? group.default_expected_amount })}
                     />
+                    {editBtn(m)}
                     <button type="button" className="btn btn-primary" style={{ fontSize: 12, padding: '4px 10px' }} onClick={() => setRegisteringFor(m.member_id)}>
                       Registrar pago
                     </button>
@@ -1220,7 +1369,7 @@ export default function PaymentGroupDetail() {
         </>
       )}
 
-      {inReview.length > 0 && (
+      {!isInst && inReview.length > 0 && (
         <>
           <h3 style={{ fontSize: 15, marginBottom: 8 }}>En revisión ({inReview.length})</h3>
           <p style={{ fontSize: 12.5, opacity: 0.65, margin: '-4px 0 10px' }}>Mandaron comprobante y falta confirmarlo en Revisar. Todavía no cuentan como pagados.</p>
@@ -1242,7 +1391,7 @@ export default function PaymentGroupDetail() {
         </>
       )}
 
-      {paidCount > 0 && (
+      {!isInst && paidCount > 0 && (
         <>
           <h3 style={{ fontSize: 15, marginBottom: 8 }}>Ya pagaron ({paidCount})</h3>
           <div className="payment-list">
@@ -1257,6 +1406,7 @@ export default function PaymentGroupDetail() {
                   {isMonthly && canManage && <MovePeriod submissionId={m.submission_id} period={thisMonth} onMoved={load} />}
                   {m.evidence_path && <ViewEvidence path={m.evidence_path} />}
                   <CopyLink link={`${origin}/g/${group.link_code}/${m.member_code}`} />
+                  {editBtn(m)}
                 </div>
               </div>
             ))}

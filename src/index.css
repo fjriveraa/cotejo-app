@@ -2133,3 +2133,47 @@ a.home-stat:hover { border-color: rgba(48, 105, 80, 0.35); }
 .save-dest-sub { font-size: 12.5px; opacity: 0.7; font-weight: 500; margin-bottom: 4px; }
 .save-ok { background: #DEF1E5; color: var(--teal-strong, #173D2E); border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 600; margin: 0 0 14px; }
 .save-ok a { color: inherit; text-decoration: underline; }
+
+/* ---------- Cobros en cuotas, fechas y recordatorios (20-dic) ---------- */
+.pay-modes .out-mode { align-items: center; text-align: center; }
+.inst-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stepper { display: flex; align-items: center; height: 46px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--card); }
+.stepper button { width: 44px; height: 100%; border: 0; background: rgba(48, 105, 80, 0.07); color: var(--teal-text); font: inherit; font-size: 20px; cursor: pointer; }
+.stepper button:disabled { opacity: 0.35; cursor: default; }
+.stepper output { flex: 1; text-align: center; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.inst-preview { background: #DEF1E5; color: #173D2E; border-radius: 14px; padding: 12px 14px; margin: 0 0 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.inst-dots { display: flex; flex-wrap: wrap; gap: 6px; }
+.inst-dots span { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: #fff; color: #306950; border: 1.5px solid #83C49B; box-sizing: border-box; }
+.inst-bars { display: grid; gap: 4px; }
+.inst-bar { height: 6px; border-radius: 6px; background: #E3E7E2; }
+.inst-bar.paid { background: #306950; }
+.inst-bar.review { background: #83C49B; }
+.inst-bar.late { background: #E3A72F; }
+.inst-state { font-weight: 600; }
+.inst-late { color: #8A5A00; }
+.inst-done { color: var(--teal-text); }
+.inst-warn { background: #FFF6E0; color: #6B4A00; border-radius: 12px; padding: 10px 14px; font-size: 13.5px; margin: 0 0 16px; }
+.inst-banner { background: #DEF1E5; color: #173D2E; border-radius: 14px; padding: 12px 14px; margin: 0 0 14px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.inst-banner.done { font-weight: 700; text-align: center; }
+.inst-banner-sub { font-size: 13.5px; opacity: 0.85; }
+.billing-card { margin-bottom: 20px; max-width: 480px; display: flex; flex-direction: column; gap: 12px; }
+.billing-card .field { margin-bottom: 0; }
+.billing-title { font-weight: 700; font-size: 14px; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: rgba(48, 105, 80, 0.06); border-radius: 12px; padding: 12px 14px; }
+.switch-row strong { display: block; font-size: 14.5px; }
+.switch-row small { display: block; font-size: 12.5px; opacity: 0.7; margin-top: 2px; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-row .chip { min-height: 38px; }
+.billing-notes { margin: 0; padding: 0 0 0 18px; font-size: 13px; line-height: 1.5; opacity: 0.85; display: flex; flex-direction: column; gap: 2px; }
+.billing-notes .warn { color: #8A5A00; font-weight: 600; opacity: 1; }
+.billing-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ok-text { color: var(--teal-text); font-size: 13px; }
+.check-row { display: flex; align-items: center; gap: 10px; font-size: 14.5px; margin: 2px 0 14px; cursor: pointer; }
+.check-row input { width: 20px; height: 20px; margin: 0; }
+@media (prefers-color-scheme: dark) {
+  .inst-preview, .inst-banner { background: rgba(131, 196, 155, 0.16); color: var(--ink-dark); }
+  .inst-dots span { background: transparent; color: #83C49B; }
+  .inst-bar { background: #3B433E; }
+  .inst-warn { background: rgba(227, 167, 47, 0.16); color: #F1D08A; }
+  .inst-late, .billing-notes .warn { color: #E3B65A; }
+}

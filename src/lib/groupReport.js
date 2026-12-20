@@ -1,3 +1,4 @@
+import { installmentState } from './installments'
 // Informe de cobros de un grupo (o de un grupo principal con todos sus subgrupos):
 // imagen PNG, PDF y Excel. Todo se arma en el navegador, sin librerías nuevas.
 import * as XLSX from 'xlsx'
@@ -23,7 +24,10 @@ function statusOf(m) {
 }
 
 // Reúne los datos: un grupo suelto es una sola sección; un principal, una sección por subgrupo.
-export async function fetchGroupReport(supabase, { groupId, group, kids, orgName }) {
+export async function fetchGroupReport(supabase, { groupId, group, kids, orgName, billing }) {
+  const inst = group.period_type === 'installments' && !(kids && kids.length > 0) && billing?.installments
+    ? { installments: billing.installments, firstDue: billing.first_due_date, groupDefault: group.default_expected_amount }
+    : null
   const targets = kids && kids.length > 0
     ? kids.map((k) => ({ id: k.group_id, label: k.option_label || k.name, amount: k.default_expected_amount }))
     : [{ id: groupId, label: group.name, amount: group.default_expected_amount }]
@@ -32,11 +36,19 @@ export async function fetchGroupReport(supabase, { groupId, group, kids, orgName
     const { data, error } = await supabase.rpc('list_payment_group_members', { p_group_id: t.id })
     if (error) throw error
     const rows = (data || []).map((m) => {
-      const st = statusOf(m)
+      let st = statusOf(m)
+      let expected = m.expected_amount != null ? Number(m.expected_amount) : (t.amount != null ? Number(t.amount) : null)
+      if (inst) {
+        const s2 = installmentState(m, inst)
+        st = s2.done ? { key: 'ok', text: `Terminó (${s2.n} de ${s2.n})` }
+          : s2.inReview ? { key: 'rev', text: `Pago ${s2.paid} de ${s2.n} · en revisión` }
+          : { key: s2.late ? 'no' : 'ok', text: `Pago ${s2.paid} de ${s2.n}${s2.late ? ' · debe' : ' · al día'}` }
+        expected = s2.total || expected
+      }
       return {
         name: m.display_name || '',
         identifier: m.identifier || '',
-        expected: m.expected_amount != null ? Number(m.expected_amount) : (t.amount != null ? Number(t.amount) : null),
+        expected,
         paid: Number(m.confirmed_amount || 0) + Number(m.review_amount || 0),
         confirmed: Number(m.confirmed_amount || 0),
         qty: m.submissions_count > 0 ? Number(m.paid_quantity || 1) : 0,

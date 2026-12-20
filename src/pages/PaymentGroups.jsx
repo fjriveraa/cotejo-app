@@ -17,6 +17,13 @@ const TEMPLATES = [
   { id: 'otro', title: 'Otro', hint: 'Lo armas tú', unit: null, name: '', period: 'monthly' }
 ]
 
+const PERIODS = [
+  { id: 'monthly', title: 'Cada mes', hint: 'Cuota fija' },
+  { id: 'once', title: 'Una vez', hint: 'Un solo pago' },
+  { id: 'installments', title: 'En cuotas', hint: '1, 2, 3, 4…' }
+]
+const PERIOD_LABEL = { monthly: 'cobro mensual', once: 'cobro único', installments: 'cobro en cuotas' }
+
 export default function PaymentGroups() {
   const navigate = useNavigate()
   const [tpl, setTpl] = useState('residencial')
@@ -42,6 +49,9 @@ export default function PaymentGroups() {
   const [name, setName] = useState('')
   const [periodType, setPeriodType] = useState('monthly')
   const [defaultAmount, setDefaultAmount] = useState('')
+  const [instCount, setInstCount] = useState(4)
+  const [firstDue, setFirstDue] = useState('')
+  const [dueDay, setDueDay] = useState('')
   const [creating, setCreating] = useState(false)
 
   useEffect(() => {
@@ -78,6 +88,7 @@ export default function PaymentGroups() {
   async function handleCreate(e) {
     e.preventDefault()
     if (!name.trim()) return
+    if (periodType === 'installments' && !(Number(defaultAmount) > 0)) { setError('Escribe el monto de cada cuota.'); return }
     setCreating(true)
     setError(null)
     const { data: created, error } = await supabase.rpc('create_payment_group', {
@@ -92,6 +103,15 @@ export default function PaymentGroups() {
       return
     }
     const newId = (Array.isArray(created) ? created[0] : created)?.group_id
+    if (newId && (periodType === 'installments' || firstDue || dueDay)) {
+      const { error: bErr } = await supabase.rpc('set_group_billing', {
+        p_group_id: newId,
+        p_installments: periodType === 'installments' ? instCount : null,
+        p_first_due_date: periodType !== 'monthly' && firstDue ? firstDue : null,
+        p_due_day: periodType === 'monthly' && dueDay ? Number(dueDay) : null
+      })
+      if (bErr) console.error('No se guardaron las fechas del cobro:', bErr)
+    }
     const t = TEMPLATES.find((x) => x.id === tpl)
     const n = Math.min(300, Math.max(0, Number(unitCount) || 0))
     if (newId && t?.unit && n > 0) {
@@ -109,6 +129,9 @@ export default function PaymentGroups() {
     setName('')
     setDefaultAmount('')
     setPeriodType('monthly')
+    setFirstDue('')
+    setDueDay('')
+    setInstCount(4)
     setShowForm(false)
     load()
   }
@@ -177,16 +200,59 @@ export default function PaymentGroups() {
               <input id="groupName" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="ej. Cuota de mantenimiento — Residencial Los Pinos" required />
             </div>
             <div className="field">
-              <label htmlFor="periodType">¿Cómo se cobra?</label>
-              <select id="periodType" value={periodType} onChange={(e) => setPeriodType(e.target.value)}>
-                <option value="monthly">Cada mes</option>
-                <option value="once">Una sola vez</option>
-              </select>
+              <label id="periodTypeLabel">¿Cómo se cobra?</label>
+              <div className="out-modes pay-modes" role="radiogroup" aria-labelledby="periodTypeLabel">
+                {PERIODS.map((p) => (
+                  <button key={p.id} type="button" role="radio" aria-checked={periodType === p.id} className={`out-mode${periodType === p.id ? ' active' : ''}`} onClick={() => setPeriodType(p.id)}>
+                    <strong>{p.title}</strong><small>{p.hint}</small>
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="field">
-              <label htmlFor="defaultAmount">Monto por persona (opcional)</label>
-              <input id="defaultAmount" type="number" step="0.01" min="0" value={defaultAmount} onChange={(e) => setDefaultAmount(e.target.value)} placeholder="ej. 1500" />
-            </div>
+            {periodType === 'installments' && (
+              <div className="inst-row">
+                <div className="field">
+                  <label id="instCountLabel">Número de pagos</label>
+                  <div className="stepper" role="group" aria-labelledby="instCountLabel">
+                    <button type="button" aria-label="Menos pagos" onClick={() => setInstCount((n) => Math.max(2, n - 1))} disabled={instCount <= 2}>−</button>
+                    <output aria-live="polite">{instCount}</output>
+                    <button type="button" aria-label="Más pagos" onClick={() => setInstCount((n) => Math.min(60, n + 1))} disabled={instCount >= 60}>+</button>
+                  </div>
+                </div>
+                <div className="field">
+                  <label htmlFor="defaultAmount">Monto de cada cuota</label>
+                  <input id="defaultAmount" type="number" inputMode="decimal" step="0.01" min="0" value={defaultAmount} onChange={(e) => setDefaultAmount(e.target.value)} placeholder="ej. 2500" required />
+                </div>
+              </div>
+            )}
+            {periodType === 'installments' && Number(defaultAmount) > 0 && (
+              <div className="inst-preview" aria-hidden="true">
+                <div className="inst-dots">{Array.from({ length: Math.min(instCount, 12) }, (_, i) => <span key={i}>{i + 1}</span>)}{instCount > 12 && <span>…</span>}</div>
+                <div>Total: <strong>L {(instCount * Number(defaultAmount)).toLocaleString('es-HN', { minimumFractionDigits: 2 })}</strong> en {instCount} pagos</div>
+              </div>
+            )}
+            {periodType !== 'installments' && (
+              <div className="field">
+                <label htmlFor="defaultAmount">Monto por persona (opcional)</label>
+                <input id="defaultAmount" type="number" inputMode="decimal" step="0.01" min="0" value={defaultAmount} onChange={(e) => setDefaultAmount(e.target.value)} placeholder="ej. 1500" />
+              </div>
+            )}
+            {periodType === 'monthly' ? (
+              <div className="field">
+                <label htmlFor="dueDay">Día de pago (opcional)</label>
+                <select id="dueDay" value={dueDay} onChange={(e) => setDueDay(e.target.value)}>
+                  <option value="">Sin día fijo</option>
+                  {Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={i + 1}>El día {i + 1} de cada mes</option>)}
+                </select>
+                <p className="field-hint">Sirve para los recordatorios. Lo cambias cuando quieras.</p>
+              </div>
+            ) : (
+              <div className="field">
+                <label htmlFor="firstDue">{periodType === 'installments' ? 'La primera cuota vence (opcional)' : 'Fecha límite (opcional)'}</label>
+                <input id="firstDue" type="date" value={firstDue} onChange={(e) => setFirstDue(e.target.value)} />
+                <p className="field-hint">{periodType === 'installments' ? 'Las demás vencen el mismo día de cada mes.' : 'Sirve para los recordatorios.'}</p>
+              </div>
+            )}
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="submit" className="btn btn-primary" disabled={creating}>
                 {progress ? `Creando ${progress.done} de ${progress.total}...` : creating ? 'Creando...' : 'Crear grupo'}
@@ -215,7 +281,7 @@ export default function PaymentGroups() {
                     <div className="meta">
                       {kids.length > 0
                         ? `Grupo principal · ${kids.length} ${kids.length === 1 ? 'subgrupo' : 'subgrupos'}`
-                        : `${g.member_count} ${g.member_count === 1 ? 'persona' : 'personas'} en la lista · ${g.period_type === 'monthly' ? 'cobro mensual' : 'cobro único'}`}
+                        : `${g.member_count} ${g.member_count === 1 ? 'persona' : 'personas'} en la lista · ${PERIOD_LABEL[g.period_type] || 'cobro único'}`}
                       {!g.active && ' · archivado'}
                     </div>
                   </div>
