@@ -76,6 +76,7 @@ export default function OutgoingPublic() {
 
   const { folder, payments } = data
   const pr = progressOf(folder, payments)
+  const lastPaid = payments.map((p) => p.paid_on).filter(Boolean).sort().pop()
 
   return (
     <div className="login-wrap">
@@ -93,6 +94,10 @@ export default function OutgoingPublic() {
           {pr.pct !== null && <div className="share-bar"><span style={{ width: `${pr.pct}%` }} /></div>}
           <div className="out-detail">{pr.detail}</div>
         </div>
+        <p className="out-live">
+          <span className="out-live-dot" aria-hidden="true" />
+          {lastPaid ? `Al día · último pago ${formatPaidOn(lastPaid).toLowerCase()}` : 'Se actualiza con cada pago'}
+        </p>
 
         <div className="out-payments" style={{ marginTop: 8 }}>
           {payments.map((p, i) => (

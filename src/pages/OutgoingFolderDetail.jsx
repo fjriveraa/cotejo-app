@@ -115,11 +115,11 @@ export default function OutgoingFolderDetail() {
   const pr = progressOf(folder, payments)
   const payee = linkInfo ? niceName(linkInfo.payee_name) : null
   const link = `${getCanonicalOrigin()}/p/${folder.share_token}`
+  // El mensaje no lleva montos: el enlace se actualiza solo y una cifra fija
+  // en el chat queda vieja apenas se registra otro pago.
   const shareText = [
-    `Hola 👋 Te comparto los comprobantes de *${folder.name}*.`,
-    folder.mode === 'cuotas' ? `${pr.headline} · ${pr.detail}` : folder.mode === 'mensual' ? pr.detail : `Pagado: ${sumLabel(payments)} · ${pr.detail}`,
-    'Aquí los ves todos, con su imagen:'
-  ].join('\n')
+    `Hola 👋 Este es el enlace de mis comprobantes de *${folder.name}*.`,
+    'Se actualiza solo cada vez que registro un pago: ábrelo cuando quieras para ver el avance al día, con la imagen de cada comprobante.'].join('\n')
 
   async function pickFile(e) {
     const file = e.target.files?.[0]
@@ -251,7 +251,7 @@ export default function OutgoingFolderDetail() {
         {payments.length > 0 && (
           <>
             <div className="share-title" style={{ marginTop: 16 }}>Enviar la carpeta</div>
-            <p className="share-sub">{linkInfo ? `Cada comprobante que agregues le llega solo a ${payee}. El enlace sirve para que otros vean el avance.` : 'Quien abre el enlace ve el avance y tus comprobantes. Si recibe pagos, puede conectarlo a su Cotejo.'}</p>
+            <p className="share-sub">{linkInfo ? `Cada comprobante que agregues le llega solo a ${payee}. El enlace se actualiza solo y sirve para que otros vean el avance.` : 'Envíalo una sola vez: el enlace se actualiza solo con cada pago que agregues. Si quien lo recibe cobra, puede conectarlo a su Cotejo.'}</p>
             <div className="share-actions">
               <button type="button" className="btn btn-primary share-btn share-btn-main" onClick={whatsapp}>Enviar por WhatsApp</button>
               <button type="button" className="btn btn-secondary share-btn" onClick={copy}>{copied ? '✓ Copiado' : 'Copiar enlace'}</button>
