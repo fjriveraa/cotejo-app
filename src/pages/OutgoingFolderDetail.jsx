@@ -222,7 +222,13 @@ export default function OutgoingFolderDetail() {
 
   return (
     <div className="container">
-      <button type="button" className="back-link" onClick={() => navigate('/grupos?tipo=pagos')}>← Pagos</button>
+      <div className="out-topbar">
+        <button type="button" className="back-link" onClick={() => navigate('/grupos?tipo=pagos')}>← Pagos</button>
+        <button type="button" className="out-edit-btn" onClick={() => setEditing(true)} aria-label="Editar carpeta">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+          Editar
+        </button>
+      </div>
       <h2 style={{ marginTop: 0, marginBottom: 4 }}>{folder.name}</h2>
       <p className="out-sub">{[folder.payee_name && `A ${folder.payee_name}`, MODE_LABELS[folder.mode]].filter(Boolean).join(' · ')}</p>
       {linkInfo && (
@@ -346,7 +352,6 @@ export default function OutgoingFolderDetail() {
 
       <div className="out-foot-actions">
         {linkInfo && <button type="button" className="link-btn out-archive" onClick={disconnect}>Desconectar de {payee}</button>}
-        <button type="button" className="link-btn out-archive" onClick={() => setEditing(true)}>Editar carpeta</button>
         <button type="button" className="link-btn out-archive" onClick={archive}>Archivar carpeta</button>
       </div>
 
@@ -376,7 +381,7 @@ export default function OutgoingFolderDetail() {
 }
 
 function EditFolderSheet({ folder, onClose, onSaved }) {
-  const { showToast } = useToast()
+  const showToast = useToast()
   const [form, setForm] = useState({
     name: folder.name || '',
     payee_name: folder.payee_name || '',

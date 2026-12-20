@@ -2249,3 +2249,9 @@ a.home-stat:hover { border-color: rgba(48, 105, 80, 0.35); }
   :root:not([data-theme="light"]) .plan-kind button.active { background: #22352C; color: #DEF1E5; }
   :root:not([data-theme="light"]) .plan-summary { color: #83C49B; }
 }
+.out-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.out-topbar .back-link { margin-bottom: 0; }
+.out-edit-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border, #E3E7E4); background: var(--card, #fff); color: #306950; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .18s ease, transform .12s ease; }
+.out-edit-btn:hover { background: #DEF1E5; }
+.out-edit-btn:active { transform: scale(.97); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .out-edit-btn { background: transparent; border-color: var(--border-dark); color: #83C49B; } }
