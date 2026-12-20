@@ -339,3 +339,8 @@ grant execute on function public.list_group_member_contacts(uuid) to authenticat
 grant execute on function public.update_payment_group_member(uuid, text, text, text, text, numeric, boolean) to authenticated;
 grant execute on function public.member_link_status(text, text) to anon, authenticated;
 grant execute on function public.set_member_email_from_link(text, text, text) to anon, authenticated;
+
+-- La función send-group-reminders usa el rol de servicio.
+grant execute on function public.group_reminders_due(date) to service_role;
+grant execute on function public.log_group_reminder(uuid, uuid, text, date) to service_role;
+grant execute on function public.unsubscribe_group_reminders(uuid) to service_role;
