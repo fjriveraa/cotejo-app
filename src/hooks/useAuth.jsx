@@ -58,9 +58,22 @@ function writeActiveOrgId(orgId) {
 // la empresa principal. sessionStorage (no localStorage) hace que se
 // pregunte de nuevo cada vez que se abre una sesión de navegador nueva,
 // pero no en cada clic dentro de la misma sesión ya confirmada.
+// En la app del teléfono, iOS a veces cierra la página por dentro al bloquear
+// la pantalla y sessionStorage se pierde: la elección de empresa se guarda
+// entonces en localStorage por 12 horas para no volver a preguntarla.
+const ORG_CONFIRMED_TTL = 12 * 3600 * 1000
+function nativeApp() {
+  return typeof window !== 'undefined' && !!window.Capacitor?.isNativePlatform?.()
+}
+
 function readOrgConfirmedThisSession() {
   try {
-    return sessionStorage.getItem(ORG_CONFIRMED_KEY) === 'true'
+    if (sessionStorage.getItem(ORG_CONFIRMED_KEY) === 'true') return true
+    if (nativeApp()) {
+      const at = Number(localStorage.getItem(ORG_CONFIRMED_KEY + '_at') || 0)
+      return at > 0 && Date.now() - at < ORG_CONFIRMED_TTL
+    }
+    return false
   } catch {
     return false
   }
@@ -70,6 +83,8 @@ function writeOrgConfirmedThisSession(value) {
   try {
     if (value) sessionStorage.setItem(ORG_CONFIRMED_KEY, 'true')
     else sessionStorage.removeItem(ORG_CONFIRMED_KEY)
+    if (value && nativeApp()) localStorage.setItem(ORG_CONFIRMED_KEY + '_at', String(Date.now()))
+    else localStorage.removeItem(ORG_CONFIRMED_KEY + '_at')
   } catch {
     // no-op
   }
@@ -278,6 +293,7 @@ export function AuthProvider({ children }) {
 
   async function signOut() {
     clearStored('') // borradores de formularios: no quedan en el teléfono al cerrar sesión
+    try { localStorage.removeItem('cotejo_last_screen') } catch { /* nada */ }
     writeActiveOrgId(null)
     writeOrgConfirmedThisSession(false)
     setOrgConfirmedThisSession(false)

@@ -20,6 +20,48 @@ window.addEventListener('vite:preloadError', (event) => {
 window.addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('cotejo-reload-after-update'), 10000))
 import './index.css'
 
+// En la app del teléfono, iOS puede cerrar la página por dentro al bloquear
+// la pantalla o al cambiar de app, y al volver arrancaba desde el inicio.
+// Se recuerda la última pantalla (y dónde ibas en ella) por 2 horas y se
+// vuelve ahí al reabrir. Lo escrito en formularios lo guardan los borradores.
+if (isNativeApp()) {
+  const KEY = 'cotejo_last_screen'
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null')
+    const fresh = saved && Date.now() - saved.at < 2 * 3600 * 1000
+    if (fresh && window.location.pathname === '/' && !window.location.search && saved.path && saved.path !== '/' && saved.path.startsWith('/') && !saved.path.startsWith('//')) {
+      window.history.replaceState(null, '', saved.path)
+      if (saved.y > 0) {
+        let tries = 0
+        const t = setInterval(() => {
+          tries += 1
+          if (document.documentElement.scrollHeight > saved.y + window.innerHeight / 2 || tries > 20) {
+            window.scrollTo(0, saved.y); clearInterval(t)
+          }
+        }, 150)
+      }
+    }
+  } catch { /* nada */ }
+  let timer = null
+  const remember = () => {
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      try {
+        const path = window.location.pathname + window.location.search
+        if (/^\/(login|registro|recuperar|restablecer)/.test(path)) return
+        localStorage.setItem(KEY, JSON.stringify({ path, y: Math.round(window.scrollY), at: Date.now() }))
+      } catch { /* nada */ }
+    }, 300)
+  }
+  window.addEventListener('scroll', remember, { passive: true })
+  window.addEventListener('popstate', remember)
+  document.addEventListener('visibilitychange', remember)
+  for (const m of ['pushState', 'replaceState']) {
+    const orig = window.history[m]
+    window.history[m] = function (...args) { const r = orig.apply(this, args); remember(); return r }
+  }
+}
+
 // En la app nativa no se permite el zoom de la página: un toque accidental al
 // escribir en un campo dejaba la pantalla ampliada sin forma de volver.
 if (isNativeApp()) {
