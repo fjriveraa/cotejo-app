@@ -6,10 +6,11 @@ import { SkeletonPaymentList } from '../components/Skeleton'
 import { IconDoc } from '../components/icons'
 import { progressOf, MODE_LABELS, CATEGORIES, CATEGORY_LABEL, groupByMonth, sumLabel, money, formatPaidOn } from '../lib/outgoing'
 import { useDraft } from '../hooks/useDraft'
+import FolderPlanFields, { perPayment } from '../components/FolderPlanFields'
 
 // "Pagos": carpetas de pagos que haces tú (la doctora, la renta, algo a
 // plazos). Cada una junta tus comprobantes y tiene un enlace para enviarla.
-const FOLDER_DRAFT = { open: false, name: '', payee_name: '', payee_phone: '', mode: 'cuotas', installments: '4', installment_amount: '', currency: 'HNL', category: 'otro' }
+const FOLDER_DRAFT = { open: false, name: '', payee_name: '', payee_phone: '', mode: 'cuotas', installments: '4', installment_amount: '', amount_kind: 'cada', currency: 'HNL', category: 'otro' }
 
 export default function OutgoingFolders() {
   const { membership } = useAuth()
@@ -67,7 +68,7 @@ export default function OutgoingFolders() {
       payee_phone: form.payee_phone.trim() || null,
       mode: form.mode,
       installments: form.mode === 'cuotas' ? Number(form.installments) || null : null,
-      installment_amount: form.mode !== 'libre' && form.installment_amount ? Number(form.installment_amount) : null,
+      installment_amount: form.mode !== 'libre' ? perPayment(form) : null,
       currency: form.currency,
       category: form.category
     }).select('id').single()
@@ -123,20 +124,7 @@ export default function OutgoingFolders() {
               ))}
             </div>
           </div>
-          {form.mode !== 'libre' && (
-            <div className="out-row">
-              {form.mode === 'cuotas' && (
-                <div className="field">
-                  <label htmlFor="outN">Número de pagos</label>
-                  <input id="outN" type="number" inputMode="numeric" min="1" max="360" value={form.installments} onChange={set('installments')} required />
-                </div>
-              )}
-              <div className="field">
-                <label htmlFor="outAmt">{form.mode === 'cuotas' ? 'Monto de cada uno' : 'Monto al mes'}</label>
-                <input id="outAmt" type="number" inputMode="decimal" step="0.01" min="0" value={form.installment_amount} onChange={set('installment_amount')} placeholder="Opcional" />
-              </div>
-            </div>
-          )}
+          <FolderPlanFields form={form} setForm={setForm} />
           <div className="field">
             <label htmlFor="outCur">Moneda</label>
             <select id="outCur" value={form.currency} onChange={set('currency')}>

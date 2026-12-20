@@ -2236,3 +2236,16 @@ a.home-stat:hover { border-color: rgba(48, 105, 80, 0.35); }
 .signup-connect > h1 { font-size: 24px; line-height: 1.2; margin-bottom: 6px; }
 .biometric-lock { position: fixed; inset: 0; z-index: 9999; background: var(--paper); }
 @media (prefers-color-scheme: dark) { .biometric-lock { background: var(--paper-dark); } }
+
+/* Monto de carpeta: por pago o total */
+.plan-amount-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.plan-amount-head label { margin: 0; }
+.plan-kind { display: inline-flex; padding: 2px; border-radius: 999px; background: rgba(23, 61, 46, 0.06); }
+.plan-kind button { border: 0; background: transparent; font: inherit; font-size: 12px; font-weight: 600; color: var(--muted, #6B7A72); padding: 4px 11px; border-radius: 999px; cursor: pointer; transition: background .18s ease, color .18s ease, box-shadow .18s ease; }
+.plan-kind button.active { background: #fff; color: #173D2E; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.plan-summary { margin: 6px 0 0; font-size: 13px; color: #306950; font-weight: 500; animation: link-in .25s ease both; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .plan-kind { background: rgba(255,255,255,.06); }
+  :root:not([data-theme="light"]) .plan-kind button.active { background: #22352C; color: #DEF1E5; }
+  :root:not([data-theme="light"]) .plan-summary { color: #83C49B; }
+}

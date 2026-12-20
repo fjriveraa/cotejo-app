@@ -30,17 +30,36 @@ export function progressOf(folder, payments) {
 
   if (folder.mode === 'cuotas' && folder.installments) {
     const n = list.length
-    const total = folder.installment_amount ? folder.installment_amount * folder.installments : null
-    const done = n >= folder.installments
-    const left = folder.installments - n
+    const N = folder.installments
+    const each = Number(folder.installment_amount) || 0
+    const total = each ? each * N : null
+    if (total) {
+      // Con monto definido, el avance se mide en dinero: dos abonos pequeños
+      // no son "la mitad" de un plan de cuatro pagos grandes.
+      const done = paid >= total - 0.005
+      const left = Math.max(0, total - paid)
+      const exact = list.every((p) => Math.abs(Number(p.amount || 0) - each) < 0.005)
+      return {
+        headline: exact ? `${Math.min(n, N)} de ${N} pagos` : `${money(paid, cur)} de ${money(total, cur)}`,
+        detail: done
+          ? `Completado · ${money(paid, cur)} pagados`
+          : exact
+            ? `Pagado ${money(paid, cur)} · falta ${money(left, cur)}`
+            : `${n} ${n === 1 ? 'comprobante' : 'comprobantes'} · falta ${money(left, cur)}`,
+        pct: Math.min(100, (paid / total) * 100),
+        done,
+        left,
+        total
+      }
+    }
+    const done = n >= N
+    const leftN = N - n
     return {
-      headline: `${Math.min(n, folder.installments)} de ${folder.installments} pagos`,
+      headline: `${Math.min(n, N)} de ${N} pagos`,
       detail: done
         ? `Completado · ${money(paid, cur)} pagados`
-        : total
-          ? `Pagado ${money(paid, cur)} · falta ${money(Math.max(0, total - paid), cur)}`
-          : `Pagado ${money(paid, cur)} · ${left === 1 ? 'falta 1 pago' : `faltan ${left} pagos`}`,
-      pct: Math.min(100, (n / folder.installments) * 100),
+        : `Pagado ${money(paid, cur)} · ${leftN === 1 ? 'falta 1 pago' : `faltan ${leftN} pagos`}`,
+      pct: Math.min(100, (n / N) * 100),
       done
     }
   }

@@ -11,6 +11,7 @@ import { SkeletonPaymentList } from '../components/Skeleton'
 import Spinner from '../components/Spinner'
 import { displayName } from '../lib/names'
 import { useStoredState } from '../hooks/useDraft'
+import FolderPlanFields, { perPayment } from '../components/FolderPlanFields'
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Tegucigalpa' })
 
@@ -84,6 +85,7 @@ export default function OutgoingFolderDetail() {
   const [qr, setQr] = useState('')
   const [copied, setCopied] = useState(false)
   const [linkInfo, setLinkInfo] = useState(null)
+  const [editing, setEditing] = useState(false)
 
   async function load() {
     const [f, p, li] = await Promise.all([
@@ -214,6 +216,9 @@ export default function OutgoingFolderDetail() {
 
   const nextLabel = folder.mode === 'cuotas' && folder.installments ? `Pago ${Math.min(payments.length + 1, folder.installments)} de ${folder.installments}` : 'Nuevo comprobante'
   const complete = folder.mode === 'cuotas' && pr.done
+  // Cuántos pagos faltan y de cuánto cada uno, según lo que realmente falta.
+  const pendingCount = folder.mode !== 'cuotas' || !folder.installments || pr.done ? 0 : Math.max(folder.installments - payments.length, pr.left ? 1 : 0)
+  const pendingEach = pendingCount && pr.left ? pr.left / pendingCount : (pendingCount ? Number(folder.installment_amount) || 0 : 0)
 
   return (
     <div className="container">
@@ -317,14 +322,14 @@ export default function OutgoingFolderDetail() {
               </section>
             ))
           })()}
-          {folder.mode === 'cuotas' && folder.installments > payments.length && (
+          {pendingCount > 0 && (
             <section className="out-month">
-              <div className="out-month-head"><span className="out-month-name">Pendientes</span><span className="out-month-sum is-due">{folder.installments - payments.length} {folder.installments - payments.length === 1 ? 'pago' : 'pagos'}</span></div>
-              {Array.from({ length: Math.min(folder.installments - payments.length, 12) }).map((_, k) => (
+              <div className="out-month-head"><span className="out-month-name">Pendientes</span><span className="out-month-sum is-due">{pr.left ? `${money(pr.left, folder.currency)} · ` : ''}{pendingCount} {pendingCount === 1 ? 'pago' : 'pagos'}</span></div>
+              {Array.from({ length: Math.min(pendingCount, 12) }).map((_, k) => (
                 <div key={`f${k}`} className="out-pay is-future">
                   <span className="out-thumb out-thumb-empty" aria-hidden="true" />
                   <div className="out-pay-text">
-                    <span className="out-pay-title">Pago {payments.length + k + 1}{folder.installment_amount ? ` · ${money(folder.installment_amount, folder.currency)}` : ''}</span>
+                    <span className="out-pay-title">Pago {payments.length + k + 1}{pendingEach ? ` · ${money(pendingEach, folder.currency)}` : ''}</span>
                     <span className="out-pay-meta">Pendiente</span>
                   </div>
                 </div>
@@ -341,6 +346,7 @@ export default function OutgoingFolderDetail() {
 
       <div className="out-foot-actions">
         {linkInfo && <button type="button" className="link-btn out-archive" onClick={disconnect}>Desconectar de {payee}</button>}
+        <button type="button" className="link-btn out-archive" onClick={() => setEditing(true)}>Editar carpeta</button>
         <button type="button" className="link-btn out-archive" onClick={archive}>Archivar carpeta</button>
       </div>
 
@@ -353,6 +359,7 @@ export default function OutgoingFolderDetail() {
           </div>
         </div>
       )}
+      {editing && <EditFolderSheet folder={folder} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load() }} />}
       {qr && (
         <div className="sheet-backdrop" onClick={() => setQr('')}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
@@ -364,6 +371,83 @@ export default function OutgoingFolderDetail() {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+function EditFolderSheet({ folder, onClose, onSaved }) {
+  const { showToast } = useToast()
+  const [form, setForm] = useState({
+    name: folder.name || '',
+    payee_name: folder.payee_name || '',
+    payee_phone: folder.payee_phone || '',
+    mode: folder.mode,
+    installments: folder.installments ? String(folder.installments) : '4',
+    installment_amount: folder.installment_amount ? String(Number(folder.installment_amount)) : '',
+    amount_kind: 'cada',
+    currency: folder.currency || 'HNL'
+  })
+  const [busy, setBusy] = useState(false)
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+
+  async function save(e) {
+    e.preventDefault()
+    if (!form.name.trim()) return
+    setBusy(true)
+    const { error } = await supabase.from('outgoing_folders').update({
+      name: form.name.trim(),
+      payee_name: form.payee_name.trim() || null,
+      payee_phone: form.payee_phone.trim() || null,
+      mode: form.mode,
+      installments: form.mode === 'cuotas' ? Number(form.installments) || null : null,
+      installment_amount: form.mode !== 'libre' ? perPayment(form) : null,
+      currency: form.currency,
+      updated_at: new Date().toISOString()
+    }).eq('id', folder.id)
+    setBusy(false)
+    if (error) { showToast('No se pudo guardar. Inténtalo de nuevo.', { tone: 'error' }); return }
+    showToast('Carpeta actualizada', { tone: 'success' })
+    onSaved()
+  }
+
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <form className="sheet" role="dialog" aria-modal="true" aria-labelledby="fold-edit-title" onClick={(e) => e.stopPropagation()} onSubmit={save}>
+        <div className="sheet-grip" aria-hidden="true" />
+        <h3 id="fold-edit-title" className="sheet-title">Editar carpeta</h3>
+        <div className="field">
+          <label htmlFor="efName">¿Qué estás pagando?</label>
+          <input id="efName" value={form.name} onChange={set('name')} maxLength={80} required />
+        </div>
+        <div className="field">
+          <label htmlFor="efPayee">¿A quién le pagas? (opcional)</label>
+          <input id="efPayee" value={form.payee_name} onChange={set('payee_name')} maxLength={80} />
+        </div>
+        <div className="field">
+          <label htmlFor="efPhone">WhatsApp de esa persona (opcional)</label>
+          <input id="efPhone" type="tel" inputMode="tel" value={form.payee_phone} onChange={set('payee_phone')} maxLength={20} />
+        </div>
+        <div className="field">
+          <label>¿Cómo pagas?</label>
+          <div className="out-modes" role="radiogroup">
+            {[['cuotas', 'En cuotas', 'Ej. 4 pagos'], ['mensual', 'Cada mes', 'Renta, servicio'], ['libre', 'Libre', 'Sin número fijo']].map(([v, t, h]) => (
+              <button key={v} type="button" role="radio" aria-checked={form.mode === v} className={`out-mode${form.mode === v ? ' active' : ''}`} onClick={() => setForm((f) => ({ ...f, mode: v }))}>
+                <strong>{t}</strong><small>{h}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+        <FolderPlanFields form={form} setForm={setForm} idPrefix="ef" />
+        <div className="field">
+          <label htmlFor="efCur">Moneda</label>
+          <select id="efCur" value={form.currency} onChange={set('currency')}>
+            <option value="HNL">Lempiras (L)</option>
+            <option value="USD">Dólares (US$)</option>
+          </select>
+        </div>
+        <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={busy}>{busy ? 'Guardando...' : 'Guardar'}</button>
+        <button type="button" className="btn btn-secondary sheet-cancel" onClick={onClose}>Cancelar</button>
+      </form>
     </div>
   )
 }
