@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react'
+import { readAfterAuth, clearAfterAuth } from './lib/afterAuth'
 import { Routes, Route, Navigate, Link, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 import BackButton from './components/BackButton'
 import WelcomeCard from './components/WelcomeCard'
@@ -189,6 +190,14 @@ function PageAnim({ children }) {
 
 function ProtectedLayout({ children }) {
   const { session, membership, isLoading, membershipError, needsOrgConfirmation } = useAuth()
+  const navigate = useNavigate()
+  const ready = !!session && !isLoading && !!membership && !needsOrgConfirmation
+  // Volver a donde iba antes de crear cuenta o iniciar sesión (ej. conectar una carpeta de pagos).
+  useEffect(() => {
+    if (!ready) return
+    const after = readAfterAuth()
+    if (after) { clearAfterAuth(); navigate(after.to, { replace: true }) }
+  }, [ready, navigate])
 
   if (session === undefined) return <LoadingScreen />
   if (session === null) return <Navigate to="/login" replace />

@@ -262,6 +262,7 @@ export default function GuestQueue({ embedded = false }) {
   const [busyId, setBusyId] = useState(null)
   const [leavingId, setLeavingId] = useState(null)
   const [bankFilter, setBankFilter] = useState('todos')
+  const [linkedSubs, setLinkedSubs] = useState({}) // submission_id -> 'payer' | 'both' | 'payee'
   const [branchMatches, setBranchMatches] = useState({}) // submission_id -> pago ya registrado por la sucursal
   const forensicsEnabled = Boolean(membership?.organizations?.forensics_addon_enabled)
 
@@ -310,6 +311,12 @@ export default function GuestQueue({ embedded = false }) {
     setLoading(false)
     if (error) setError(error.message)
     else setItems(data || [])
+    // ¿Cuáles llegaron por una carpeta conectada? (extra: si falla, no se marca)
+    const ids = (data || []).map((x) => x.submission_id).filter(Boolean)
+    if (ids.length) {
+      supabase.from('guest_submissions').select('id, link_origin').in('id', ids).not('link_origin', 'is', null)
+        .then(({ data: lk }) => setLinkedSubs(Object.fromEntries((lk || []).map((x) => [x.id, x.link_origin]))))
+    } else setLinkedSubs({})
     // Si esta consulta falla, simplemente no se muestra el aviso: la lista sigue funcionando.
     const map = {}
     for (const m of matchRes?.data || []) map[m.submission_id] = m
@@ -457,6 +464,12 @@ export default function GuestQueue({ embedded = false }) {
 
               <div className="gq-person">
                 <div className="gq-name">{s.submitter_name || 'Sin nombre'}</div>
+                {linkedSubs[s.submission_id] && linkedSubs[s.submission_id] !== 'payee' && (
+                  <span className="link-chip is-small">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></svg>
+                    Llegó por conexión
+                  </span>
+                )}
                 {s.submitter_contact && <div className="gq-contact">{s.submitter_contact}</div>}
               </div>
 

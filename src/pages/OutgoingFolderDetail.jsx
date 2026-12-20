@@ -9,6 +9,7 @@ import { getCanonicalOrigin } from '../lib/appUrl'
 import { MODE_LABELS, formatPaidOn, groupByMonth, money, progressOf, sumLabel } from '../lib/outgoing'
 import { SkeletonPaymentList } from '../components/Skeleton'
 import Spinner from '../components/Spinner'
+import { displayName } from '../lib/names'
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Tegucigalpa' })
 
@@ -27,6 +28,35 @@ function Thumb({ path, onOpen }) {
   )
 }
 
+const niceName = displayName
+
+function LinkIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+      <path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" />
+    </svg>
+  )
+}
+
+// Estado del pago del otro lado: confirmado, esperando, no reconocido. Y quién lo subió.
+function LinkStatus({ p, payee }) {
+  if (!p.link_status) return null
+  const pill = {
+    confirmed: ['is-ok', `✓ Confirmado por ${payee}`],
+    pending: ['is-wait', `Esperando a ${payee}`],
+    not_confirmed: ['is-bad', `${payee} no lo reconoce`],
+    discarded: ['is-off', 'Descartado']
+  }[p.link_status]
+  if (!pill) return null
+  const who = p.origin === 'payee' ? `Lo registró ${payee}` : p.origin === 'both' ? 'Lo registraron los dos · se unió' : null
+  return (
+    <span className="link-status">
+      <span className={`link-pill ${pill[0]}`}>{pill[1]}</span>
+      {who && <span className="link-who">{who}</span>}
+    </span>
+  )
+}
+
 export default function OutgoingFolderDetail() {
   const { folderId } = useParams()
   const navigate = useNavigate()
@@ -42,14 +72,18 @@ export default function OutgoingFolderDetail() {
   const [viewUrl, setViewUrl] = useState(null)
   const [qr, setQr] = useState('')
   const [copied, setCopied] = useState(false)
+  const [linkInfo, setLinkInfo] = useState(null)
 
   async function load() {
-    const [f, p] = await Promise.all([
+    const [f, p, li] = await Promise.all([
       supabase.from('outgoing_folders').select('*').eq('id', folderId).maybeSingle(),
-      supabase.from('outgoing_payments').select('*').eq('folder_id', folderId).order('paid_on', { ascending: true }).order('created_at', { ascending: true })
+      supabase.from('outgoing_payments').select('*').eq('folder_id', folderId).order('paid_on', { ascending: true }).order('created_at', { ascending: true }),
+      supabase.rpc('folder_link_info', { p_folder_id: folderId })
     ])
     setFolder(f.data || null)
-    setPayments(p.data || [])
+    // Un pago que quien cobra descartó o no reconoció no cuenta en el avance.
+    setPayments((p.data || []).filter((x) => !(x.origin === 'payee' && (x.link_status === 'discarded' || x.link_status === 'not_confirmed'))))
+    setLinkInfo(li.data || null)
     setLoading(false)
   }
 
@@ -66,6 +100,7 @@ export default function OutgoingFolderDetail() {
   }
 
   const pr = progressOf(folder, payments)
+  const payee = linkInfo ? niceName(linkInfo.payee_name) : null
   const link = `${getCanonicalOrigin()}/p/${folder.share_token}`
   const shareText = [
     `Hola 👋 Te comparto los comprobantes de *${folder.name}*.`,
@@ -138,6 +173,15 @@ export default function OutgoingFolderDetail() {
     load()
   }
 
+  async function disconnect() {
+    const ok = await dialog.confirm({ title: `¿Desconectar de ${payee}?`, message: 'Los pagos nuevos ya no le llegarán solos. Lo que ya se registró queda en las dos cuentas.', confirmLabel: 'Desconectar', danger: true })
+    if (!ok) return
+    const { error } = await supabase.rpc('disconnect_payment_link', { p_link_id: linkInfo.link_id })
+    if (error) { showToast('No se pudo desconectar.', { tone: 'error' }); return }
+    showToast('Carpeta desconectada', { tone: 'success' })
+    load()
+  }
+
   async function archive() {
     const ok = await dialog.confirm({ title: '¿Archivar esta carpeta?', message: 'Sale de tu lista y el enlace deja de funcionar. Los comprobantes no se borran.', confirmLabel: 'Archivar', danger: true })
     if (!ok) return
@@ -165,6 +209,9 @@ export default function OutgoingFolderDetail() {
       <button type="button" className="back-link" onClick={() => navigate('/grupos?tipo=pagos')}>← Pagos</button>
       <h2 style={{ marginTop: 0, marginBottom: 4 }}>{folder.name}</h2>
       <p className="out-sub">{[folder.payee_name && `A ${folder.payee_name}`, MODE_LABELS[folder.mode]].filter(Boolean).join(' · ')}</p>
+      {linkInfo && (
+        <span className="link-chip"><LinkIcon /> Conectado con {payee}</span>
+      )}
 
       <div className="share-hero">
         <div className="share-progress">
@@ -182,7 +229,7 @@ export default function OutgoingFolderDetail() {
         {payments.length > 0 && (
           <>
             <div className="share-title" style={{ marginTop: 16 }}>Enviar la carpeta</div>
-            <p className="share-sub">Quien abre el enlace ve el avance y tus comprobantes, sin crear cuenta.</p>
+            <p className="share-sub">{linkInfo ? `Cada comprobante que agregues le llega solo a ${payee}. El enlace sirve para que otros vean el avance.` : 'Quien abre el enlace ve el avance y tus comprobantes. Si recibe pagos, puede conectarlo a su Cotejo.'}</p>
             <div className="share-actions">
               <button type="button" className="btn btn-primary share-btn share-btn-main" onClick={whatsapp}>Enviar por WhatsApp</button>
               <button type="button" className="btn btn-secondary share-btn" onClick={copy}>{copied ? '✓ Copiado' : 'Copiar enlace'}</button>
@@ -251,8 +298,9 @@ export default function OutgoingFolderDetail() {
                     <div className="out-pay-text">
                       <span className="out-pay-title">{folder.mode === 'cuotas' ? `Pago ${order.get(p.id) + 1}` : formatPaidOn(p.paid_on)} · {money(p.amount, p.currency)}</span>
                       <span className="out-pay-meta">{folder.mode === 'cuotas' ? formatPaidOn(p.paid_on) : ''}{p.reference ? `${folder.mode === 'cuotas' ? ' · ' : ''}Ref. ${p.reference}` : ''}</span>
+                      <LinkStatus p={p} payee={payee || 'quien cobra'} />
                     </div>
-                    <button type="button" className="link-btn out-pay-remove" onClick={() => removePayment(p)}>Quitar</button>
+                    {p.origin !== 'payee' && <button type="button" className="link-btn out-pay-remove" onClick={() => removePayment(p)}>Quitar</button>}
                   </div>
                 ))}
               </section>
@@ -280,7 +328,10 @@ export default function OutgoingFolderDetail() {
         </div>
       )}
 
-      <button type="button" className="link-btn out-archive" onClick={archive}>Archivar carpeta</button>
+      <div className="out-foot-actions">
+        {linkInfo && <button type="button" className="link-btn out-archive" onClick={disconnect}>Desconectar de {payee}</button>}
+        <button type="button" className="link-btn out-archive" onClick={archive}>Archivar carpeta</button>
+      </div>
 
       {viewUrl && (
         <div className="sheet-backdrop" onClick={() => setViewUrl(null)}>

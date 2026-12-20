@@ -6,6 +6,8 @@ import { getCanonicalOrigin } from '../lib/appUrl'
 import Spinner from '../components/Spinner'
 import SocialButtons from '../components/SocialButtons'
 import Loading from '../components/Loading'
+import { readAfterAuth } from '../lib/afterAuth'
+import { displayName } from '../lib/names'
 
 export default function Signup() {
   const { session, membership, loadingMembership, signUpWithPassword, signInWithOAuth, switchOrg, refreshMemberships } = useAuth()
@@ -31,6 +33,11 @@ export default function Signup() {
   // rol de propietario se cede de una vez al correo del dueño real.
   const [setupForOther, setSetupForOther] = useState(false)
   const [ownerEmail, setOwnerEmail] = useState('')
+  // Viene de "Conectar a mi Cotejo" en una carpeta de pagos compartida.
+  const [afterAuth] = useState(() => readAfterAuth())
+  const connectFor = afterAuth?.to?.includes('conectar=1')
+    ? (displayName(afterAuth.label) || 'quien te paga')
+    : null
 
   async function nameIsFreeToUse() {
     if (confirmedDuplicate) return true
@@ -195,16 +202,21 @@ export default function Signup() {
 
   return (
     <div className="login-wrap">
-      <div className="card login-card">
-        <h1>Crear tu empresa en Cotejo</h1>
+      <div className={`card login-card${connectFor ? ' signup-connect' : ''}`}>
+        {connectFor && (
+          <span className="signup-link-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></svg>
+          </span>
+        )}
+        <h1>{connectFor ? `Crea tu cuenta para recibir los pagos de ${connectFor}` : 'Crear tu empresa en Cotejo'}</h1>
         <p>
           {session
-            ? `Ya iniciaste sesión como ${session.user.email}. Solo falta el nombre de tu empresa.`
-            : 'Gratis. Tu equipo lo invitas después.'}
+            ? `Ya iniciaste sesión como ${session.user.email}. Solo falta el nombre de ${connectFor ? 'tu negocio' : 'tu empresa'}.`
+            : connectFor ? 'Es gratis. Al terminar eliges dónde quedan sus pagos.' : 'Gratis. Tu equipo lo invitas después.'}
         </p>
         <form onSubmit={handleSubmit}>
           <div className="field">
-            <label htmlFor="orgName">Nombre de la empresa</label>
+            <label htmlFor="orgName">{connectFor ? 'Nombre de tu negocio o consultorio' : 'Nombre de la empresa'}</label>
             <input
               id="orgName"
               type="text"
@@ -214,13 +226,15 @@ export default function Signup() {
                 setDuplicateWarning(null)
                 setConfirmedDuplicate(false)
               }}
-              placeholder="ej. FARO HN"
+              placeholder={connectFor ? 'ej. Clínica Dental López' : 'ej. FARO HN'}
               required
             />
           </div>
-          <button type="button" className="link-btn signup-other" onClick={() => setSetupForOther((v) => !v)} aria-expanded={setupForOther}>
-            {setupForOther ? '✓ La estoy creando para otra persona' : '¿La creas para otra persona (dueño o representante)?'}
-          </button>
+          {!connectFor && (
+            <button type="button" className="link-btn signup-other" onClick={() => setSetupForOther((v) => !v)} aria-expanded={setupForOther}>
+              {setupForOther ? '✓ La estoy creando para otra persona' : '¿La creas para otra persona (dueño o representante)?'}
+            </button>
+          )}
           {setupForOther && (
             <div className="field">
               <label htmlFor="ownerEmail">Correo del dueño o representante legal</label>
@@ -278,7 +292,7 @@ export default function Signup() {
           )}
           {error && <p className="error-text">{error}</p>}
           <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading}>
-            {loading && <Spinner />}{loading ? 'Creando...' : duplicateWarning ? 'Continuar de todas formas' : 'Crear mi empresa'}
+            {loading && <Spinner />}{loading ? 'Creando...' : duplicateWarning ? 'Continuar de todas formas' : connectFor ? 'Crear cuenta y conectar' : 'Crear mi empresa'}
           </button>
         </form>
         {!session && (
@@ -286,8 +300,8 @@ export default function Signup() {
             onGoogle={() => handleSocial('google')}
             onApple={() => handleSocial('apple')}
             loading={oauthLoading}
-            googleLabel="Crear mi empresa con Google"
-            appleLabel="Crear mi empresa con Apple"
+            googleLabel={connectFor ? 'Continuar con Google' : 'Crear mi empresa con Google'}
+            appleLabel={connectFor ? 'Continuar con Apple' : 'Crear mi empresa con Apple'}
           />
         )}
         {!session && (

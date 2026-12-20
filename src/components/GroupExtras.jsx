@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { dateLabel, todayKey } from '../lib/installments'
+import { useDialog } from '../hooks/useDialog'
+import { displayName } from '../lib/names'
 
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
@@ -36,7 +38,7 @@ export function reminderText({ group, member, inst, exp }) {
   return `Hola ${who} 👋 Te recuerdo el pago de ${name}${exp ? ` (${money(exp)})` : ''}. Aquí subes tu comprobante:`
 }
 
-export function MemberEditSheet({ member, contact, groupDefault, onClose, onSaved }) {
+export function MemberEditSheet({ member, contact, link, groupDefault, onClose, onSaved }) {
   const [name, setName] = useState(member.display_name || '')
   const [identifier, setIdentifier] = useState(member.identifier || '')
   const [phone, setPhone] = useState(member.contact || '')
@@ -45,6 +47,17 @@ export function MemberEditSheet({ member, contact, groupDefault, onClose, onSave
   const [remind, setRemind] = useState(!contact?.reminders_opt_out)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const dialog = useDialog()
+
+  async function disconnect() {
+    const ok = await dialog.confirm({ title: `¿Desconectar de ${displayName(link.payer_name)}?`, message: 'Sus pagos nuevos ya no te llegarán solos. Lo que ya se registró queda en las dos cuentas.', confirmLabel: 'Desconectar', danger: true })
+    if (!ok) return
+    setBusy(true)
+    const { error: err } = await supabase.rpc('disconnect_payment_link', { p_link_id: link.link_id })
+    setBusy(false)
+    if (err) { setError(err.message); return }
+    onSaved()
+  }
 
   async function save(e) {
     e.preventDefault()
@@ -71,6 +84,15 @@ export function MemberEditSheet({ member, contact, groupDefault, onClose, onSave
       <form className="sheet" role="dialog" aria-modal="true" aria-labelledby="mem-edit-title" onClick={(e) => e.stopPropagation()} onSubmit={save}>
         <div className="sheet-grip" aria-hidden="true" />
         <h3 id="mem-edit-title" className="sheet-title">Editar persona</h3>
+        {link && (
+          <div className="link-box">
+            <span className="link-box-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></svg>
+            </span>
+            <span className="link-box-text"><strong>Conectado con la carpeta de {displayName(link.payer_name)}</strong>Sus pagos te llegan solos a Revisar.</span>
+            <button type="button" className="link-btn link-box-off" onClick={disconnect} disabled={busy}>Desconectar</button>
+          </div>
+        )}
         <div className="field">
           <label htmlFor="meName">Nombre</label>
           <input id="meName" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />

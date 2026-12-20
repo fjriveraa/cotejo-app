@@ -14,6 +14,7 @@ export default function OutgoingFolders() {
   const [folders, setFolders] = useState([])
   const [payments, setPayments] = useState({})
   const [loading, setLoading] = useState(true)
+  const [linked, setLinked] = useState({})
   const [error, setError] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -27,15 +28,17 @@ export default function OutgoingFolders() {
     setLoading(true)
     setError(null)
     const org = membership.organization_id
-    const [f, p] = await Promise.all([
+    const [f, p, lk] = await Promise.all([
       supabase.from('outgoing_folders').select('*').eq('organization_id', org).eq('archived', false).order('created_at', { ascending: false }),
-      supabase.from('outgoing_payments').select('id, folder_id, amount, currency, paid_on, reference').eq('organization_id', org)
+      supabase.from('outgoing_payments').select('id, folder_id, amount, currency, paid_on, reference, origin, link_status').eq('organization_id', org),
+      supabase.rpc('org_linked_folders', { p_org: org })
     ])
+    setLinked(Object.fromEntries((lk.data || []).map((x) => [x.folder_id, x.payee_name])))
     setLoading(false)
     if (f.error) { setError('No se pudieron cargar tus carpetas. Toca Reintentar.'); return }
     setFolders(f.data || [])
     const byFolder = {}
-    ;(p.data || []).forEach((x) => { (byFolder[x.folder_id] ||= []).push(x) })
+    ;(p.data || []).filter((x) => !(x.origin === 'payee' && (x.link_status === 'discarded' || x.link_status === 'not_confirmed'))).forEach((x) => { (byFolder[x.folder_id] ||= []).push(x) })
     setPayments(byFolder)
   }
 
@@ -194,6 +197,7 @@ export default function OutgoingFolders() {
                           <span className={`out-item-head${pr.done ? ' is-done' : ''}`}>{pr.headline}</span>
                         </div>
                         <div className="out-item-meta">{[CATEGORY_LABEL[f.category || 'otro'], f.payee_name, MODE_LABELS[f.mode]].filter(Boolean).join(' · ')}</div>
+                        {linked[f.id] && <span className="link-chip is-small"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></svg> Conectado</span>}
                         {pr.pct !== null && <div className="share-bar"><span style={{ width: `${pr.pct}%` }} /></div>}
                         <div className="out-item-detail">{pr.detail}</div>
                       </Link>

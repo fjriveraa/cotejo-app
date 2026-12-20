@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import * as XLSX from 'xlsx'
@@ -12,6 +12,19 @@ import QRCode from 'qrcode'
 import { useDialog } from '../hooks/useDialog'
 import { installmentState, dateLabel } from '../lib/installments'
 import { MemberEditSheet, BillingCard, reminderText } from '../components/GroupExtras'
+import { displayName } from '../lib/names'
+
+// Personas conectadas con la carpeta de pagos de quien paga: member_id → { link_id, payer_name }.
+const LinksCtx = createContext({})
+function LinkedMark({ id }) {
+  const l = useContext(LinksCtx)[id]
+  if (!l) return null
+  return (
+    <span className="link-mark" title={`Conectado con la carpeta de ${displayName(l.payer_name)}`} aria-label="Conectado">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></svg>
+    </span>
+  )
+}
 
 // Palabras que ayudan a reconocer qué columna es cuál en un Excel/CSV con
 // encabezados. Si no se reconoce ninguna, se asume el mismo orden que ya
@@ -688,7 +701,7 @@ function InstallmentSections({ groups, canManage, group, groupId, registeringFor
               <div key={m.member_id} className="payment-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                   <div style={{ minWidth: 0 }}>
-                    <div className="amount" style={{ fontSize: 15 }}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}</div>
+                    <div className="amount" style={{ fontSize: 15 }}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}<LinkedMark id={m.member_id} /></div>
                     <div className={`meta inst-state inst-${st.key}`}>{st.label}</div>
                   </div>
                   <div className="actions-row">
@@ -774,6 +787,7 @@ export default function PaymentGroupDetail() {
   const [billing, setBilling] = useState(null)
   const [contacts, setContacts] = useState({})
   const [editingMember, setEditingMember] = useState(null)
+  const [links, setLinks] = useState({})
 
   useEffect(() => {
     load()
@@ -826,10 +840,12 @@ export default function PaymentGroupDetail() {
     setMembers(memberData || [])
     // Cuotas, fechas, recordatorios y correos (si fallan, la pantalla sigue).
     try {
-      const [bRes, cRes] = await Promise.all([
+      const [bRes, cRes, lRes] = await Promise.all([
         supabase.rpc('get_group_billing', { p_group_id: groupId }),
-        supabase.rpc('list_group_member_contacts', { p_group_id: groupId })
+        supabase.rpc('list_group_member_contacts', { p_group_id: groupId }),
+        supabase.rpc('group_links', { p_group_id: groupId })
       ])
+      setLinks(Object.fromEntries((lRes.data || []).map((x) => [x.member_id, x])))
       setBilling(bRes.data?.[0] || null)
       const map = {}
       ;(cRes.data || []).forEach((c) => { map[c.member_id] = c })
@@ -1047,6 +1063,7 @@ export default function PaymentGroupDetail() {
   const pastPeriods = periods.filter((p) => p.period !== currentPeriod)
 
   return (
+    <LinksCtx.Provider value={links}>
     <div className="container">
       <button type="button" onClick={() => navigate('/grupos')} style={{ background: 'none', border: 'none', padding: '4px 0', margin: '0 0 8px', color: 'var(--teal-text)', fontWeight: 600, fontSize: 15, cursor: 'pointer' }}>← Grupos</button>
       <h2 style={{ marginTop: 0 }}>{group.name}</h2>
@@ -1084,6 +1101,7 @@ export default function PaymentGroupDetail() {
         <MemberEditSheet
           member={editingMember}
           contact={contacts[editingMember.member_id]}
+          link={links[editingMember.member_id]}
           groupDefault={group.default_expected_amount}
           onClose={() => setEditingMember(null)}
           onSaved={() => { setEditingMember(null); load() }}
@@ -1330,7 +1348,7 @@ export default function PaymentGroupDetail() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                   <div>
                     <div className="amount" style={{ fontSize: 15 }}>
-                      {m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}
+                      {m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}<LinkedMark id={m.member_id} />
                     </div>
                     <div className="meta">
                       <span className={m.pay_state === 'partial' ? 'state-partial' : ''}>{stateLine(m, group?.default_expected_amount)}</span>
@@ -1377,7 +1395,7 @@ export default function PaymentGroupDetail() {
             {inReview.map((m) => (
               <div key={m.member_id} className="payment-row">
                 <div>
-                  <div className="amount" style={{ fontSize: 15 }}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}</div>
+                  <div className="amount" style={{ fontSize: 15 }}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}<LinkedMark id={m.member_id} /></div>
                   <div className="meta"><span className="state-review">{stateLine(m, group?.default_expected_amount)}</span></div>
                   <PaymentStreak history={historyByMember[m.member_id]} />
                 </div>
@@ -1398,7 +1416,7 @@ export default function PaymentGroupDetail() {
             {paidList.map((m) => (
               <div key={m.member_id} className="payment-row">
                 <div>
-                  <div className="amount" style={{ fontSize: 15 }}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}</div>
+                  <div className="amount" style={{ fontSize: 15 }}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}<LinkedMark id={m.member_id} /></div>
                   <div className="meta">{stateLine(m, group?.default_expected_amount)}</div>
                   <PaymentStreak history={historyByMember[m.member_id]} />
                 </div>
@@ -1473,5 +1491,6 @@ export default function PaymentGroupDetail() {
         </div>
       )}
     </div>
+    </LinksCtx.Provider>
   )
 }
