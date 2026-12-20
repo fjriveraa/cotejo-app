@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/p/:token",
+      "destination": "/api/og-p?token=:token"
+    },
+    {
       "source": "/g/:code",
       "destination": "/api/og?code=:code"
     },

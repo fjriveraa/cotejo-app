@@ -67,7 +67,11 @@ export default function OutgoingFolderDetail() {
 
   const pr = progressOf(folder, payments)
   const link = `${getCanonicalOrigin()}/p/${folder.share_token}`
-  const shareText = `Hola 👋 Aquí están mis comprobantes de "${folder.name}" (${pr.headline.toLowerCase()}):`
+  const shareText = [
+    `Hola 👋 Te comparto los comprobantes de *${folder.name}*.`,
+    folder.mode === 'cuotas' ? `${pr.headline} · ${pr.detail}` : folder.mode === 'mensual' ? pr.detail : `Pagado: ${sumLabel(payments)} · ${pr.detail}`,
+    'Aquí los ves todos, con su imagen:'
+  ].join('\n')
 
   async function pickFile(e) {
     const file = e.target.files?.[0]
