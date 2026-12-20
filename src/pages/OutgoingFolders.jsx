@@ -5,9 +5,12 @@ import { useAuth } from '../hooks/useAuth'
 import { SkeletonPaymentList } from '../components/Skeleton'
 import { IconDoc } from '../components/icons'
 import { progressOf, MODE_LABELS, CATEGORIES, CATEGORY_LABEL, groupByMonth, sumLabel, money, formatPaidOn } from '../lib/outgoing'
+import { useDraft } from '../hooks/useDraft'
 
 // "Pagos": carpetas de pagos que haces tú (la doctora, la renta, algo a
 // plazos). Cada una junta tus comprobantes y tiene un enlace para enviarla.
+const FOLDER_DRAFT = { open: false, name: '', payee_name: '', payee_phone: '', mode: 'cuotas', installments: '4', installment_amount: '', currency: 'HNL', category: 'otro' }
+
 export default function OutgoingFolders() {
   const { membership } = useAuth()
   const navigate = useNavigate()
@@ -16,9 +19,11 @@ export default function OutgoingFolders() {
   const [loading, setLoading] = useState(true)
   const [linked, setLinked] = useState({})
   const [error, setError] = useState(null)
-  const [showForm, setShowForm] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [form, setForm] = useState({ name: '', payee_name: '', payee_phone: '', mode: 'cuotas', installments: '4', installment_amount: '', currency: 'HNL', category: 'otro' })
+  // Se guarda en el teléfono mientras se escribe (por si la app se cierra al cambiar de app).
+  const [form, setForm, clearDraft] = useDraft('new-folder', FOLDER_DRAFT)
+  const showForm = form.open
+  const setShowForm = (v) => setForm((f) => ({ ...f, open: v }))
   const [view, setView] = useState('carpetas') // carpetas | mes
   const [cat, setCat] = useState('todas')
   const [sortBy, setSortBy] = useState(() => { try { return localStorage.getItem('cotejo:outSort') || 'reciente' } catch { return 'reciente' } })
@@ -68,6 +73,7 @@ export default function OutgoingFolders() {
     }).select('id').single()
     setBusy(false)
     if (error) { setError('No se pudo crear la carpeta. Inténtalo de nuevo.'); return }
+    clearDraft()
     navigate(`/pagos/${data.id}`)
   }
 
@@ -140,7 +146,7 @@ export default function OutgoingFolders() {
           </div>
           <div className="out-form-actions">
             <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Creando...' : 'Crear carpeta'}</button>
-            <button type="button" className="btn btn-secondary" onClick={() => setShowForm(false)}>Cancelar</button>
+            <button type="button" className="btn btn-secondary" onClick={() => { clearDraft(); setForm(FOLDER_DRAFT) }}>Cancelar</button>
           </div>
         </form>
       )}

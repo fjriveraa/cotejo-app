@@ -13,6 +13,7 @@ import { useDialog } from '../hooks/useDialog'
 import { installmentState, dateLabel } from '../lib/installments'
 import { MemberEditSheet, BillingCard, reminderText } from '../components/GroupExtras'
 import { displayName } from '../lib/names'
+import { useStoredState, clearStored } from '../hooks/useDraft'
 
 // Personas conectadas con la carpeta de pagos de quien paga: member_id → { link_id, payer_name }.
 const LinksCtx = createContext({})
@@ -327,10 +328,11 @@ function MovePeriod({ submissionId, period, onMoved }) {
 }
 
 function AddMemberForm({ groupId, onAdded }) {
-  const [open, setOpen] = useState(false)
-  const [displayName, setDisplayName] = useState('')
-  const [identifier, setIdentifier] = useState('')
-  const [expectedAmount, setExpectedAmount] = useState('')
+  const dk = `grp:${groupId}:add`
+  const [open, setOpen] = useStoredState(`${dk}:open`, false)
+  const [displayName, setDisplayName] = useStoredState(`${dk}:name`, '')
+  const [identifier, setIdentifier] = useStoredState(`${dk}:id`, '')
+  const [expectedAmount, setExpectedAmount] = useStoredState(`${dk}:amount`, '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
@@ -538,13 +540,19 @@ function ImportMembersForm({ groupId, organizationId, onImported }) {
 function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel, monthly, groupDefault }) {
   const exp = member.expected_amount ?? groupDefault
   const owed = exp && Number(member.confirmed_amount) > 0 ? Math.max(0, Number(exp) - Number(member.confirmed_amount)) : exp
-  const [amount, setAmount] = useState(owed || '')
-  const [period, setPeriod] = useState(currentMonthKey())
-  const [currency, setCurrency] = useState('HNL')
-  const [transactionDate, setTransactionDate] = useState('')
-  const [notes, setNotes] = useState('')
-  const [evidencePath, setEvidencePath] = useState(null)
-  const [aiStatus, setAiStatus] = useState('idle') // idle | uploading | analyzing | done | error
+  // Lo escrito se guarda en el teléfono hasta guardar o cancelar.
+  const dk = `grp:${groupId}:reg:${member.member_id}`
+  const [amount, setAmount] = useStoredState(`${dk}:amount`, owed || '')
+  const [period, setPeriod] = useStoredState(`${dk}:period`, currentMonthKey())
+  const [currency, setCurrency] = useStoredState(`${dk}:currency`, 'HNL')
+  const [transactionDate, setTransactionDate] = useStoredState(`${dk}:date`, '')
+  const [notes, setNotes] = useStoredState(`${dk}:notes`, '')
+  const [evidencePath, setEvidencePath] = useStoredState(`${dk}:path`, null)
+  const [aiStatus, setAiStatus] = useStoredState(`${dk}:ai`, 'idle') // idle | uploading | analyzing | done | error
+  useEffect(() => {
+    if (aiStatus === 'uploading' || aiStatus === 'analyzing') setAiStatus(evidencePath ? 'error' : 'idle')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [aiMessage, setAiMessage] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -618,6 +626,7 @@ function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel
       setError(error.message)
       return
     }
+    clearStored(`grp:${groupId}:reg`)
     onDone()
   }
 
@@ -670,7 +679,7 @@ function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel
           <button type="submit" className="btn btn-primary" disabled={busy || aiStatus === 'uploading' || aiStatus === 'analyzing'}>
             {busy ? 'Guardando...' : 'Registrar pago'}
           </button>
-          <button type="button" className="btn btn-secondary" onClick={onCancel}>Cancelar</button>
+          <button type="button" className="btn btn-secondary" onClick={() => { clearStored(`grp:${groupId}:reg`); onCancel() }}>Cancelar</button>
         </div>
       </form>
     </div>
@@ -783,7 +792,7 @@ export default function PaymentGroupDetail() {
   const [memberHistory, setMemberHistory] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [registeringFor, setRegisteringFor] = useState(null)
+  const [registeringFor, setRegisteringFor] = useStoredState(`grp:${groupId}:regFor`, null)
   const [billing, setBilling] = useState(null)
   const [contacts, setContacts] = useState({})
   const [editingMember, setEditingMember] = useState(null)

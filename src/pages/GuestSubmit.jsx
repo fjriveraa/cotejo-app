@@ -7,6 +7,7 @@ import PublicPageHeader from '../components/PublicPageHeader'
 import Spinner from '../components/Spinner'
 import Loading from '../components/Loading'
 import { dateLabel, todayKey } from '../lib/installments'
+import { useStoredState, clearStored } from '../hooks/useDraft'
 
 const emptyForm = {
   submitterName: '',
@@ -125,7 +126,10 @@ export default function GuestSubmit() {
   const stepBadge = (n, inv) => (
     <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, borderRadius: 11, background: inv ? '#fff' : '#306950', color: inv ? '#306950' : '#fff', fontSize: 13, fontWeight: 700, marginRight: 8, letterSpacing: 0 }}>{n}</span>
   )
-  const [form, setForm] = useState(emptyForm)
+  // Lo escrito se guarda en el teléfono por si la persona cambia de app (por
+  // ejemplo, para copiar la referencia del banco) y el sistema cierra la página.
+  const draftKey = `guest:${organizationId || linkCode || 'buscar'}:${memberCode || ''}`
+  const [form, setForm] = useStoredState(`${draftKey}:form`, emptyForm)
   const [file, setFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState(null)
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -135,11 +139,17 @@ export default function GuestSubmit() {
     setPreviewUrl(url)
     return () => URL.revokeObjectURL(url)
   }, [file])
-  const [evidencePath, setEvidencePath] = useState(null)
-  const [fileHash, setFileHash] = useState(null)
-  const [perceptualHash, setPerceptualHash] = useState(null)
-  const [aiStatus, setAiStatus] = useState('idle') // idle | uploading | analyzing | done | error | skipped
+  const [evidencePath, setEvidencePath] = useStoredState(`${draftKey}:path`, null)
+  const [fileHash, setFileHash] = useStoredState(`${draftKey}:hash`, null)
+  const [perceptualHash, setPerceptualHash] = useStoredState(`${draftKey}:phash`, null)
+  const [aiStatus, setAiStatus] = useStoredState(`${draftKey}:ai`, 'idle') // idle | uploading | analyzing | done | error | skipped
   const [aiMessage, setAiMessage] = useState(null)
+  useEffect(() => {
+    // Si se cerró a mitad de subir/leer, se vuelve a empezar desde la foto.
+    if (aiStatus === 'uploading' || aiStatus === 'analyzing') { setAiStatus('idle'); setEvidencePath(null) }
+    else if (evidencePath && aiStatus !== 'idle') setAiMessage('Recuperamos lo que estabas llenando. Revísalo y envía.')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // dateWarning: null | { kind: 'old', date, daysAgo } | { kind: 'unreadable', date }
   const [dateWarning, setDateWarning] = useState(null)
   const [oldDateConfirmed, setOldDateConfirmed] = useState(false)
@@ -436,11 +446,13 @@ export default function GuestSubmit() {
       }
 
       if (data?.duplicate) {
+        clearStored(draftKey)
         if (data.tracking_token) navigate(`/comprobante/estado/${data.tracking_token}?ya_enviado=1`)
         else setError('Este comprobante ya se había enviado antes. Si crees que es un error, escríbele a quien te compartió el enlace.')
         return
       }
 
+      clearStored(draftKey)
       navigate(`/comprobante/estado/${data.tracking_token}`)
     } catch (err) {
       setError(err.message || 'No se pudo enviar tu comprobante.')

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useDraft } from '../hooks/useDraft'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import OutgoingFolders from './OutgoingFolders'
 import { useFeatures } from '../lib/features'
@@ -24,10 +25,18 @@ const PERIODS = [
 ]
 const PERIOD_LABEL = { monthly: 'cobro mensual', once: 'cobro único', installments: 'cobro en cuotas' }
 
+const GROUP_DRAFT = { tpl: 'residencial', unitCount: '20', showForm: false, name: '', periodType: 'monthly', defaultAmount: '', instCount: 4, firstDue: '', dueDay: '' }
+
 export default function PaymentGroups() {
   const navigate = useNavigate()
-  const [tpl, setTpl] = useState('residencial')
-  const [unitCount, setUnitCount] = useState('20')
+  // Lo que se escribe al crear un cobro se guarda en el teléfono: si la app se
+  // cierra al cambiar de app, al volver sigue ahí.
+  const [draft, setDraft, clearDraft] = useDraft('new-group', GROUP_DRAFT)
+  const field = (k) => (v) => setDraft((d) => ({ ...d, [k]: typeof v === 'function' ? v(d[k]) : v }))
+  const { tpl, unitCount, showForm, name, periodType, defaultAmount, instCount, firstDue, dueDay } = draft
+  const setTpl = field('tpl'), setUnitCount = field('unitCount'), setShowForm = field('showForm'), setName = field('name')
+  const setPeriodType = field('periodType'), setDefaultAmount = field('defaultAmount'), setInstCount = field('instCount')
+  const setFirstDue = field('firstDue'), setDueDay = field('dueDay')
   const [progress, setProgress] = useState(null)
   const [params, setParams] = useSearchParams()
   const { isOn } = useFeatures()
@@ -45,13 +54,6 @@ export default function PaymentGroups() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [parentOf, setParentOf] = useState({})
-  const [showForm, setShowForm] = useState(false)
-  const [name, setName] = useState('')
-  const [periodType, setPeriodType] = useState('monthly')
-  const [defaultAmount, setDefaultAmount] = useState('')
-  const [instCount, setInstCount] = useState(4)
-  const [firstDue, setFirstDue] = useState('')
-  const [dueDay, setDueDay] = useState('')
   const [creating, setCreating] = useState(false)
 
   useEffect(() => {
@@ -125,14 +127,9 @@ export default function PaymentGroups() {
       setProgress(null)
     }
     setCreating(false)
+    clearDraft()
     if (newId) { navigate(`/grupos/${newId}`); return }
-    setName('')
-    setDefaultAmount('')
-    setPeriodType('monthly')
-    setFirstDue('')
-    setDueDay('')
-    setInstCount(4)
-    setShowForm(false)
+    setDraft(GROUP_DRAFT)
     load()
   }
 
@@ -257,7 +254,7 @@ export default function PaymentGroups() {
               <button type="submit" className="btn btn-primary" disabled={creating}>
                 {progress ? `Creando ${progress.done} de ${progress.total}...` : creating ? 'Creando...' : 'Crear grupo'}
               </button>
-              <button type="button" className="btn btn-secondary" onClick={() => setShowForm(false)}>Cancelar</button>
+              <button type="button" className="btn btn-secondary" onClick={() => { clearDraft(); setDraft(GROUP_DRAFT) }}>Cancelar</button>
             </div>
           </form>
         </div>

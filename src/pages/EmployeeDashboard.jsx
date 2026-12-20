@@ -26,6 +26,7 @@ const emptyForm = {
 }
 
 import { formatWhen } from '../lib/when'
+import { useStoredState } from '../hooks/useDraft'
 
 const STATUS_TEXT = {
   pending: 'Pendiente',
@@ -41,16 +42,18 @@ export default function EmployeeDashboard() {
   const country = membership?.organizations?.country || DEFAULT_COUNTRY
   const bankOptions = bankNamesForCountry(country)
   const [accounts, setAccounts] = useState([])
-  const [form, setForm] = useState(emptyForm)
-  const [showMore, setShowMore] = useState(false)
-  const [fileName, setFileName] = useState('')
+  // Lo que se va llenando se guarda en el teléfono (si la app se cierra al cambiar de app, sigue ahí).
+  const draftKey = membership ? `reg:${membership.organization_id}` : null
+  const [form, setForm] = useStoredState(draftKey && `${draftKey}:form`, emptyForm)
+  const [showMore, setShowMore] = useStoredState(draftKey && `${draftKey}:more`, false)
+  const [fileName, setFileName] = useStoredState(draftKey && `${draftKey}:fileName`, '')
   const [previewUrl, setPreviewUrl] = useState('')
-  const [manual, setManual] = useState(false)
+  const [manual, setManual] = useStoredState(draftKey && `${draftKey}:manual`, false)
   const started = Boolean(fileName) || manual
   const hasExtraDetails = Boolean(form.origin_account_holder || form.origin_account_number || form.origin_bank || form.destination_account_holder || form.notes)
   const [file, setFile] = useState(null)
-  const [evidencePath, setEvidencePath] = useState(null)
-  const [extraction, setExtraction] = useState(null)
+  const [evidencePath, setEvidencePath] = useStoredState(draftKey && `${draftKey}:path`, null)
+  const [extraction, setExtraction] = useStoredState(draftKey && `${draftKey}:extraction`, null)
   const [aiStatus, setAiStatus] = useState('idle') // idle | uploading | analyzing | done | error | skipped
   const [aiMessage, setAiMessage] = useState(null)
   const [dateWarning, setDateWarning] = useState(null)
@@ -59,7 +62,7 @@ export default function EmployeeDashboard() {
   const [success, setSuccess] = useState(null)
   const [recent, setRecent] = useState([])
   const canChooseDest = ['propietario', 'admin', 'contador'].includes(membership?.role)
-  const [dest, setDest] = useState({ kind: 'cobro' })
+  const [dest, setDest] = useStoredState(draftKey && `${draftKey}:dest`, { kind: 'cobro' })
   const [savedLink, setSavedLink] = useState(null)
 
   useEffect(() => {
@@ -67,6 +70,19 @@ export default function EmployeeDashboard() {
     loadAccounts()
     loadRecent()
   }, [membership])
+
+  // Si se recuperó un comprobante a medio registrar, se vuelve a mostrar su imagen.
+  useEffect(() => {
+    if (!evidencePath || previewUrl) return
+    let off = false
+    supabase.storage.from('evidence').createSignedUrl(evidencePath, 900).then(({ data }) => {
+      if (!off && data?.signedUrl && /\.(jpe?g|png|webp|heic|heif|gif)$/i.test(evidencePath)) setPreviewUrl(data.signedUrl)
+    })
+    if (aiStatus === 'idle') { setAiStatus('done'); setAiMessage('Recuperamos lo que estabas registrando. Revísalo antes de enviar.') }
+    if (!fileName) setFileName('comprobante')
+    return () => { off = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [evidencePath])
 
   async function loadAccounts() {
     const { data, error } = await supabase
@@ -256,7 +272,7 @@ export default function EmployeeDashboard() {
     setShowMore(false)
     setFileName('')
     setManual(false)
-    setPreviewUrl((old) => { if (old) URL.revokeObjectURL(old); return '' })
+    setPreviewUrl((old) => { if (old && old.startsWith('blob:')) URL.revokeObjectURL(old); return '' })
     resetEvidence()
     loadRecent()
   }
@@ -390,7 +406,7 @@ export default function EmployeeDashboard() {
         onChange={(e) => {
           const f = e.target.files?.[0]
           setFileName(f?.name || '')
-          setPreviewUrl((old) => { if (old) URL.revokeObjectURL(old); return f && f.type.startsWith('image/') ? URL.createObjectURL(f) : '' })
+          setPreviewUrl((old) => { if (old && old.startsWith('blob:')) URL.revokeObjectURL(old); return f && f.type.startsWith('image/') ? URL.createObjectURL(f) : '' })
           handleFileChange(e)
         }}
       />

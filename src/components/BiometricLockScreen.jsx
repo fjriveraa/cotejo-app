@@ -36,17 +36,24 @@ export default function BiometricLockScreen({ children }) {
     if (ok) setLocked(false)
   }
 
-  if (!locked) return children
-
+  // La pantalla de abajo sigue montada (oculta) mientras está bloqueado: al
+  // desbloquear, todo lo que se estaba llenando sigue ahí.
   return (
-    <div className="login-wrap">
-      <div className="card login-card" style={{ textAlign: 'center' }}>
-        <h1>Cotejo bloqueado</h1>
-        <p style={{ marginBottom: 20, opacity: 0.7 }}>Confirma tu identidad para continuar.</p>
-        <button type="button" className="btn btn-primary" style={{ width: '100%' }} onClick={attemptUnlock} disabled={checking}>
-          {checking ? 'Verificando...' : 'Desbloquear'}
-        </button>
+    <>
+      <div inert={locked ? '' : undefined} aria-hidden={locked || undefined} style={locked ? { display: 'contents', visibility: 'hidden' } : { display: 'contents' }}>
+        {children}
       </div>
-    </div>
+      {locked && (
+        <div className="login-wrap biometric-lock">
+          <div className="card login-card" style={{ textAlign: 'center' }}>
+            <h1>Cotejo bloqueado</h1>
+            <p style={{ marginBottom: 20, opacity: 0.7 }}>Confirma tu identidad para continuar.</p>
+            <button type="button" className="btn btn-primary" style={{ width: '100%' }} onClick={attemptUnlock} disabled={checking}>
+              {checking ? 'Verificando...' : 'Desbloquear'}
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   )
 }

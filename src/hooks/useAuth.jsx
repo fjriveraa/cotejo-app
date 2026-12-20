@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { canUseGoogleWeb, startGoogleWeb } from '../lib/googleWeb'
 import { supabase } from '../lib/supabase'
+import { clearStored } from './useDraft'
 import { getCanonicalOrigin, isNativeApp } from '../lib/appUrl'
 import { nativeSignIn } from '../lib/nativeAuth'
 
@@ -115,8 +116,15 @@ export function AuthProvider({ children }) {
     return () => listener.subscription.unsubscribe()
   }, [])
 
+  // La sesión se renueva sola (por ejemplo al volver a la app desde otra):
+  // eso crea un objeto nuevo pero es la misma persona. Todo lo que depende de
+  // la persona usa su id, para no recargar ni desmontar la pantalla abierta
+  // (lo que borraba los datos que se estaban llenando).
+  const userId = session?.user?.id ?? null
+  const loadedForRef = useRef(null)
+
   useEffect(() => {
-    if (!session?.user) {
+    if (!userId) {
       setIsPlatformAdmin(false)
       setLoadingPlatformAdmin(false)
       return
@@ -129,7 +137,7 @@ export function AuthProvider({ children }) {
       setLoadingPlatformAdmin(false)
     })
     return () => { cancelled = true }
-  }, [session])
+  }, [userId])
 
   // Si a este correo lo invitaron por correo a alguna empresa (en vez de por
   // enlace genérico) mientras no tenía cuenta o no había iniciado sesión, se
@@ -150,17 +158,21 @@ export function AuthProvider({ children }) {
     let cancelled = false
 
     async function loadMemberships({ afterPendingAction = false } = {}) {
-      if (!session?.user) {
+      if (!userId) {
+        loadedForRef.current = null
         setMemberships([])
         setMembershipError(null)
         return
       }
-      setLoadingMembership(true)
+      // Recarga en silencio si ya estaban cargadas para esta persona: la
+      // pantalla abierta sigue montada y no pierde lo que se estaba escribiendo.
+      const silent = loadedForRef.current === userId
+      if (!silent) setLoadingMembership(true)
       setMembershipError(null)
       const { data, error } = await supabase
         .from('memberships')
         .select('id, role, user_id, organization_id, branch_scope, organizations(name, country, is_public, org_type, verification_status, forensics_addon_enabled, contact_email, attendance_enabled)')
-        .eq('user_id', session.user.id)
+        .eq('user_id', userId)
         .eq('status', 'active')
         .order('created_at', { ascending: true })
 
@@ -217,6 +229,7 @@ export function AuthProvider({ children }) {
       )
 
       if (!cancelled) {
+        loadedForRef.current = userId
         setMemberships(withBranchNames)
         setLoadingMembership(false)
       }
@@ -224,7 +237,7 @@ export function AuthProvider({ children }) {
 
     loadMemberships()
     return () => { cancelled = true }
-  }, [session, reloadTick])
+  }, [userId, reloadTick])
 
   function refreshMemberships() {
     setReloadTick((t) => t + 1)
@@ -264,6 +277,7 @@ export function AuthProvider({ children }) {
   }
 
   async function signOut() {
+    clearStored('') // borradores de formularios: no quedan en el teléfono al cerrar sesión
     writeActiveOrgId(null)
     writeOrgConfirmedThisSession(false)
     setOrgConfirmedThisSession(false)

@@ -10,6 +10,7 @@ import { MODE_LABELS, formatPaidOn, groupByMonth, money, progressOf, sumLabel } 
 import { SkeletonPaymentList } from '../components/Skeleton'
 import Spinner from '../components/Spinner'
 import { displayName } from '../lib/names'
+import { useStoredState } from '../hooks/useDraft'
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Tegucigalpa' })
 
@@ -66,8 +67,18 @@ export default function OutgoingFolderDetail() {
   const [folder, setFolder] = useState(null)
   const [payments, setPayments] = useState([])
   const [loading, setLoading] = useState(true)
-  const [adding, setAdding] = useState(false)
-  const [draft, setDraft] = useState(null) // { path, previewUrl, amount, paid_on, reference, note, status }
+  // El pago a medio agregar se guarda en el teléfono (por si la app se cierra al cambiar de app).
+  const [adding, setAdding] = useStoredState(`out:${folderId}:adding`, false)
+  const [draft, setDraft] = useStoredState(`out:${folderId}:draft`, null) // { path, previewUrl, amount, paid_on, reference, note, status }
+  useEffect(() => {
+    if (!draft) return
+    if (!draft.path) { setDraft(null); setAdding(false); return }
+    const status = draft.status === 'uploading' || draft.status === 'reading' ? 'manual' : draft.status
+    supabase.storage.from('evidence').createSignedUrl(draft.path, 900).then(({ data }) => {
+      setDraft((d) => d && { ...d, status, previewUrl: data?.signedUrl && d.fileName && /\.(jpe?g|png|webp|heic|heif|gif)$/i.test(d.path) ? data.signedUrl : null })
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [saving, setSaving] = useState(false)
   const [viewUrl, setViewUrl] = useState(null)
   const [qr, setQr] = useState('')
@@ -156,7 +167,7 @@ export default function OutgoingFolderDetail() {
     })
     setSaving(false)
     if (error) { showToast('No se pudo guardar. Inténtalo de nuevo.', { tone: 'error' }); return }
-    if (draft.previewUrl) URL.revokeObjectURL(draft.previewUrl)
+    if (draft.previewUrl?.startsWith('blob:')) URL.revokeObjectURL(draft.previewUrl)
     setDraft(null)
     setAdding(false)
     await load()
