@@ -8,6 +8,7 @@ import { isPlausibleTransactionDate, parseLocalDate } from '../lib/dateSanity'
 import EvidenceViewer from '../components/EvidenceViewer'
 import { canonicalBank, bankColor, NO_BANK } from '../lib/bankGroups'
 import { useDialog } from '../hooks/useDialog'
+import { BankHint } from '../components/ReceiptAlerts'
 
 function ViewEvidence({ path }) {
   const [open, setOpen] = useState(false)
@@ -325,6 +326,16 @@ export default function GuestQueue({ embedded = false }) {
   }
 
   async function decide(item, approve, presetNotes = null) {
+    const flagged = item.duplicate_reference || item.hash_seen_elsewhere || item.similar_hash_elsewhere || item.account_mismatch || (item.edited_fields && item.edited_fields.length > 0)
+    if (approve && flagged) {
+      const ok = await dialog.confirm({
+        title: '¿Ya lo viste en tu banca en línea?',
+        message: 'Este comprobante tiene avisos. Confírmalo solo si el dinero ya aparece en tu cuenta.',
+        confirmLabel: 'Sí, ya llegó · Confirmar',
+        cancelLabel: 'Todavía no'
+      })
+      if (!ok) return
+    }
     let reviewNotes = presetNotes
     if (!approve && presetNotes === null) {
       reviewNotes = await dialog.prompt({
@@ -563,6 +574,7 @@ export default function GuestQueue({ embedded = false }) {
                     {busyId === s.submission_id ? 'Un momento...' : 'Confirmar'}
                   </button>
                 </div>
+                <BankHint />
                 <div className="gq-actions-more">
                   {branchMatches[s.submission_id] && (
                     <button

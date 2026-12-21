@@ -27,6 +27,7 @@ const emptyForm = {
 
 import { formatWhen } from '../lib/when'
 import { useStoredState } from '../hooks/useDraft'
+import ReceiptAlerts from '../components/ReceiptAlerts'
 
 const STATUS_TEXT = {
   pending: 'Pendiente',
@@ -57,6 +58,8 @@ export default function EmployeeDashboard() {
   const [aiStatus, setAiStatus] = useState('idle') // idle | uploading | analyzing | done | error | skipped
   const [aiMessage, setAiMessage] = useState(null)
   const [dateWarning, setDateWarning] = useState(null)
+  const [fileHash, setFileHash] = useStoredState(draftKey && `${draftKey}:hash`, null)
+  const [check, setCheck] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(null)
@@ -83,6 +86,27 @@ export default function EmployeeDashboard() {
     return () => { off = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [evidencePath])
+
+  // Busca el comprobante en todo el historial y en otras cuentas de Cotejo
+  // en cuanto hay referencia, monto o fecha (o la huella de la imagen).
+  useEffect(() => {
+    if (!membership || (!form.reference_raw && !fileHash)) { setCheck(null); return }
+    let off = false
+    const t = setTimeout(async () => {
+      const { data } = await supabase.rpc('check_receipt', {
+        p_org: membership.organization_id,
+        p_reference: form.reference_raw || null,
+        p_bank: null,
+        p_amount: form.amount ? Number(form.amount) : null,
+        p_date: form.transaction_date || null,
+        p_holder: form.origin_account_holder || null,
+        p_file_hash: fileHash || null
+      })
+      if (!off) setCheck(data || null)
+    }, 500)
+    return () => { off = true; clearTimeout(t) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [membership?.organization_id, form.reference_raw, form.amount, form.transaction_date, form.origin_account_holder, fileHash])
 
   async function loadAccounts() {
     const { data, error } = await supabase
@@ -120,6 +144,8 @@ export default function EmployeeDashboard() {
   }
 
   function resetEvidence() {
+    setFileHash(null)
+    setCheck(null)
     setFile(null)
     setEvidencePath(null)
     setExtraction(null)
@@ -221,6 +247,10 @@ export default function EmployeeDashboard() {
     resetEvidence()
     if (!selected) return
     setFile(selected)
+    selected.arrayBuffer()
+      .then((b) => crypto.subtle.digest('SHA-256', b))
+      .then((d) => setFileHash(Array.from(new Uint8Array(d)).map((x) => x.toString(16).padStart(2, '0')).join('')))
+      .catch(() => setFileHash(null))
 
     if (!selected.type.startsWith('image/')) {
       // PDFs u otros formatos: se sube pero no se analiza con IA.
@@ -376,6 +406,7 @@ export default function EmployeeDashboard() {
         destination_account_holder: form.destination_account_holder || null,
         notes: form.notes || null,
         evidence_path: evidencePath,
+        file_hash: fileHash || null,
         extraction: extraction,
         customer_waiting: form.customer_waiting,
         verification_status: 'pending',
@@ -384,7 +415,7 @@ export default function EmployeeDashboard() {
 
       if (insertError) throw insertError
 
-      setSuccess('Comprobante registrado. Queda por confirmar.')
+      setSuccess('Comprobante registrado. Revisa en tu banca en línea que llegó y confírmalo en Revisar.')
       clearAfterSave()
     } catch (err) {
       console.error(err)
@@ -450,6 +481,8 @@ export default function EmployeeDashboard() {
             </div>
             <label htmlFor="file" className="capture-change">{fileName ? 'Cambiar' : 'Agregar'}</label>
           </div>
+
+          <ReceiptAlerts result={check} />
 
           <div className="field">
             <label htmlFor="amount">Monto</label>

@@ -11,6 +11,7 @@ import { useDialog } from '../hooks/useDialog'
 import { useToast } from '../hooks/useToast'
 
 import { formatWhen } from '../lib/when'
+import ReceiptAlerts, { BankHint, receiptWarnings } from '../components/ReceiptAlerts'
 
 const STATUS_LABELS = {
   pending: 'Pendiente',
@@ -368,6 +369,7 @@ export default function AccountantQueue({ embedded = false }) {
   const [busyId, setBusyId] = useState(null)
   const [viewingPayment, setViewingPayment] = useState(null)
   const [duplicatePayment, setDuplicatePayment] = useState(null)
+  const [history, setHistory] = useState({})
   const [confirmedToday, setConfirmedToday] = useState([])
   const [showConfirmed, setShowConfirmed] = useState(false)
   const [revertingPayment, setRevertingPayment] = useState(null)
@@ -459,9 +461,20 @@ export default function AccountantQueue({ embedded = false }) {
       setError(error.message)
     } else {
       setPayments(data || [])
+      loadHistoryChecks(data || [])
     }
     setLoading(false)
     window.dispatchEvent(new Event('cotejo:queue-changed'))
+  }
+
+  // Busca cada comprobante en todo el historial (no solo en lo pendiente) y
+  // en otras cuentas de Cotejo, sin revelar de cuáles.
+  async function loadHistoryChecks(list) {
+    if (!list.length) { setHistory({}); return }
+    const { data } = await supabase.rpc('check_payment_records', { p_org: membership.organization_id, p_ids: list.map((p) => p.id) })
+    const map = {}
+    for (const row of data || []) map[row.id] = row.result
+    setHistory(map)
   }
 
   // Fecha del banco confiable primero, sin fecha (o fecha dudosa) al final —
@@ -578,6 +591,15 @@ export default function AccountantQueue({ embedded = false }) {
   // antes de recargar — si se recargara de inmediato, la fila desaparecería
   // sin que la animación llegara a jugarse.
   async function handleConfirm(p) {
+    if (receiptWarnings(history[p.id]).length || isDuplicateRef(p)) {
+      const ok = await dialog.confirm({
+        title: '¿Ya lo viste en tu banca en línea?',
+        message: 'Este comprobante tiene avisos. Confírmalo solo si el dinero ya aparece en tu cuenta.',
+        confirmLabel: 'Sí, ya llegó · Confirmar',
+        cancelLabel: 'Todavía no'
+      })
+      if (!ok) return
+    }
     setBusyId(p.id)
     setError(null)
     try {
@@ -626,9 +648,11 @@ export default function AccountantQueue({ embedded = false }) {
         : { ok: false, label: 'Cuenta destino', value: 'No es ninguna de tus cuentas' })
     }
     if (p.reference_raw) {
-      rows.push(isDuplicateRef(p)
-        ? { ok: false, label: 'Referencia', value: 'Repetida en otro pago' }
-        : { ok: true, label: 'Referencia', value: 'No se repite' })
+      const h = history[p.id]
+      const seen = isDuplicateRef(p) || (h && ((h.same_org || []).length > 0 || h.elsewhere?.count > 0))
+      rows.push(seen
+        ? { ok: false, label: 'Referencia', value: 'Ya se había presentado' }
+        : { ok: true, label: 'Referencia', value: h ? 'No se repite en tu historial' : 'No se repite' })
     }
     if (!p.transaction_date) rows.push({ ok: false, label: 'Fecha', value: 'No se detectó' })
     else if (!isPlausibleTransactionDate(p.transaction_date)) rows.push({ ok: false, label: 'Fecha', value: 'Parece incorrecta' })
@@ -845,6 +869,7 @@ export default function AccountantQueue({ embedded = false }) {
                       {p.reference_raw && <div className="pay-ref">Ref. {p.reference_raw}</div>}
                       {p.notes && <div className="pay-ref">{p.notes}</div>}
                     </div>
+                    <ReceiptAlerts result={history[p.id]} compact />
                     <div className="pay-actions">
                       <button className="btn btn-primary" disabled={busyId === p.id} onClick={() => handleConfirm(p)}>
                         Confirmar
@@ -853,6 +878,7 @@ export default function AccountantQueue({ embedded = false }) {
                         Hay un problema
                       </button>
                     </div>
+                    {!receiptWarnings(history[p.id]).length && <BankHint />}
                   </div>
                 </div>
               ))}

@@ -2260,3 +2260,24 @@ a.home-stat:hover { border-color: rgba(48, 105, 80, 0.35); }
 @keyframes out-live-pulse { 0% { box-shadow: 0 0 0 0 rgba(131,196,155,.55); } 70% { box-shadow: 0 0 0 7px rgba(131,196,155,0); } 100% { box-shadow: 0 0 0 0 rgba(131,196,155,0); } }
 @media (prefers-reduced-motion: reduce) { .out-live-dot { animation: none; } }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .out-live { color: #83C49B; } }
+
+/* Comprobante ya visto: avisos y llamado a revisar la banca */
+.rcpt-alerts { display: grid; gap: 8px; margin: 12px 0; animation: link-in .25s ease both; }
+.rcpt-alert { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.4; }
+.rcpt-alert > div { display: grid; gap: 2px; }
+.rcpt-alert strong { font-size: 13.5px; }
+.rcpt-alert.is-danger { background: #FDECEA; color: #8A2A1E; }
+.rcpt-alert.is-warn { background: #FFF4DE; color: #7A4B00; }
+.rcpt-alert-icon { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: currentColor; }
+.rcpt-alert.is-danger .rcpt-alert-icon { background: #C0392B; color: #fff; }
+.rcpt-alert.is-warn .rcpt-alert-icon { background: transparent; font-size: 15px; }
+.rcpt-alert-cta { margin: 2px 2px 0; font-size: 12.5px; font-weight: 600; color: #8A2A1E; }
+.rcpt-alerts.is-compact { margin: 8px 0 4px; }
+.rcpt-alerts.is-compact .rcpt-alert { padding: 8px 10px; }
+.bank-hint { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px 0 0; font-size: 12px; color: #306950; opacity: .85; text-align: center; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .rcpt-alert.is-danger { background: rgba(192,57,43,.16); color: #F2B8B0; }
+  :root:not([data-theme="light"]) .rcpt-alert.is-warn { background: rgba(230,160,40,.14); color: #F1CF8E; }
+  :root:not([data-theme="light"]) .rcpt-alert-cta { color: #F2B8B0; }
+  :root:not([data-theme="light"]) .bank-hint { color: #83C49B; }
+}
