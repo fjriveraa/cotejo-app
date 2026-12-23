@@ -6,7 +6,7 @@ import { isPlausibleTransactionDate, dateConcern } from '../lib/dateSanity'
 import Spinner from '../components/Spinner'
 import { IconDoc } from '../components/icons'
 import { Link } from 'react-router-dom'
-import SaveDestination, { guessKind } from '../components/SaveDestination'
+import SaveDestination, { guessKind, NEW_PAYER } from '../components/SaveDestination'
 
 const OTHER = '__other__'
 
@@ -402,7 +402,9 @@ export default function EmployeeDashboard() {
     }
 
     if (canChooseDest && dest.kind === 'cobro' && dest.groupId) {
+      const newPayer = dest.memberId === NEW_PAYER
       if (!dest.memberId) { setError('Elige quién pagó en el grupo, o quita el grupo.'); return }
+      if (newPayer && !(dest.payerName || '').trim()) { setError('Escribe el nombre de quien pagó.'); return }
       setSubmitting(true)
       try {
         let groupPath = null
@@ -412,7 +414,7 @@ export default function EmployeeDashboard() {
           if (cErr) groupPath = null
         }
         const { error: gErr } = await supabase.rpc('register_manual_group_payment', {
-          p_group_id: dest.groupId, p_member_id: dest.memberId, p_amount: Number(form.amount),
+          p_group_id: dest.groupId, p_member_id: newPayer ? null : dest.memberId, p_payer_name: newPayer ? dest.payerName.trim() : null, p_amount: Number(form.amount),
           p_transaction_date: form.transaction_date || null, p_notes: form.notes || null,
           p_evidence_path: groupPath, p_currency: form.currency
         })
@@ -558,6 +560,7 @@ export default function EmployeeDashboard() {
               value={dest}
               onChange={(v) => setDest({ ...v, touched: true })}
               payeeHint={form.destination_account_holder}
+              payerHint={form.origin_account_holder}
             />
           )}
 

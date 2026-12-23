@@ -4,7 +4,11 @@ import { supabase } from '../lib/supabase'
 // "¿Dónde lo guardo?" al registrar un comprobante.
 //   cobro: dinero que recibiste (va a Revisar; opcional, a un grupo de cobro)
 //   pago:  dinero que tú pagaste (va a una carpeta de Mis pagos, sin revisión)
-// El valor lo maneja el padre: { kind, folderId, newFolderName, groupId, memberId }.
+// El valor lo maneja el padre: { kind, folderId, newFolderName, groupId, memberId, payerName }.
+// En un grupo, memberId es una persona de la lista o NEW_PAYER: entonces se usa
+// payerName (por defecto, quien aparece en el comprobante) y se agrega al grupo.
+
+export const NEW_PAYER = 'nuevo'
 
 export function normName(s) {
   return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -31,11 +35,12 @@ export function guessKind({ orgName, originHolder, destHolder, destIsMine }) {
   return 'cobro'
 }
 
-export default function SaveDestination({ organizationId, value, onChange, payeeHint }) {
+export default function SaveDestination({ organizationId, value, onChange, payeeHint, payerHint }) {
   const [folders, setFolders] = useState([])
   const [foldersFailed, setFoldersFailed] = useState(false)
   const [groups, setGroups] = useState([])
   const [members, setMembers] = useState([])
+  const [membersFor, setMembersFor] = useState(null)
 
   useEffect(() => {
     if (!organizationId) return
@@ -55,11 +60,25 @@ export default function SaveDestination({ organizationId, value, onChange, payee
   }, [value.kind, folders, payeeHint])
 
   useEffect(() => {
-    setMembers([])
+    setMembers([]); setMembersFor(null)
     if (!value.groupId) return
-    supabase.rpc('list_payment_group_members', { p_group_id: value.groupId })
-      .then(({ data }) => setMembers((data || []).filter((m) => m.active !== false)))
+    let off = false
+    const gid = value.groupId
+    supabase.rpc('list_payment_group_members', { p_group_id: gid })
+      .then(({ data }) => { if (!off) { setMembers((data || []).filter((m) => m.active !== false)); setMembersFor(gid) } })
+    return () => { off = true }
   }, [value.groupId])
+
+  // Quién pagó: se sugiere según el nombre del comprobante. Si coincide con
+  // alguien del grupo se elige esa persona; si no, se propone agregarla.
+  useEffect(() => {
+    if (!value.groupId || membersFor !== value.groupId || value.payerTouched) return
+    const hit = payerHint ? members.find((m) => sameName(m.display_name, payerHint)) : null
+    const next = hit ? { memberId: hit.member_id, payerName: '' }
+      : members.length === 0 || payerHint ? { memberId: NEW_PAYER, payerName: titleCase(payerHint) } : { memberId: '', payerName: '' }
+    if (next.memberId !== value.memberId || next.payerName !== (value.payerName || '')) onChange({ ...value, ...next })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value.groupId, membersFor, members, payerHint])
 
   const set = (patch) => onChange({ ...value, ...patch })
 
@@ -87,15 +106,28 @@ export default function SaveDestination({ organizationId, value, onChange, payee
       ) : groups.length > 0 && (
         <div className="save-dest-body">
           <label htmlFor="sdGroup" className="save-dest-sub">Grupo de cobro (opcional)</label>
-          <select id="sdGroup" value={value.groupId || ''} onChange={(e) => set({ groupId: e.target.value, memberId: '' })}>
+          <select id="sdGroup" value={value.groupId || ''} onChange={(e) => set({ groupId: e.target.value, memberId: '', payerName: '', payerTouched: false })}>
             <option value="">Ninguno · solo guardar</option>
             {groups.map((g) => <option key={g.group_id} value={g.group_id}>{g.name}</option>)}
           </select>
-          {value.groupId && (
-            <select aria-label="Persona del grupo" value={value.memberId || ''} onChange={(e) => set({ memberId: e.target.value })} style={{ marginTop: 8 }}>
-              <option value="">¿Quién pagó?</option>
-              {members.map((m) => <option key={m.member_id} value={m.member_id}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}</option>)}
-            </select>
+          {value.groupId && membersFor === value.groupId && (
+            <>
+              <label htmlFor="sdPayer" className="save-dest-sub" style={{ marginTop: 12 }}>¿Quién pagó?</label>
+              {members.length > 0 && (
+                <select id="sdPayer" value={value.memberId || ''} onChange={(e) => set({ memberId: e.target.value, payerTouched: true, payerName: e.target.value === NEW_PAYER ? (value.payerName || titleCase(payerHint)) : '' })}>
+                  <option value="" disabled>Elige una persona</option>
+                  {members.map((m) => <option key={m.member_id} value={m.member_id}>{m.display_name}{m.identifier ? ` · ${m.identifier}` : ''}</option>)}
+                  <option value={NEW_PAYER}>+ Otra persona</option>
+                </select>
+              )}
+              {value.memberId === NEW_PAYER && (
+                <input id={members.length ? undefined : 'sdPayer'} aria-label="Nombre de quien pagó" value={value.payerName || ''} onChange={(e) => set({ payerName: e.target.value, payerTouched: true })}
+                  placeholder="Nombre de quien pagó" maxLength={120} style={{ marginTop: members.length ? 8 : 0 }} />
+              )}
+              <small className="field-hint">
+                {value.memberId === NEW_PAYER ? 'Se agrega a este grupo con ese nombre.' : 'Lo sugerimos según el nombre del comprobante.'}
+              </small>
+            </>
           )}
         </div>
       )}
