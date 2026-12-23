@@ -133,3 +133,20 @@ test('Mis pagos: un pago de L1 no completa una mensualidad de L1,000', async () 
   assert.equal(progressOf(folder, [{ amount: 1000, currency: 'HNL', paid_on: day, link_status: 'not_confirmed' }]).done, false)
   assert.equal(progressOf(folder, [{ amount: 400, currency: 'HNL', paid_on: day }, { amount: 600, currency: 'HNL', paid_on: day }]).done, true)
 })
+
+test('Cuotas: un comprobante en revisión no esconde la mora', () => {
+  const opts = { installments: 4, firstDue: '2026-01-05', today: '2026-03-10' }
+  const s = installmentState({ expected_amount: 1000, confirmed_amount: 0, review_amount: 1 }, opts)
+  assert.equal(s.due, 3)
+  assert.equal(s.late, true)
+  assert.equal(s.key, 'late')
+  assert.equal(s.overdue, 3000)
+  assert.match(nbsp(s.label), /debe 3 cuotas · L 1\.00 en revisión/)
+  // Si lo que está en revisión cubriría lo vencido, se agrupa como "en revisión" pero sigue diciendo que debe.
+  const c = installmentState({ expected_amount: 1000, confirmed_amount: 0, review_amount: 3000 }, opts)
+  assert.equal(c.key, 'review')
+  assert.equal(c.late, true)
+  assert.match(c.label, /debe 3 cuotas/)
+  // Sin mora, sigue igual.
+  assert.equal(installmentState({ expected_amount: 1000, confirmed_amount: 3000, review_amount: 500 }, opts).key, 'review')
+})

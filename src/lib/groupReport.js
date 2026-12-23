@@ -35,6 +35,7 @@ export function reportRow(m, { amount = null, inst = null } = {}) {
   if (inst) {
     const s2 = installmentState(m, inst)
     st = s2.done ? { key: 'ok', text: `Terminó (${s2.n} de ${s2.n})` }
+      : s2.late && s2.inReview ? { key: s2.key === 'late' ? 'no' : 'rev', text: `Pago ${s2.paid} de ${s2.n} · debe · en revisión` }
       : s2.inReview ? { key: 'rev', text: `Pago ${s2.paid} de ${s2.n} · en revisión` }
       : { key: s2.late ? 'no' : 'ok', text: `Pago ${s2.paid} de ${s2.n}${s2.late ? ' · debe' : ' · al día'}` }
     required = s2.total || required
