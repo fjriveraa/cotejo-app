@@ -33,13 +33,14 @@ export function guessKind({ orgName, originHolder, destHolder, destIsMine }) {
 
 export default function SaveDestination({ organizationId, value, onChange, payeeHint }) {
   const [folders, setFolders] = useState([])
+  const [foldersFailed, setFoldersFailed] = useState(false)
   const [groups, setGroups] = useState([])
   const [members, setMembers] = useState([])
 
   useEffect(() => {
     if (!organizationId) return
     supabase.from('outgoing_folders').select('id, name, payee_name').eq('organization_id', organizationId).eq('archived', false)
-      .order('updated_at', { ascending: false }).then(({ data }) => setFolders(data || []))
+      .order('updated_at', { ascending: false }).then(({ data, error }) => { setFoldersFailed(Boolean(error)); setFolders(data || []) })
     supabase.rpc('list_payment_groups', { p_organization_id: organizationId })
       .then(({ data }) => setGroups((data || []).filter((g) => g.active !== false)))
   }, [organizationId])
@@ -80,6 +81,7 @@ export default function SaveDestination({ organizationId, value, onChange, payee
           {!value.folderId && (
             <input aria-label="Nombre de la carpeta nueva" value={value.newFolderName || ''} onChange={(e) => set({ newFolderName: e.target.value, folderTouched: true })} placeholder="ej. Renta del local" maxLength={120} style={{ marginTop: 8 }} />
           )}
+          {foldersFailed && <small className="error-text" style={{ display: 'block', marginTop: 6 }}>No se pudieron cargar tus carpetas; revisa tu conexión antes de crear una nueva.</small>}
           <small className="field-hint">No necesita revisión: es un pago que tú hiciste.</small>
         </div>
       ) : groups.length > 0 && (

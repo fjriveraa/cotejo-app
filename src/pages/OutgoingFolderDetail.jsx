@@ -68,6 +68,7 @@ export default function OutgoingFolderDetail() {
   const [folder, setFolder] = useState(null)
   const [payments, setPayments] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   // El pago a medio agregar se guarda en el teléfono (por si la app se cierra al cambiar de app).
   const [adding, setAdding] = useStoredState(`out:${folderId}:adding`, false)
   const [draft, setDraft] = useStoredState(`out:${folderId}:draft`, null) // { path, previewUrl, amount, paid_on, reference, note, status }
@@ -88,11 +89,14 @@ export default function OutgoingFolderDetail() {
   const [editing, setEditing] = useState(false)
 
   async function load() {
+    setLoadError(false)
     const [f, p, li] = await Promise.all([
       supabase.from('outgoing_folders').select('*').eq('id', folderId).maybeSingle(),
       supabase.from('outgoing_payments').select('*').eq('folder_id', folderId).order('paid_on', { ascending: true }).order('created_at', { ascending: true }),
       supabase.rpc('folder_link_info', { p_folder_id: folderId })
     ])
+    // Un fallo de conexión no se muestra como carpeta vacía o inexistente.
+    if (f.error || p.error) { setLoadError(true); setLoading(false); return }
     setFolder(f.data || null)
     // Un pago que quien cobra descartó o no reconoció no cuenta en el avance.
     setPayments((p.data || []).filter((x) => !(x.origin === 'payee' && (x.link_status === 'discarded' || x.link_status === 'not_confirmed'))))
@@ -103,6 +107,15 @@ export default function OutgoingFolderDetail() {
   useEffect(() => { load() /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [folderId])
 
   if (loading) return <div className="container"><SkeletonPaymentList rows={3} /></div>
+  if (loadError) {
+    return (
+      <div className="container">
+        <button type="button" className="back-link" onClick={() => navigate('/grupos?tipo=pagos')}>← Pagos</button>
+        <p className="error-text">No se pudo cargar la carpeta. Tus comprobantes siguen guardados; revisa tu conexión.</p>
+        <button type="button" className="btn btn-secondary" onClick={() => { setLoading(true); load() }}>Reintentar</button>
+      </div>
+    )
+  }
   if (!folder) {
     return (
       <div className="container">

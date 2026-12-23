@@ -19,7 +19,9 @@ export default function MovePaymentSheet({ payment, kind, memberships, currentOr
   useEffect(() => {
     if (kind !== 'pago' || !orgId) return
     supabase.from('outgoing_folders').select('id, name, payee_name').eq('organization_id', orgId).eq('archived', false)
-      .order('updated_at', { ascending: false }).then(({ data }) => {
+      .order('updated_at', { ascending: false }).then(({ data, error: err }) => {
+        // Sin conexión no es "no tienes carpetas": se avisa para no crear una repetida.
+        if (err) { setError('No se pudieron cargar tus carpetas. Revisa tu conexión e inténtalo de nuevo.'); return }
         const list = data || []
         setFolders(list)
         const hit = payee ? list.find((f) => sameName(f.payee_name, payee) || sameName(f.name, payee)) : null

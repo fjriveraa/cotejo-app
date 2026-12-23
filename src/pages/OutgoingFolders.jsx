@@ -41,7 +41,8 @@ export default function OutgoingFolders() {
     ])
     setLinked(Object.fromEntries((lk.data || []).map((x) => [x.folder_id, x.payee_name])))
     setLoading(false)
-    if (f.error) { setError('No se pudieron cargar tus carpetas. Toca Reintentar.'); return }
+    // Un fallo de conexión no es "no tienes carpetas" ni "no hay pagos": se dice y se puede reintentar.
+    if (f.error || p.error) { setError('No se pudieron cargar tus carpetas. Revisa tu conexión y toca Reintentar.'); return }
     setFolders(f.data || [])
     const byFolder = {}
     ;(p.data || []).filter((x) => !(x.origin === 'payee' && (x.link_status === 'discarded' || x.link_status === 'not_confirmed'))).forEach((x) => { (byFolder[x.folder_id] ||= []).push(x) })
@@ -140,7 +141,7 @@ export default function OutgoingFolders() {
         </form>
       )}
 
-      {folders.length === 0 && !showForm ? (
+      {error ? null : folders.length === 0 && !showForm ? (
         <div className="empty-state-friendly">
           <IconDoc width={36} height={36} />
           <div className="title">Todavía no tienes carpetas</div>
