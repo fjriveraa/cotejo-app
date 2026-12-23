@@ -14,7 +14,11 @@ function read(key) {
     return v.data
   } catch { return undefined }
 }
-function write(key, data) {
+// Al cerrar sesión se borra todo; desde ese momento ningún formulario que
+// siga abierto vuelve a escribir (ni con la pausa ni al salir de la app).
+let wipedAt = 0
+function write(key, data, since = Infinity) {
+  if (wipedAt && since <= wipedAt) return
   try { localStorage.setItem(PREFIX + key, JSON.stringify({ at: Date.now(), data })) } catch { /* sin espacio */ }
 }
 function remove(key) {
@@ -24,6 +28,7 @@ function remove(key) {
 // Borra todo lo guardado de un formulario (por ejemplo, después de guardarlo).
 // clearStored('grupo:123') borra 'grupo:123' y 'grupo:123:*'.
 export function clearStored(scope) {
+  if (!scope) wipedAt = Date.now()
   try {
     const full = PREFIX + scope
     Object.keys(localStorage).forEach((k) => { if (!scope ? k.startsWith(PREFIX) : (k === full || k.startsWith(full + ':'))) localStorage.removeItem(k) })
@@ -34,6 +39,9 @@ export function clearStored(scope) {
 // Si el valor vuelve al inicial (el formulario se limpió), se borra solo.
 export function useStoredState(key, initial) {
   const initialRef = useRef(initial)
+  // Momento en que este formulario empezó a usar su clave: si después se
+  // cerró la sesión, ya no se escribe.
+  const since = useRef(Date.now())
   const [value, setValue] = useState(() => {
     if (!key) return initial
     const saved = read(key)
@@ -44,6 +52,7 @@ export function useStoredState(key, initial) {
   const [loadedKey, setLoadedKey] = useState(key)
   if (loadedKey !== key) {
     setLoadedKey(key)
+    since.current = Date.now()
     const saved = key ? read(key) : undefined
     setValue(saved === undefined ? initialRef.current : saved)
   }
@@ -53,7 +62,7 @@ export function useStoredState(key, initial) {
     clearTimeout(timer.current)
     timer.current = setTimeout(() => {
       if (JSON.stringify(value) === JSON.stringify(initialRef.current)) remove(key)
-      else write(key, value)
+      else write(key, value, since.current)
     }, 200)
     return () => clearTimeout(timer.current)
   }, [key, loadedKey, value])
@@ -68,7 +77,7 @@ export function useStoredState(key, initial) {
       if (e?.type === 'visibilitychange' && document.visibilityState !== 'hidden') return
       clearTimeout(timer.current)
       if (JSON.stringify(latest.current) === JSON.stringify(initialRef.current)) remove(key)
-      else write(key, latest.current)
+      else write(key, latest.current, since.current)
     }
     document.addEventListener('visibilitychange', flush)
     window.addEventListener('pagehide', flush)

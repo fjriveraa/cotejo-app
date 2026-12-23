@@ -298,6 +298,7 @@ export function AuthProvider({ children }) {
     writeOrgConfirmedThisSession(false)
     setOrgConfirmedThisSession(false)
     await supabase.auth.signOut()
+    clearStored('') // otra vez: por si algo se guardó mientras se cerraba la sesión
   }
 
   // Google (y en el futuro Apple) reemplazan la sesión con un redirect de ida y
