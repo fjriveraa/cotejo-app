@@ -92,3 +92,32 @@ test('3. Informe (PDF/Excel): L100 confirmado + L900 en revisión no sale como L
   assert.deepEqual(sec.other, { USD: 25 })
   assert.equal(reportTotals([sec]).confirmed, 500)
 })
+
+test('Comprobantes: un borrador por destinatario', async () => {
+  const { guestDraftKey } = await import('../src/lib/receiptDraft.js')
+  const a = guestDraftKey({ orgId: 'org-a' })
+  const b = guestDraftKey({ orgId: 'org-b' })
+  assert.notEqual(a, b)
+  assert.notEqual(guestDraftKey({ orgId: 'org-a', linkCode: 'L1' }), guestDraftKey({ orgId: 'org-a', linkCode: 'L2' }))
+  assert.notEqual(guestDraftKey({ orgId: 'org-a', linkCode: 'L1', memberCode: 'm1' }), guestDraftKey({ orgId: 'org-a', linkCode: 'L1', memberCode: 'm2' }))
+})
+
+test('Comprobantes: al cambiar la imagen se borran los datos leídos de la anterior', async () => {
+  const { clearReceiptFields } = await import('../src/lib/receiptDraft.js')
+  const before = { submitterName: 'Juan', submitterContact: '9999', amount: '100', currency: 'USD', referenceRaw: 'REF1', transactionDate: '2026-12-01', originBank: 'BAC', originAccountHolder: 'JUAN', originAccountNumber: '1234', notes: 'hola' }
+  const after = clearReceiptFields(before, { currency: 'HNL' })
+  assert.equal(after.amount, '')
+  assert.equal(after.referenceRaw, '')
+  assert.equal(after.transactionDate, '')
+  assert.equal(after.currency, 'HNL')
+  assert.equal(after.submitterName, 'Juan')
+  assert.equal(after.notes, 'hola')
+  assert.equal(clearReceiptFields(before, { nameFromReceipt: true }).submitterName, '')
+})
+
+test('Comprobantes: el archivo debe ser de la empresa a la que se paga', async () => {
+  const { evidenceBelongsTo } = await import('../src/lib/receiptDraft.js')
+  assert.equal(evidenceBelongsTo('org-a/x.jpg', 'org-a'), true)
+  assert.equal(evidenceBelongsTo('org-a/x.jpg', 'org-b'), false)
+  assert.equal(evidenceBelongsTo(null, 'org-b'), true)
+})

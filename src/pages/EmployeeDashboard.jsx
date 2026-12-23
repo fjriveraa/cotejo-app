@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { bankNamesForCountry, DEFAULT_COUNTRY } from '../lib/banks'
@@ -53,6 +53,8 @@ export default function EmployeeDashboard() {
   const started = Boolean(fileName) || manual
   const hasExtraDetails = Boolean(form.origin_account_holder || form.origin_account_number || form.origin_bank || form.destination_account_holder || form.notes)
   const [file, setFile] = useState(null)
+  // Cada foto nueva invalida la lectura de la anterior que aún esté en curso.
+  const fileSeq = useRef(0)
   const [evidencePath, setEvidencePath] = useStoredState(draftKey && `${draftKey}:path`, null)
   const [extraction, setExtraction] = useStoredState(draftKey && `${draftKey}:extraction`, null)
   const [aiStatus, setAiStatus] = useState('idle') // idle | uploading | analyzing | done | error | skipped
@@ -244,13 +246,21 @@ export default function EmployeeDashboard() {
 
   async function handleFileChange(e) {
     const selected = e.target.files?.[0] ?? null
+    const seq = ++fileSeq.current
+    const stale = () => seq !== fileSeq.current
+    // Si ya había un comprobante, sus datos leídos se borran: la nueva foto
+    // vuelve a llenarlos (antes quedaban el monto y la referencia viejos).
+    if (file || evidencePath || extraction) {
+      setForm((prev) => ({ ...prev, amount: '', reference_raw: '', transaction_date: '', origin_bank: '',
+        origin_account_holder: '', origin_account_number: '', destination_account_holder: '', manual_bank: '' }))
+    }
     resetEvidence()
     if (!selected) return
     setFile(selected)
     selected.arrayBuffer()
       .then((b) => crypto.subtle.digest('SHA-256', b))
-      .then((d) => setFileHash(Array.from(new Uint8Array(d)).map((x) => x.toString(16).padStart(2, '0')).join('')))
-      .catch(() => setFileHash(null))
+      .then((d) => { if (!stale()) setFileHash(Array.from(new Uint8Array(d)).map((x) => x.toString(16).padStart(2, '0')).join('')) })
+      .catch(() => { if (!stale()) setFileHash(null) })
 
     if (!selected.type.startsWith('image/')) {
       // PDFs u otros formatos: se sube pero no se analiza con IA.
@@ -265,6 +275,7 @@ export default function EmployeeDashboard() {
       const path = `${membership.organization_id}/${crypto.randomUUID()}.${ext}`
       const { error: uploadError } = await supabase.storage.from('evidence').upload(path, selected, { upsert: false })
       if (uploadError) throw uploadError
+      if (stale()) return
       setEvidencePath(path)
 
       if (!selected.type.startsWith('image/')) {
@@ -277,6 +288,7 @@ export default function EmployeeDashboard() {
         body: { path }
       })
 
+      if (stale()) return
       if (fnError) throw fnError
       if (fnData?.extraction) {
         setExtraction(fnData.extraction)
@@ -288,6 +300,7 @@ export default function EmployeeDashboard() {
         setAiMessage('No se pudieron detectar datos automáticamente. Completa los campos a mano.')
       }
     } catch (err) {
+      if (stale()) return
       console.error('Error analizando comprobante:', err)
       setAiStatus('error')
       setAiMessage('No se pudo leer el comprobante con IA. Completa los datos a mano; el archivo ya quedó guardado.')

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { groupImageUrl } from '../lib/groupImages'
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -8,6 +8,7 @@ import Spinner from '../components/Spinner'
 import Loading from '../components/Loading'
 import { dateLabel, todayKey } from '../lib/installments'
 import { useStoredState, clearStored } from '../hooks/useDraft'
+import { guestDraftKey, clearReceiptFields, evidenceBelongsTo } from '../lib/receiptDraft'
 
 const emptyForm = {
   submitterName: '',
@@ -131,7 +132,9 @@ export default function GuestSubmit() {
   )
   // Lo escrito se guarda en el teléfono por si la persona cambia de app (por
   // ejemplo, para copiar la referencia del banco) y el sistema cierra la página.
-  const draftKey = `guest:${organizationId || linkCode || 'buscar'}:${memberCode || ''}`
+  // Un borrador por destinatario: lo guardado para una empresa nunca aparece
+  // al pagarle a otra.
+  const draftKey = guestDraftKey({ orgId: selectedOrg?.organization_id || organizationId, linkCode, memberCode })
   const [form, setForm] = useStoredState(`${draftKey}:form`, emptyForm)
   const [file, setFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState(null)
@@ -168,6 +171,8 @@ export default function GuestSubmit() {
   // "lo que decía la imagen" contra "lo que el invitado terminó mandando",
   // sin importar si editó algo antes de enviar.
   const [rawExtraction, setRawExtraction] = useState(null)
+  // Cada foto nueva invalida la lectura de la anterior que aún esté en curso.
+  const fileSeq = useRef(0)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
 
@@ -303,6 +308,12 @@ export default function GuestSubmit() {
 
   async function handleFileChange(e) {
     const selected = e.target.files?.[0] ?? null
+    const seq = ++fileSeq.current
+    const stale = () => seq !== fileSeq.current
+    // Si ya había un comprobante, sus datos leídos se borran: la nueva foto
+    // vuelve a llenarlos (antes se enviaban el monto y la referencia viejos).
+    const replacing = Boolean(file || evidencePath || rawExtraction)
+    if (replacing) setForm((prev) => clearReceiptFields(prev, { currency: groupCur, nameFromReceipt }))
     resetEvidence()
     if (!selected || !selectedOrg) return
     setFile(selected)
@@ -331,8 +342,10 @@ export default function GuestSubmit() {
     } catch (err) {
       console.error('No se pudo calcular el hash del archivo (se sigue sin esta protección):', err)
     }
+    if (stale()) return
     setFileHash(hash)
     const phash = await computePerceptualHash(selected)
+    if (stale()) return
     setPerceptualHash(phash)
 
     let path = null
@@ -343,8 +356,10 @@ export default function GuestSubmit() {
       path = `${selectedOrg.organization_id}/${crypto.randomUUID()}.${ext}`
       const { error: uploadError } = await supabase.storage.from('guest-evidence').upload(path, selected)
       if (uploadError) throw uploadError
+      if (stale()) return
       setEvidencePath(path)
     } catch (err) {
+      if (stale()) return
       console.error('Error subiendo comprobante:', err)
       setAiStatus('error')
       setAiMessage(`No se pudo subir tu foto (${err?.message || 'error desconocido'}). Revisa tu conexión e intenta de nuevo, o prueba con otra foto.`)
@@ -362,6 +377,7 @@ export default function GuestSubmit() {
         body: { path, organization_id: selectedOrg.organization_id }
       })
 
+      if (stale()) return
       if (fnError) throw fnError
       if (fnData?.extraction?.document_kind === 'cotejo_screen') {
         // Captura de la pantalla de confirmación de Cotejo (suele pasar justo
@@ -374,7 +390,7 @@ export default function GuestSubmit() {
         if (input) input.value = ''
       } else if (fnData?.extraction) {
         setExtractionConfidence(fnData.extraction.confidence || null)
-        setRawExtraction(fnData.extraction)
+        setRawExtraction({ ...fnData.extraction, _path: path })
         applyExtraction(fnData.extraction)
         setAiStatus('done')
         setAiMessage('✓ Detectamos casi todo. Confirma los datos abajo y listo.')
@@ -386,6 +402,7 @@ export default function GuestSubmit() {
         setAiMessage('No se pudieron detectar datos automáticamente. Completa los campos a mano.')
       }
     } catch (err) {
+      if (stale()) return
       console.error('Error analizando comprobante:', err)
       setAiStatus('error')
       setAiMessage('No se pudo leer el comprobante con IA. Completa los datos a mano; el archivo ya quedó guardado.')
@@ -400,6 +417,19 @@ export default function GuestSubmit() {
       setError('Ingresa un monto válido.')
       return
     }
+
+    // Todo debe ser de la misma operación: el archivo, de la empresa a la que
+    // se paga; la lectura de la IA, de ese mismo archivo.
+    if (processing) {
+      setError('Espera a que terminemos de leer tu comprobante.')
+      return
+    }
+    if (!evidenceBelongsTo(evidencePath, selectedOrg?.organization_id)) {
+      resetEvidence()
+      setError('Ese comprobante era para otro destinatario. Vuelve a subir la foto.')
+      return
+    }
+    const ai = rawExtraction && rawExtraction._path === evidencePath ? rawExtraction : null
 
     if (dateWarning?.kind === 'old' && form.transactionDate === dateWarning.date && !oldDateConfirmed) {
       setError('Confirma si la fecha del comprobante es correcta.')
@@ -429,13 +459,13 @@ export default function GuestSubmit() {
         p_file_hash: fileHash,
         p_is_in_person: isInPerson,
         p_perceptual_hash: perceptualHash,
-        p_detected_bank: rawExtraction?.bank || null,
-        p_detected_account_last4: rawExtraction?.account_last4 || null,
-        p_ai_amount: rawExtraction?.amount ?? null,
-        p_ai_currency: rawExtraction?.currency || null,
-        p_ai_reference_raw: rawExtraction?.reference_raw || null,
-        p_ai_transaction_date: /^\d{4}-\d{2}-\d{2}$/.test(rawExtraction?.transaction_date || '') ? rawExtraction.transaction_date : null,
-        p_ai_confidence: rawExtraction?.confidence || null,
+        p_detected_bank: ai?.bank || null,
+        p_detected_account_last4: ai?.account_last4 || null,
+        p_ai_amount: ai?.amount ?? null,
+        p_ai_currency: ai?.currency || null,
+        p_ai_reference_raw: ai?.reference_raw || null,
+        p_ai_transaction_date: /^\d{4}-\d{2}-\d{2}$/.test(ai?.transaction_date || '') ? ai.transaction_date : null,
+        p_ai_confidence: ai?.confidence || null,
         p_group_id: groupInfo?.group_id || null,
         p_group_member_id: groupInfo?.member_id || null,
         p_quantity: qtyCfg.allow ? qty : 1,
