@@ -1218,18 +1218,7 @@ export default function PaymentGroupDetail() {
               Se usa para las personas que no tienen un monto propio. Las que ya tienen monto individual no cambian.
             </p>
           </div>
-          <div>
-            <label htmlFor="groupEditCur">Moneda del cobro</label>
-            <select id="groupEditCur" value={editCur} onChange={(e) => setEditCur(e.target.value)} disabled={members.some((m) => Number(m.submissions_count) > 0)}>
-              <option value="HNL">Lempiras (L)</option>
-              <option value="USD">Dólares (US$)</option>
-            </select>
-            <p style={{ fontSize: 12, opacity: 0.65, margin: '4px 0 0' }}>
-              {members.some((m) => Number(m.submissions_count) > 0)
-                ? 'No se cambia porque ya hay pagos. Lo que llegue en otra moneda se muestra aparte, sin sumarse.'
-                : 'Solo se suman los pagos en esta moneda. Los demás se muestran aparte.'}
-            </p>
-          </div>
+          {/* Moneda del cobro: oculta hasta que el formulario de pago y los recordatorios muestren la moneda del grupo. */}
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="submit" className="btn btn-primary" disabled={manageBusy}>{manageBusy ? 'Guardando...' : 'Guardar'}</button>
             <button type="button" className="btn btn-secondary" onClick={() => setEditing(false)}>Cancelar</button>
