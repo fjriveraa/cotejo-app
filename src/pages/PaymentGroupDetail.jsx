@@ -1142,10 +1142,10 @@ export default function PaymentGroupDetail() {
                   <button type="button" onClick={() => navigate(`/grupos/${k.group_id}`)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                       <strong>{k.option_label || k.name}{!k.active ? ' · archivado' : ''}</strong>
-                      <strong>{k.default_expected_amount ? money(k.default_expected_amount) : ''}</strong>
+                      <strong>{k.default_expected_amount ? money(k.default_expected_amount, gcur) : ''}</strong>
                     </div>
                     <div style={{ fontSize: 13, opacity: 0.75, marginTop: 2 }}>
-                      {k.confirmed_count} {Number(k.confirmed_count) === 1 ? 'comprobante confirmado' : 'comprobantes confirmados'} ({money(k.confirmed_amount)}){k.pending_count > 0 ? ` · ${k.pending_count} por confirmar` : ''}
+                      {k.confirmed_count} {Number(k.confirmed_count) === 1 ? 'comprobante confirmado' : 'comprobantes confirmados'} ({money(k.confirmed_amount, gcur)}){k.pending_count > 0 ? ` · ${k.pending_count} por confirmar` : ''}
                     </div>
                   </button>
                   <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
@@ -1218,7 +1218,20 @@ export default function PaymentGroupDetail() {
               Se usa para las personas que no tienen un monto propio. Las que ya tienen monto individual no cambian.
             </p>
           </div>
-          {/* Moneda del cobro: oculta hasta que el formulario de pago y los recordatorios muestren la moneda del grupo. */}
+          {!parentInfo?.parent && (
+            <div>
+              <label htmlFor="groupEditCur">Moneda del cobro</label>
+              <select id="groupEditCur" value={editCur} onChange={(e) => setEditCur(e.target.value)} disabled={members.some((m) => Number(m.submissions_count) > 0)}>
+                <option value="HNL">Lempiras (L)</option>
+                <option value="USD">Dólares (US$)</option>
+              </select>
+              <p style={{ fontSize: 12, opacity: 0.65, margin: '4px 0 0' }}>
+                {members.some((m) => Number(m.submissions_count) > 0)
+                  ? 'No se cambia porque ya hay pagos. Lo que llegue en otra moneda se muestra aparte, sin sumarse.'
+                  : 'Solo se suman los pagos en esta moneda; los demás se muestran aparte. Los subgrupos usan esta misma moneda.'}
+              </p>
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="submit" className="btn btn-primary" disabled={manageBusy}>{manageBusy ? 'Guardando...' : 'Guardar'}</button>
             <button type="button" className="btn btn-secondary" onClick={() => setEditing(false)}>Cancelar</button>

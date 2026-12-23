@@ -105,6 +105,9 @@ export default function GuestSubmit() {
   const [payerEmail, setPayerEmail] = useState('')
   const [unpaidPeriods, setUnpaidPeriods] = useState([])
   const [qtyCfg, setQtyCfg] = useState({ allow: false, label: '', max: 10, v2: false, linkAmount: null, linkName: '' })
+  // Moneda del cobro (la del grupo; un subgrupo usa la de su principal).
+  const [groupCur, setGroupCur] = useState('HNL')
+  const sym = groupCur === 'USD' ? 'US$' : 'L'
   const [qty, setQty] = useState(1)
   const [groupImages, setGroupImages] = useState([])
   const [groupOptions, setGroupOptions] = useState([])
@@ -212,6 +215,9 @@ export default function GuestSubmit() {
       supabase.rpc('payment_group_public_info', { p_link_code: linkCode }).then(({ data: info }) => {
         if (!cancelled) {
           setGroupImages(info?.[0]?.image_paths || [])
+          const cur = info?.[0]?.currency === 'USD' ? 'USD' : 'HNL'
+          setGroupCur(cur)
+          setForm((prev) => (prev.amount ? prev : { ...prev, currency: cur }))
           setQtyCfg({ allow: Boolean(info?.[0]?.allow_quantity), label: info?.[0]?.quantity_label || '', max: info?.[0]?.quantity_max || 10, v2: Boolean(info?.[0]?.compact_layout), linkAmount: info?.[0]?.expected_amount ?? null, linkName: info?.[0]?.group_name || '' })
         }
       })
@@ -569,7 +575,7 @@ export default function GuestSubmit() {
                 <div className="inst-banner">
                   <div><strong>Estás pagando la cuota {linkStatus.paid_count + 1} de {linkStatus.installments}</strong></div>
                   <div className="inst-banner-sub">
-                    L {Number(linkStatus.installment_amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
+                    {sym} {Number(linkStatus.installment_amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
                     {linkStatus.next_due ? ` · ${linkStatus.next_due < todayKey() ? 'venció' : 'vence'} el ${dateLabel(linkStatus.next_due)}` : ''}
                   </div>
                   <div className="inst-bars" style={{ gridTemplateColumns: `repeat(${linkStatus.installments}, minmax(0, 1fr))` }} aria-hidden="true">
@@ -634,11 +640,11 @@ export default function GuestSubmit() {
               <div style={{ margin: '4px 0 18px', padding: '14px 16px', borderRadius: 14, background: 'rgba(43,100,89,0.10)', border: '1px solid rgba(43,100,89,0.25)', textAlign: 'center' }}>
                 <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--teal-text)' }}>Monto a pagar</div>
                 <div style={{ fontFamily: 'var(--font-display, Montserrat, sans-serif)', fontSize: 38, fontWeight: 700, lineHeight: 1.15, color: '#173D2E' }}>
-                  L {(unitAmount * (qtyCfg.allow ? qty : 1)).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
+                  {sym} {(unitAmount * (qtyCfg.allow ? qty : 1)).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
                 </div>
                 {qtyCfg.allow && qty > 1 && (
                   <div style={{ fontSize: 14, opacity: 0.75, marginTop: 2 }}>
-                    {qty} × L {unitAmount.toLocaleString('es-HN', { minimumFractionDigits: 2 })}
+                    {qty} × {sym} {unitAmount.toLocaleString('es-HN', { minimumFractionDigits: 2 })}
                   </div>
                 )}
               </div>
@@ -648,9 +654,9 @@ export default function GuestSubmit() {
                 {v2 && unitAmount > 0 && (
                   <div style={{ margin: '0 0 6px' }}>
                     <div style={{ fontFamily: 'var(--font-display, Montserrat, sans-serif)', fontSize: 32, fontWeight: 700, lineHeight: 1.05, color: '#173D2E' }}>
-                      L {(unitAmount * (qtyCfg.allow ? qty : 1)).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
+                      {sym} {(unitAmount * (qtyCfg.allow ? qty : 1)).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
                     </div>
-                    {qtyCfg.allow && qty > 1 && <div style={{ fontSize: 14, opacity: 0.75, marginTop: 4 }}>{qty} × L {unitAmount.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</div>}
+                    {qtyCfg.allow && qty > 1 && <div style={{ fontSize: 14, opacity: 0.75, marginTop: 4 }}>{qty} × {sym} {unitAmount.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</div>}
                   </div>
                 )}
                 <div style={{ display: v2 ? 'flex' : 'block', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--teal-text)', marginBottom: v2 ? 8 : 8, paddingBottom: v2 ? 8 : 0, borderBottom: v2 ? '1px solid rgba(0,0,0,0.08)' : 'none' }}>
@@ -690,7 +696,7 @@ export default function GuestSubmit() {
                       <span style={{ fontWeight: 700, fontSize: 18, color: '#173D2E' }}>{o.label}</span>
                       {o.expected_amount ? (
                         <span style={{ fontFamily: 'var(--font-display, Montserrat, sans-serif)', fontWeight: 700, fontSize: 24, color: '#173D2E', whiteSpace: 'nowrap' }}>
-                          L {Number(o.expected_amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
+                          {sym} {Number(o.expected_amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
                         </span>
                       ) : null}
                     </button>
@@ -809,6 +815,9 @@ export default function GuestSubmit() {
                       <option value="HNL">Lempiras (HNL)</option>
                       <option value="USD">Dólares (USD)</option>
                     </select>
+                    {form.currency !== groupCur && (
+                      <small className="field-hint">Este cobro es en {groupCur === 'USD' ? 'dólares' : 'lempiras'}. Un pago en otra moneda se guarda aparte y no se suma.</small>
+                    )}
                   </div>
                   <div className="field">
                     <label htmlFor="referenceRaw">Referencia / N° de comprobante (opcional)</label>
@@ -874,7 +883,7 @@ export default function GuestSubmit() {
           <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, padding: '10px 16px calc(10px + env(safe-area-inset-bottom))', background: 'rgba(246,247,245,0.96)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', borderTop: '1px solid rgba(0,0,0,0.08)' }}>
             {unitAmount > 0 && (
               <div style={{ textAlign: 'center', fontSize: 13, opacity: 0.75, margin: '0 auto 6px', maxWidth: 520 }}>
-                Primero deposita <strong>L {(unitAmount * (qtyCfg.allow ? qty : 1)).toLocaleString('es-HN', { minimumFractionDigits: 2 })}</strong> a la cuenta
+                Primero deposita <strong>{sym} {(unitAmount * (qtyCfg.allow ? qty : 1)).toLocaleString('es-HN', { minimumFractionDigits: 2 })}</strong> a la cuenta
               </div>
             )}
             <div style={{ maxWidth: 520, margin: '0 auto' }}>

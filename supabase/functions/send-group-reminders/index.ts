@@ -18,13 +18,14 @@ type Row = {
   member_id: string; group_id: string; email: string; display_name: string; group_name: string; org_name: string
   kind: "monthly" | "installments" | "once"; amount: number | null; installment_no: number | null; installments: number | null
   due_date: string; due_key: string; link_code: string; member_code: string; unsub_token: string; sends_before: number
+  currency?: string | null
 }
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 const DAYS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
 
 const esc = (s: string) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
-const money = (n: number | null) => n == null ? "" : `L ${Number(n).toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })}`
+const money = (n: number | null, currency?: string | null) => n == null ? "" : `${currency === "USD" ? "US$" : "L"} ${Number(n).toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })}`
 const firstName = (s: string) => {
   const t = String(s || "").trim()
   // "Casa 4", "Apto 2B": se usa completo; un nombre de persona, solo el primero.
@@ -62,7 +63,7 @@ function compose(r: Row, today: string) {
   const name = firstName(r.display_name)
   const w = whenText(r.due_date, today)
   const v = (r.sends_before + r.member_id.charCodeAt(0)) % 4
-  const amt = money(r.amount)
+  const amt = money(r.amount, r.currency)
   let subject = ""
   let lead = ""
   if (r.kind === "installments") {
