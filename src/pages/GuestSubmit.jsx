@@ -330,12 +330,6 @@ export default function GuestSubmit() {
     if (!selected || !selectedOrg) return
     setFile(selected)
 
-    if (!selected.type.startsWith('image/')) {
-      // PDFs u otros formatos: se suben pero no se leen automáticamente.
-      setAiStatus('skipped')
-      setAiMessage('Este archivo no se puede leer automáticamente. Completa los datos a mano.')
-    }
-
     // La subida y la lectura con IA son dos pasos distintos que pueden
     // fallar por razones distintas -- antes un error de CUALQUIERA de los
     // dos mostraba el mismo mensaje ("no se pudo leer con IA... el archivo
@@ -379,6 +373,10 @@ export default function GuestSubmit() {
     }
 
     if (!selected.type.startsWith('image/')) {
+      // PDFs u otros formatos: se suben pero no se leen automáticamente.
+      // Se marca al terminar la subida (antes quedaba en "Subiendo...").
+      setAiStatus('skipped')
+      setAiMessage('Tu archivo quedó guardado. Este formato no se lee automáticamente: completa los datos abajo.')
       return
     }
 

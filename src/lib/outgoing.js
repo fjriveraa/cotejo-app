@@ -24,7 +24,8 @@ export const MODE_LABELS = {
 export function progressOf(folder, payments) {
   const cur = folder.currency || 'HNL'
   // Solo cuenta lo que está en la moneda de la carpeta; lo demás se muestra aparte.
-  const all = payments || []
+  // Un pago que quien recibe no reconoce, o que se descartó, no cuenta como pagado.
+  const all = (payments || []).filter((p) => p.link_status !== 'not_confirmed' && p.link_status !== 'discarded')
   const list = all.filter((p) => (p.currency || 'HNL') === cur)
   const { other } = tally(all, { currency: cur })
   const otherLabel = Object.keys(other).length ? sumByCurrencyLabel(other) : null

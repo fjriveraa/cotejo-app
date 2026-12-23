@@ -121,3 +121,15 @@ test('Comprobantes: el archivo debe ser de la empresa a la que se paga', async (
   assert.equal(evidenceBelongsTo('org-a/x.jpg', 'org-b'), false)
   assert.equal(evidenceBelongsTo(null, 'org-b'), true)
 })
+
+test('Mis pagos: un pago de L1 no completa una mensualidad de L1,000', async () => {
+  const { progressOf } = await import('../src/lib/outgoing.js')
+  const d = new Date(); const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-10`
+  const folder = { mode: 'mensual', currency: 'HNL', installment_amount: 1000 }
+  const p1 = progressOf(folder, [{ amount: 1, currency: 'HNL', paid_on: day }])
+  assert.equal(p1.done, false)
+  assert.match(p1.headline, /de L/)
+  assert.equal(progressOf(folder, [{ amount: 1000, currency: 'USD', paid_on: day }]).done, false)
+  assert.equal(progressOf(folder, [{ amount: 1000, currency: 'HNL', paid_on: day, link_status: 'not_confirmed' }]).done, false)
+  assert.equal(progressOf(folder, [{ amount: 400, currency: 'HNL', paid_on: day }, { amount: 600, currency: 'HNL', paid_on: day }]).done, true)
+})
