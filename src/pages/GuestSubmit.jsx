@@ -329,8 +329,19 @@ export default function GuestSubmit() {
     })
   }
 
+  // Cancela la subida o la lectura en curso; lo que llegue después se ignora.
+  function cancelEvidence() {
+    fileSeq.current += 1
+    setForm((prev) => clearReceiptFields(prev, { currency: groupCur, nameFromReceipt }))
+    resetEvidence()
+  }
+
   async function handleFileChange(e) {
     const selected = e.target.files?.[0] ?? null
+    // Permite volver a elegir la misma foto; si se cerró el selector sin
+    // elegir (o el teléfono no pudo cargarla), se conserva lo que había.
+    if (e.target) e.target.value = ''
+    if (!selected) return
     const seq = ++fileSeq.current
     const stale = () => seq !== fileSeq.current
     // Si ya había un comprobante, sus datos leídos se borran: la nueva foto
@@ -822,6 +833,9 @@ export default function GuestSubmit() {
                       {aiStatus === 'uploading' ? 'Subiendo tu comprobante...' : 'Leyendo tu comprobante...'}
                     </p>
                     <p style={{ margin: '4px 0 0', fontSize: 13, opacity: 0.65 }}>Solo toma unos segundos.</p>
+                    <button type="button" onClick={cancelEvidence} style={{ marginTop: 12, background: 'none', border: 'none', color: 'var(--teal-text)', fontWeight: 600, fontSize: 14, padding: '10px 16px', minHeight: 44, cursor: 'pointer', textDecoration: 'underline' }}>
+                      Cancelar y elegir otra foto
+                    </button>
                   </div>
                 )}
                 {aiMessage && !processing && (

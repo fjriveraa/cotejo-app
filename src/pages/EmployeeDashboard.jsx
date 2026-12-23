@@ -313,6 +313,19 @@ export default function EmployeeDashboard() {
     }
   }
 
+  // Cancela la subida o la lectura en curso y vuelve a pedir la foto. Lo que
+  // llegue después de la foto cancelada se ignora (fileSeq).
+  function cancelEvidence() {
+    fileSeq.current += 1
+    setForm((prev) => ({ ...prev, amount: '', reference_raw: '', transaction_date: '', origin_bank: '',
+      origin_account_holder: '', origin_account_number: '', destination_account_holder: '', manual_bank: '',
+      currency: 'HNL', receiving_account_id: accounts.length === 1 ? accounts[0].id : '' }))
+    resetEvidence()
+    setFileName('')
+    setPreviewUrl((old) => { if (old && old.startsWith('blob:')) URL.revokeObjectURL(old); return '' })
+  }
+  const busyEvidence = aiStatus === 'uploading' || aiStatus === 'analyzing'
+
   const selectedAccount = accounts.find((a) => a.id === form.receiving_account_id)
   const needsManualBank = form.receiving_account_id === OTHER
 
@@ -472,9 +485,13 @@ export default function EmployeeDashboard() {
         accept="image/*,application/pdf"
         onChange={(e) => {
           const f = e.target.files?.[0]
-          setFileName(f?.name || '')
+          // Si se cerró el selector sin elegir (o el teléfono no pudo cargar la
+          // foto), se conserva lo que había.
+          if (!f) return
+          setFileName(f.name || 'comprobante')
           setPreviewUrl((old) => { if (old && old.startsWith('blob:')) URL.revokeObjectURL(old); return f && f.type.startsWith('image/') ? URL.createObjectURL(f) : '' })
           handleFileChange(e)
+          e.target.value = ''
         }}
       />
 
@@ -509,13 +526,15 @@ export default function EmployeeDashboard() {
               </span>
             )}
             <div className="capture-strip-text">
-              <span className="capture-strip-title">{fileName || 'Sin foto'}</span>
+              <span className="capture-strip-title">{!fileName ? 'Sin foto' : /\.pdf$/i.test(fileName) ? 'PDF del comprobante' : 'Foto del comprobante'}</span>
               <span className="capture-strip-status">
                 {(aiStatus === 'uploading' || aiStatus === 'analyzing') && <Spinner />}
                 {aiMessage || (fileName ? '' : 'Agrégala si la tienes.')}
               </span>
             </div>
-            <label htmlFor="file" className="capture-change">{fileName ? 'Cambiar' : 'Agregar'}</label>
+            {busyEvidence
+              ? <button type="button" className="capture-change" onClick={cancelEvidence}>Cancelar</button>
+              : <label htmlFor="file" className="capture-change">{fileName ? 'Cambiar' : 'Agregar'}</label>}
           </div>
 
           <ReceiptAlerts result={check} />
