@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { SkeletonPaymentList } from '../components/Skeleton'
 import { IconUsers } from '../components/icons'
+import { money } from '../lib/settlement'
 
 // Plantillas: cada tipo de cobro arranca ya armado. En residenciales y torres
 // se crean solas las casas o apartamentos (Casa 1, Casa 2…), cada una con su
@@ -288,7 +289,7 @@ export default function PaymentGroups() {
                     <div>
                       <div style={{ fontWeight: 700, fontSize: 16 }}>
                         {parentOf[k.group_id]?.label || k.name}
-                        {k.default_expected_amount ? ` · L ${Number(k.default_expected_amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}` : ''}
+                        {k.default_expected_amount ? ` · ${money(k.default_expected_amount, k.currency || g.currency || 'HNL')}` : ''}
                       </div>
                       <div className="meta">
                         {k.member_count} {k.member_count === 1 ? 'persona' : 'personas'} en la lista
