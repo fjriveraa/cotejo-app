@@ -80,8 +80,26 @@ Deno.serve(async (req) => {
         if (error) console.error(`delete-account: no se pudieron borrar archivos de ${bucket}`, error)
       }
     }
-    await removeFiles("id-docs", rpcData?.id_docs)
-    await removeFiles("attendance-photos", rpcData?.attendance_photos)
+    const clean = (paths: unknown) =>
+      (Array.isArray(paths) ? paths : []).filter((x): x is string =>
+        typeof x === "string" && x.length > 0 && !x.split("/").some((seg) => seg === ".." || seg === "."))
+    // Identificación: solo archivos dentro de la carpeta de esta persona.
+    const idDocs = clean(rpcData?.id_docs).filter((x) => x.startsWith(`${userId}/`))
+    // Asistencia: solo fotos que ya ninguna otra marca usa (la base ya quitó
+    // las referencias de esta persona; lo que quede es de alguien más).
+    const photos = clean(rpcData?.attendance_photos)
+    let freePhotos: string[] = []
+    if (photos.length) {
+      const { data: still, error: stillErr } = await adminClient
+        .from("attendance_punches").select("photo_path").in("photo_path", photos)
+      if (stillErr) console.error("delete-account: no se pudo revisar fotos compartidas; no se borran", stillErr)
+      else {
+        const used = new Set((still || []).map((r) => r.photo_path))
+        freePhotos = photos.filter((x) => !used.has(x))
+      }
+    }
+    await removeFiles("id-docs", idDocs)
+    await removeFiles("attendance-photos", freePhotos)
     const { error: deleteErr } = await adminClient.auth.admin.deleteUser(userId)
     if (deleteErr) {
       console.error("delete-account: fallo al borrar auth.users pero las membresías ya quedaron deshabilitadas", deleteErr)
