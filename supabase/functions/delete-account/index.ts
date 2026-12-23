@@ -6,8 +6,9 @@ import { createClient } from "jsr:@supabase/supabase-js@2"
 //      JWT), así que auth.uid() adentro es confiable. Ahí se valida que no
 //      sea la única persona propietaria de alguna organización (si lo es,
 //      la función lanza una excepción y NO se borra nada) y, si pasa la
-//      validación, deja sus membresías en status='disabled' (nunca se
-//      borran filas, mismo patrón que remove_team_member).
+//      validación, borra su identificación, quita fotos y ubicación de sus
+//      marcas de asistencia y deja sus membresías en status='disabled'.
+//      Devuelve las rutas de archivos personales que se borran aquí.
 //   2. Solo si el paso 1 tuvo éxito: se borra el login real de auth.users
 //      con el Admin API (adminClient.auth.admin.deleteUser), algo que solo
 //      se puede hacer con la service role key, nunca desde SQL/RPC.
@@ -56,7 +57,7 @@ Deno.serve(async (req) => {
 
     const userId = userData.user.id
 
-    const { error: rpcErr } = await callerClient.rpc("request_account_deletion")
+    const { data: rpcData, error: rpcErr } = await callerClient.rpc("request_account_deletion")
     if (rpcErr) {
       // El mensaje de la excepción de Postgres ya trae el texto en español
       // explicando qué organización bloquea el borrado -- se lo pasamos tal
@@ -68,6 +69,19 @@ Deno.serve(async (req) => {
     }
 
     const adminClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY)
+
+    // Archivos personales: foto de identificación y fotos de asistencia. Solo
+    // rutas devueltas por la base para esta persona; si fallan no se detiene
+    // el borrado de la cuenta (las referencias ya quedaron vacías).
+    const removeFiles = async (bucket: string, paths: unknown) => {
+      const list = Array.isArray(paths) ? paths.filter((x) => typeof x === "string" && x) : []
+      for (let i = 0; i < list.length; i += 100) {
+        const { error } = await adminClient.storage.from(bucket).remove(list.slice(i, i + 100))
+        if (error) console.error(`delete-account: no se pudieron borrar archivos de ${bucket}`, error)
+      }
+    }
+    await removeFiles("id-docs", rpcData?.id_docs)
+    await removeFiles("attendance-photos", rpcData?.attendance_photos)
     const { error: deleteErr } = await adminClient.auth.admin.deleteUser(userId)
     if (deleteErr) {
       console.error("delete-account: fallo al borrar auth.users pero las membresías ya quedaron deshabilitadas", deleteErr)

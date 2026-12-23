@@ -37,3 +37,15 @@ export function isPlausibleTransactionDate(dateStr, referenceDate = new Date()) 
   if (diffDays < -PAST_SLACK_DAYS) return false
   return true
 }
+
+// Revisión de la fecha que está en el formulario (escrita, leída por la IA o
+// recuperada de un borrador). null si está bien;
+// { kind: 'old', date, daysAgo } si es antigua; { kind: 'future', date } si es
+// posterior a hoy (más el margen de husos horarios).
+export function dateConcern(dateStr, referenceDate = new Date()) {
+  const d = parseLocalDate(dateStr)
+  if (!d || isPlausibleTransactionDate(dateStr, referenceDate)) return null
+  const ref = new Date(referenceDate); ref.setHours(0, 0, 0, 0)
+  const daysAgo = Math.round((ref.getTime() - d.getTime()) / 86400000)
+  return daysAgo > 0 ? { kind: 'old', date: dateStr, daysAgo } : { kind: 'future', date: dateStr }
+}

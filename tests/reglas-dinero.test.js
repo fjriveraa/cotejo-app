@@ -246,3 +246,13 @@ test('Mensajes claros: lo técnico del servidor se cambia, lo nuestro en españo
   await assert.rejects(down('https://x.supabase.co/rest/v1/x', {}), (e) => e.name === 'Sin conexión' && e.message === MSG.offline)
   await assert.rejects(down('https://x.supabase.co/auth/v1/token', {}), (e) => e instanceof TypeError)
 })
+
+test('borrador recuperado: la fecha se vuelve a revisar', async () => {
+  const { dateConcern } = await import('../src/lib/dateSanity.js')
+  const ref = new Date('2026-12-23T12:00:00')
+  assert.equal(dateConcern('2026-12-20', ref), null)
+  assert.equal(dateConcern('', ref), null)
+  assert.deepEqual(dateConcern('2026-09-01', ref), { kind: 'old', date: '2026-09-01', daysAgo: 113 })
+  assert.equal(dateConcern('2027-01-10', ref).kind, 'future')
+  assert.equal(dateConcern('2026-12-25', ref), null) // margen de 2 días
+})

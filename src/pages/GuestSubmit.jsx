@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { groupImageUrl } from '../lib/groupImages'
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { isPlausibleTransactionDate, parseLocalDate } from '../lib/dateSanity'
+import { isPlausibleTransactionDate, parseLocalDate, dateConcern } from '../lib/dateSanity'
 import PublicPageHeader from '../components/PublicPageHeader'
 import Spinner from '../components/Spinner'
 import Loading from '../components/Loading'
@@ -157,6 +157,9 @@ export default function GuestSubmit() {
     // Si se cerró a mitad de subir/leer, se vuelve a empezar desde la foto.
     if (aiStatus === 'uploading' || aiStatus === 'analyzing') { setAiStatus('idle'); setEvidencePath(null) }
     else if (evidencePath && aiStatus !== 'idle') setAiMessage('Recuperamos lo que estabas llenando. Revísalo y envía.')
+    // Lo recuperado se vuelve a revisar: los avisos no se guardan con el borrador.
+    const c = dateConcern(form.transactionDate)
+    if (c?.kind === 'old') setDateWarning(c)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   // dateWarning: null | { kind: 'old', date, daysAgo } | { kind: 'unreadable', date }
@@ -187,6 +190,11 @@ export default function GuestSubmit() {
     setDateWarning(null)
     setOldDateConfirmed(false)
     setNameFromReceipt(false)
+    // Se cargó el borrador de este destinatario: se revisa otra vez.
+    if (evidencePath && aiStatus !== 'idle' && aiStatus !== 'uploading' && aiStatus !== 'analyzing') setAiMessage('Recuperamos lo que estabas llenando. Revísalo y envía.')
+    const c = dateConcern(form.transactionDate)
+    if (c?.kind === 'old') setDateWarning(c)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftKey])
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
@@ -456,6 +464,19 @@ export default function GuestSubmit() {
     }
     const ai = rawExtraction && rawExtraction._path === evidencePath ? rawExtraction : null
 
+    // La fecha se revisa con lo que dice el formulario ahora, no con lo que
+    // se revisó al leer la foto: así un borrador recuperado pasa por lo mismo.
+    const concern = dateConcern(form.transactionDate)
+    if (concern?.kind === 'future') {
+      setError('La fecha del comprobante no puede ser posterior a hoy. Revísala.')
+      return
+    }
+    if (concern?.kind === 'old' && !(dateWarning?.kind === 'old' && dateWarning.date === form.transactionDate)) {
+      setDateWarning(concern)
+      setOldDateConfirmed(false)
+      setError('Confirma si la fecha del comprobante es correcta.')
+      return
+    }
     if (dateWarning?.kind === 'old' && form.transactionDate === dateWarning.date && !oldDateConfirmed) {
       setError('Confirma si la fecha del comprobante es correcta.')
       return
@@ -558,10 +579,11 @@ export default function GuestSubmit() {
   }
 
   return (
-    <div className="login-wrap" style={v2 ? { display: 'block', minHeight: 0, padding: '12px 12px 24px' } : undefined}>
+    <div className="login-wrap" style={v2 ? { display: 'block', minHeight: 0, padding: `12px 12px ${selectedOrg && !needsPick && !showFields ? 170 : 24}px` } : undefined}>
       <div className="card login-card" style={v2 ? { maxWidth: 480, margin: '0 auto' } : { maxWidth: 480 }}>
         <PublicPageHeader compact={v2} />
-        <h1 style={v2 ? { fontSize: 28, margin: '0 0 12px' } : undefined}>{v2 ? 'Enviar comprobante' : 'Enviar comprobante de pago'}</h1>
+        <h1 style={v2 ? { fontSize: 26, margin: '4px 0 2px', textAlign: 'center' } : undefined}>{v2 ? 'Enviar comprobante' : 'Enviar comprobante de pago'}</h1>
+        {v2 && selectedOrg && <p style={{ textAlign: 'center', fontSize: 14, color: 'var(--muted, #6B7A72)', margin: '0 0 18px' }}>Pago a <strong style={{ color: '#173D2E' }}>{selectedOrg.name}</strong></p>}
         {!isDirectLink && !isGroupLink && <p>Busca a quien le hiciste la transferencia para que confirme tu pago.</p>}
 
         {!selectedOrg ? (
@@ -639,6 +661,26 @@ export default function GuestSubmit() {
                 </div>
               )
             )}
+            {v2 && (
+              <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: groupImages.length ? 'flex-start' : 'center', textAlign: groupImages.length ? 'left' : 'center', margin: '0 0 14px' }}>
+                {groupImages.length > 0 && (
+                  <div style={{ display: 'flex', gap: 6, flex: 'none' }}>
+                    {groupImages.slice(0, 2).map((p, i) => (
+                      <a key={p} href={groupImageUrl(p)} target="_blank" rel="noreferrer" aria-label="Ampliar imagen" style={{ flex: 'none' }}>
+                        <img src={groupImageUrl(p)} alt={`Referencia ${i + 1}`} style={{ width: 'min(150px, 38vw)', height: 'min(150px, 38vw)', objectFit: 'cover', borderRadius: 14, display: 'block', border: '1px solid rgba(0,0,0,0.10)', background: '#fff' }} />
+                      </a>
+                    ))}
+                  </div>
+                )}
+                <div style={{ minWidth: 0, lineHeight: 1.3, flex: groupImages.length ? 1 : 'none' }}>
+                  {groupInfo?.group_name && <div style={{ fontWeight: 600, fontSize: 17, color: '#173D2E' }}>{groupInfo.group_name}</div>}
+                  <div style={{ fontSize: 13, opacity: 0.7 }}>{qtyCfg.linkName && qtyCfg.linkName !== groupInfo?.group_name ? qtyCfg.linkName : ''}{groupImages.length > 0 ? `${qtyCfg.linkName && qtyCfg.linkName !== groupInfo?.group_name ? ' · ' : ''}toca la imagen para ampliarla` : ''}</div>
+                  {groupOptions.length > 0 && !needsPick && (
+                    <button type="button" onClick={() => setChosenOption(null)} style={{ marginTop: 6, background: 'none', border: 'none', color: 'var(--teal-text)', fontWeight: 600, fontSize: 14, padding: '8px 0', minHeight: 44, cursor: 'pointer', textDecoration: 'underline' }}>← Cambiar grupo</button>
+                  )}
+                </div>
+              </div>
+            )}
             {groupInfo?.period_type === 'monthly' && payPeriod && (
               <div className="field pay-period">
                 <label htmlFor="payPeriod">Mes que pagas</label>
@@ -650,26 +692,6 @@ export default function GuestSubmit() {
                 {unpaidPeriods.filter((k) => k < monthKey(0)).length > 0 && (
                   <small className="field-hint">Tienes {unpaidPeriods.filter((k) => k < monthKey(0)).length === 1 ? 'un mes anterior pendiente' : `${unpaidPeriods.filter((k) => k < monthKey(0)).length} meses anteriores pendientes`}.</small>
                 )}
-              </div>
-            )}
-            {v2 && (
-              <div style={{ display: 'flex', gap: 12, alignItems: 'center', margin: '0 0 14px' }}>
-                {groupImages.length > 0 && (
-                  <div style={{ display: 'flex', gap: 6, flex: 'none' }}>
-                    {groupImages.slice(0, 2).map((p, i) => (
-                      <a key={p} href={groupImageUrl(p)} target="_blank" rel="noreferrer" aria-label="Ampliar imagen" style={{ flex: 'none' }}>
-                        <img src={groupImageUrl(p)} alt={`Referencia ${i + 1}`} style={{ width: 'min(150px, 38vw)', height: 'min(150px, 38vw)', objectFit: 'cover', borderRadius: 14, display: 'block', border: '1px solid rgba(0,0,0,0.10)', background: '#fff' }} />
-                      </a>
-                    ))}
-                  </div>
-                )}
-                <div style={{ minWidth: 0, lineHeight: 1.3, flex: 1 }}>
-                  {groupInfo?.group_name && <div style={{ fontWeight: 700, fontSize: 18, color: '#173D2E' }}>{groupInfo.group_name}</div>}
-                  <div style={{ fontSize: 13, opacity: 0.7 }}>{qtyCfg.linkName && qtyCfg.linkName !== groupInfo?.group_name ? qtyCfg.linkName : ''}{groupImages.length > 0 ? `${qtyCfg.linkName && qtyCfg.linkName !== groupInfo?.group_name ? ' · ' : ''}toca la imagen para ampliarla` : ''}</div>
-                  {groupOptions.length > 0 && !needsPick && (
-                    <button type="button" onClick={() => setChosenOption(null)} style={{ marginTop: 6, background: 'none', border: 'none', color: 'var(--teal-text)', fontWeight: 600, fontSize: 14, padding: '8px 0', minHeight: 44, cursor: 'pointer', textDecoration: 'underline' }}>← Cambiar grupo</button>
-                  )}
-                </div>
               </div>
             )}
             {groupImages.length > 0 && !v2 && (
@@ -702,6 +724,15 @@ export default function GuestSubmit() {
                     {qty} × {sym} {unitAmount.toLocaleString('es-HN', { minimumFractionDigits: 2 })}
                   </div>
                 )}
+              </div>
+            )}
+            {v2 && !needsPick && payAccounts.length === 0 && unitAmount > 0 && (
+              <div style={{ margin: '0 0 12px', padding: '16px 14px', borderRadius: 14, border: '1px solid var(--border)', background: 'var(--card)', textAlign: 'center' }}>
+                <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--teal-text)', marginBottom: 6 }}>Monto a pagar</div>
+                <div style={{ fontFamily: 'var(--font-display, Montserrat, sans-serif)', fontSize: 32, fontWeight: 700, lineHeight: 1.05, color: '#173D2E' }}>
+                  {sym} {(unitAmount * (qtyCfg.allow ? qty : 1)).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--muted, #6B7A72)', marginTop: 8 }}>Deposita a la cuenta que te indicó {selectedOrg.name}.</div>
               </div>
             )}
             {!needsPick && payAccounts.length > 0 && (
@@ -931,7 +962,6 @@ export default function GuestSubmit() {
               </div>
               </>)}
             </form>
-            {v2 && <div style={{ height: 150 }} aria-hidden="true" />}
             </>)}
           </>
         )}

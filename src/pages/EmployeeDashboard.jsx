@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { bankNamesForCountry, DEFAULT_COUNTRY } from '../lib/banks'
-import { isPlausibleTransactionDate } from '../lib/dateSanity'
+import { isPlausibleTransactionDate, dateConcern } from '../lib/dateSanity'
 import Spinner from '../components/Spinner'
 import { IconDoc } from '../components/icons'
 import { Link } from 'react-router-dom'
@@ -87,6 +87,8 @@ export default function EmployeeDashboard() {
       if (!off && data?.signedUrl && /\.(jpe?g|png|webp|heic|heif|gif)$/i.test(evidencePath)) setPreviewUrl(data.signedUrl)
     })
     if (aiStatus === 'idle') { setAiStatus('done'); setAiMessage('Recuperamos lo que estabas registrando. Revísalo antes de enviar.') }
+    const c = dateConcern(form.transaction_date)
+    if (c) setDateWarning(c.kind === 'future' ? 'La fecha es posterior a hoy — revísala.' : `La fecha es de hace ${c.daysAgo} días — confirma que sea correcta.`)
     if (!fileName) setFileName('comprobante')
     return () => { off = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -341,6 +343,10 @@ export default function EmployeeDashboard() {
 
     if (!form.amount || Number(form.amount) <= 0) {
       setError('Ingresa un monto válido.')
+      return
+    }
+    if (dateConcern(form.transaction_date)?.kind === 'future') {
+      setError('La fecha del comprobante no puede ser posterior a hoy. Revísala.')
       return
     }
     setSavedLink(null)

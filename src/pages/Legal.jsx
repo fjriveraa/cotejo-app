@@ -58,7 +58,7 @@ export function Privacy() {
       <p>Dentro de una empresa, cada persona ve solo lo que su rol permite (propietario, colaborador, sucursal, etc.).</p>
 
       <h2>Cuánto tiempo los guardamos</h2>
-      <p>Mientras la cuenta o la empresa estén activas. Si eliminas tu cuenta desde <em>Ajustes → Eliminar mi cuenta</em>, se borran tus datos personales; los registros de pago que pertenecen a una empresa se conservan para su contabilidad, sin tu cuenta.</p>
+      <p>Mientras la cuenta o la empresa estén activas. Si eliminas tu cuenta desde <em>Ajustes → Eliminar mi cuenta</em>, se borran tus datos personales (correo, nombre, teléfono, identificación y fotos de asistencia); los pagos y registros que pertenecen a una empresa se conservan para su contabilidad, sin tus datos.</p>
 
       <h2>Tus derechos</h2>
       <p>Puedes pedirnos ver, corregir o borrar tus datos escribiendo a <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. Respondemos en un máximo de 15 días.</p>

@@ -162,8 +162,9 @@ export default function Settings() {
           <>
             <p style={{ fontSize: 13, opacity: 0.7, marginTop: 0, marginBottom: 12 }}>
               Esto elimina tu acceso a Cotejo por completo{orgs.length > 0 ? ` y a ${orgs.length === 1 ? 'la empresa' : `las ${orgs.length} empresas`} donde participas` : ''}.
-              Es permanente y no se puede deshacer. Tu historial de pagos ya registrados se conserva (no se borra),
-              pero tu cuenta deja de poder acceder a él.
+              Es permanente y no se puede deshacer. Se borran tus datos personales: correo, nombre, teléfono,
+              identificación y fotos de asistencia. Los pagos y registros que pertenecen a la empresa se conservan
+              para su contabilidad, sin tus datos.
             </p>
             <button
               type="button"
