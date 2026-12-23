@@ -10,6 +10,7 @@ import { canonicalBank, bankColor, NO_BANK } from '../lib/bankGroups'
 import { useDialog } from '../hooks/useDialog'
 import { BankHint } from '../components/ReceiptAlerts'
 import { hnDateOf, hnToday } from '../lib/dates'
+import { userMessage } from '../lib/friendlyErrors'
 
 function ViewEvidence({ path }) {
   const [open, setOpen] = useState(false)
@@ -43,7 +44,7 @@ function ForensicsCheck({ submissionId, existingScore, existingLabel, onChecked 
     })
     setLoading(false)
     if (fnError || data?.error) {
-      setError(data?.error || fnError?.message || 'No se pudo analizar el comprobante.')
+      setError(data?.error || userMessage(fnError, 'No se pudo analizar el comprobante.'))
       return
     }
     onChecked?.(data)
@@ -298,7 +299,7 @@ export default function GuestQueue({ embedded = false }) {
       .order('created_at', { ascending: false })
       .limit(1000)
     setArchiveLoading(false)
-    if (archiveFetchError) setArchiveError(archiveFetchError.message)
+    if (archiveFetchError) setArchiveError(userMessage(archiveFetchError))
     else setArchive(data || [])
   }
 
@@ -310,7 +311,7 @@ export default function GuestQueue({ embedded = false }) {
       supabase.rpc('guest_branch_matches', { p_organization_id: membership.organization_id })
     ])
     setLoading(false)
-    if (error) setError(error.message)
+    if (error) setError(userMessage(error))
     else setItems(data || [])
     // ¿Cuáles llegaron por una carpeta conectada? (extra: si falla, no se marca)
     const ids = (data || []).map((x) => x.submission_id).filter(Boolean)
@@ -359,7 +360,7 @@ export default function GuestQueue({ embedded = false }) {
     })
     if (error) {
       setBusyId(null)
-      setError(error.message)
+      setError(userMessage(error))
       return
     }
     setLeavingId(item.submission_id)
@@ -384,7 +385,7 @@ export default function GuestQueue({ embedded = false }) {
     const { error } = await supabase.rpc('discard_guest_submission', { p_submission_id: item.submission_id, p_reason: null })
     if (error) {
       setBusyId(null)
-      setError(error.message)
+      setError(userMessage(error))
       return
     }
     setLeavingId(item.submission_id)

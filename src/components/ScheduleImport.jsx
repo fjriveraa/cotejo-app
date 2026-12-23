@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import * as XLSX from 'xlsx'
 import { supabase } from '../lib/supabase'
 import { formatDateLong } from '../lib/attendance'
+import { userMessage } from '../lib/friendlyErrors'
 
 // Importar un horario hecho en cualquier formato (foto, captura, PDF o Excel).
 // 1) La función parse-schedule lo lee con IA y devuelve turnos normalizados.
@@ -95,7 +96,7 @@ export default function ScheduleImport({ orgId, employees, branches, onClose, on
       setTruncated(!!data.truncated)
       setStep('review')
     } catch (e) {
-      setError(e.message || 'No se pudo leer el archivo')
+      setError(userMessage(e, 'No se pudo leer el archivo'))
       setStep('pick')
     }
   }
@@ -132,7 +133,7 @@ export default function ScheduleImport({ orgId, employees, branches, onClose, on
     }))
     const offRows = offReady.map((d) => ({ membership_id: empMap[d.employee], work_date: d.date }))
     const { data, error: err } = await supabase.rpc('import_attendance_schedule', { p_organization_id: orgId, p_rows: rows, p_days_off: offRows })
-    if (err) { setError(err.message); setStep('review'); return }
+    if (err) { setError(userMessage(err)); setStep('review'); return }
     // Horario base opcional (solo las personas que el usuario marcó).
     for (const [n, on] of Object.entries(baseOn)) {
       const p = patterns[n]

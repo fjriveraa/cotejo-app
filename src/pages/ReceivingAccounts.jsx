@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import { bankNamesForCountry, DEFAULT_COUNTRY } from '../lib/banks'
 import { IconBuilding } from '../components/icons'
 import Loading from '../components/Loading'
+import { userMessage } from '../lib/friendlyErrors'
 
 const OTHER_BANK = '__other__'
 const emptyForm = { bank: '', bankOther: '', alias: '', last4: '', currency: 'HNL', accountNumber: '', holder: '', accountType: 'Ahorro', show: true }
@@ -44,7 +45,7 @@ export default function ReceivingAccounts() {
       .order('active', { ascending: false })
       .order('bank')
 
-    if (error) setError(error.message)
+    if (error) setError(userMessage(error))
     else setAccounts(data || [])
     setLoading(false)
   }
@@ -91,7 +92,7 @@ export default function ReceivingAccounts() {
     setSubmitting(false)
 
     if (error) {
-      setError(error.message)
+      setError(userMessage(error))
       return
     }
     setForm(emptyForm)
@@ -126,7 +127,7 @@ export default function ReceivingAccounts() {
     if (digits.length >= 4) patch.last4 = digits.slice(-4)
     const { error } = await supabase.from('receiving_accounts').update(patch).eq('id', acc.id)
     setBusyId(null)
-    if (error) { setDetMsg(error.message); return }
+    if (error) { setDetMsg(userMessage(error)); return }
     setDetMsg('✓ Guardado.')
     load()
   }
@@ -139,7 +140,7 @@ export default function ReceivingAccounts() {
       .update({ active: !account.active })
       .eq('id', account.id)
     setBusyId(null)
-    if (error) setError(error.message)
+    if (error) setError(userMessage(error))
     else load()
   }
 

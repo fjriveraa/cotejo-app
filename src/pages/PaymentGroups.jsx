@@ -8,6 +8,7 @@ import { useAuth } from '../hooks/useAuth'
 import { SkeletonPaymentList } from '../components/Skeleton'
 import { IconUsers } from '../components/icons'
 import { money } from '../lib/settlement'
+import { userMessage } from '../lib/friendlyErrors'
 
 // Plantillas: cada tipo de cobro arranca ya armado. En residenciales y torres
 // se crean solas las casas o apartamentos (Casa 1, Casa 2…), cada una con su
@@ -70,7 +71,7 @@ export default function PaymentGroups() {
     try {
       res = await supabase.rpc('list_payment_groups', { p_organization_id: membership.organization_id })
       // Un corte momentáneo de internet se reintenta una vez antes de avisar.
-      if (res.error && /load failed|failed to fetch|network/i.test(res.error.message || '')) {
+      if (res.error && /load failed|failed to fetch|network|sin conexión/i.test(res.error.message || '')) {
         await new Promise((r) => setTimeout(r, 1200))
         res = await supabase.rpc('list_payment_groups', { p_organization_id: membership.organization_id })
       }
@@ -84,7 +85,7 @@ export default function PaymentGroups() {
       setParentOf(map)
     } catch { /* sin anidar si falla */ }
     setLoading(false)
-    if (res.error) setError(/load failed|failed to fetch|network/i.test(res.error.message || '') ? 'No se pudo cargar por la conexión. Toca Reintentar.' : res.error.message)
+    if (res.error) setError(/load failed|failed to fetch|network|sin conexión/i.test(res.error.message || '') ? 'No se pudo cargar por la conexión. Toca Reintentar.' : res.error.message)
     else setGroups(res.data || [])
   }
 
@@ -102,7 +103,7 @@ export default function PaymentGroups() {
     })
     if (error) {
       setCreating(false)
-      setError(error.message)
+      setError(userMessage(error))
       return
     }
     const newId = (Array.isArray(created) ? created[0] : created)?.group_id

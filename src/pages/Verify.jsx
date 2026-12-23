@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { hashFile, computePerceptualHash } from '../lib/fileHash'
+import { userMessage } from '../lib/friendlyErrors'
 
 const STATUS_LABELS = {
   unverified: { label: 'Sin verificar', color: '#53635A' },
@@ -134,7 +135,7 @@ export default function Verify() {
       setSuccess(true)
       refreshMemberships()
     } catch (err) {
-      setError(err.message || 'No se pudo enviar la verificación.')
+      setError(userMessage(err, 'No se pudo enviar la verificación.'))
     } finally {
       setLoading(false)
     }

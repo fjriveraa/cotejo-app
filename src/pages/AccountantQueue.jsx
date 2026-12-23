@@ -12,6 +12,7 @@ import { useToast } from '../hooks/useToast'
 
 import { formatWhen } from '../lib/when'
 import ReceiptAlerts, { BankHint, receiptWarnings } from '../components/ReceiptAlerts'
+import { userMessage } from '../lib/friendlyErrors'
 
 const STATUS_LABELS = {
   pending: 'Pendiente',
@@ -86,7 +87,7 @@ export function EvidenceModal({ payment, onClose }) {
         // mostraba igual que "nunca se adjuntó un comprobante" — un mensaje
         // engañoso cuando el archivo sí existe. Ahora se distingue: sin
         // ruta guardada vs. error al cargarlo (con opción de reintentar).
-        if (error) setLoadError(error.message || 'No se pudo cargar el comprobante.')
+        if (error) setLoadError(userMessage(error, 'No se pudo cargar el comprobante.'))
         else setSignedUrl(data?.signedUrl ?? null)
         setLoadingUrl(false)
       }
@@ -458,7 +459,7 @@ export default function AccountantQueue({ embedded = false }) {
       .order('transaction_date', { ascending: true, nullsFirst: false })
 
     if (error) {
-      setError(error.message)
+      setError(userMessage(error))
     } else {
       setPayments(data || [])
       loadHistoryChecks(data || [])

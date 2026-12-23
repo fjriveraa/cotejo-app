@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import BackButton from '../components/BackButton'
 import { IconBuilding, IconBriefcase } from '../components/icons'
+import { userMessage } from '../lib/friendlyErrors'
 
 // Quien ya tiene una cuenta puede crear otra (personal o de empresa) sin
 // cerrar sesión. Antes el mensaje decía "puedes agregar la otra después"
@@ -27,7 +28,7 @@ export default function NewAccount() {
       p_org_type: kind
     })
     setLoading(false)
-    if (err) { setError(err.message || 'No se pudo crear la cuenta.'); return }
+    if (err) { setError(userMessage(err, 'No se pudo crear la cuenta.')); return }
     await refreshMemberships()
     if (data?.organization_id) switchOrg(data.organization_id)
     navigate('/')

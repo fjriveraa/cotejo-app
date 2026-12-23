@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import BackButton from '../components/BackButton'
+import { userMessage } from '../lib/friendlyErrors'
 
 const ROLE_LABELS = {
   empleado: 'Colaborador',
@@ -32,7 +33,7 @@ export default function Directory() {
     const { data, error } = await supabase.rpc('search_organizations', { p_query: q })
     setLoading(false)
     setSearched(true)
-    if (error) setError(error.message)
+    if (error) setError(userMessage(error))
     else setResults(data || [])
   }
 
@@ -44,7 +45,7 @@ export default function Directory() {
     const { error } = await supabase.rpc('request_to_join', { p_organization_id: org.organization_id, p_role: role })
     setBusyOrgId(null)
     if (error) {
-      setError(error.message || 'No se pudo enviar la solicitud.')
+      setError(userMessage(error, 'No se pudo enviar la solicitud.'))
       return
     }
     setMessage(`Solicitud enviada a ${org.name}. El dueño la tiene que aprobar.`)

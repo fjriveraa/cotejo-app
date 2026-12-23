@@ -5,6 +5,8 @@ import { getCanonicalOrigin } from '../lib/appUrl'
 import Spinner from '../components/Spinner'
 import SocialButtons from '../components/SocialButtons'
 import { authErrorMessage } from '../lib/authErrors'
+import { userMessage } from '../lib/friendlyErrors'
+import LegalNote from '../components/LegalNote'
 
 export default function Login() {
   const { signInWithPassword, signInWithOAuth } = useAuth()
@@ -37,7 +39,7 @@ export default function Login() {
     const { error, cancelled } = await signInWithOAuth(provider, `${getCanonicalOrigin()}/`)
     if (error || cancelled) {
       setOauthLoading(false)
-      if (error) setError(`No se pudo continuar con ${provider === 'apple' ? 'Apple' : 'Google'}.${error.message ? ' (' + error.message + ')' : ''}`)
+      if (error) setError(`No se pudo continuar con ${provider === 'apple' ? 'Apple' : 'Google'}.${userMessage(error, '') ? ' ' + userMessage(error, '') : ' Intenta de nuevo.'}`)
     }
     // Web: el navegador redirige a Google y vuelve solo. App: la sesión
     // llega por onAuthStateChange.
@@ -80,6 +82,7 @@ export default function Login() {
           </button>
         </form>
         <SocialButtons onGoogle={() => handleSocial('google')} onApple={() => handleSocial('apple')} loading={oauthLoading} />
+        <LegalNote action="ingresar" />
         <p style={{ marginTop: 16, fontSize: 13, opacity: 0.7 }}>
           ¿Aún no tienes cuenta? <Link to="/registro">Crear cuenta</Link>
         </p>

@@ -5,6 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 import PushPrompt from '../components/PushPrompt'
 import { hondurasDateStr, formatDateLong, addDays, mondayOf, weekLabel, formatTime } from '../lib/attendance'
 import Loading from '../components/Loading'
+import { userMessage } from '../lib/friendlyErrors'
 
 const DAY_NAMES = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const hm = (t) => (t ? t.slice(0, 5) : '')
@@ -28,7 +29,7 @@ export default function MySchedule() {
     setLoading(true)
     supabase.rpc('my_schedule', { p_organization_id: orgId, p_from: monday, p_to: addDays(monday, 6) }).then(({ data: d, error: err }) => {
       setLoading(false)
-      if (err) { setError(err.message); return }
+      if (err) { setError(userMessage(err)); return }
       setError(null)
       setData(d)
     })

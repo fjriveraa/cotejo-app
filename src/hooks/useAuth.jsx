@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { clearStored } from './useDraft'
 import { getCanonicalOrigin, isNativeApp } from '../lib/appUrl'
 import { nativeSignIn } from '../lib/nativeAuth'
+import { userMessage } from '../lib/friendlyErrors'
 
 const AuthContext = createContext(null)
 const PENDING_ACTION_KEY = 'cotejo_pending_action'
@@ -196,7 +197,7 @@ export function AuthProvider({ children }) {
       if (error) {
         console.error('Error cargando membresías:', error)
         setMemberships([])
-        setMembershipError(error.message || 'Error desconocido al cargar tu cuenta.')
+        setMembershipError(userMessage(error, 'Error desconocido al cargar tu cuenta.'))
         setLoadingMembership(false)
         return
       }
@@ -214,7 +215,7 @@ export function AuthProvider({ children }) {
               console.error('Error ejecutando acción pendiente:', pendingError)
               clearPendingAction()
               setMemberships([])
-              setMembershipError(pendingError.message || 'No se pudo completar tu registro.')
+              setMembershipError(userMessage(pendingError, 'No se pudo completar tu registro.'))
               setLoadingMembership(false)
               return
             }

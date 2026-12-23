@@ -8,6 +8,7 @@ import Switch from '../components/Switch'
 import {
   isBiometricSupported, isBiometricEnabled, enableBiometricLock, disableBiometricLock
 } from '../lib/biometric'
+import { userMessage } from '../lib/friendlyErrors'
 
 const DELETE_CONFIRM_WORD = 'ELIMINAR'
 
@@ -91,7 +92,7 @@ export default function Settings() {
       showToast('Tu cuenta fue eliminada', { tone: 'success' })
       await signOut()
     } catch (err) {
-      setDeleteError(err.message || 'No se pudo eliminar la cuenta')
+      setDeleteError(userMessage(err, 'No se pudo eliminar la cuenta'))
       setDeleting(false)
     }
   }

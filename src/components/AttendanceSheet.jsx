@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import AttendanceQr from './AttendanceQr'
 import { EVENT_LABELS, BUTTON_LABELS, NO_PHOTO_EVENTS, lunchRemainingSeconds, formatClock, formatTime, hondurasDateStr, formatMinutes } from '../lib/attendance'
 import Loading from './Loading'
+import { userMessage } from '../lib/friendlyErrors'
 
 // Hoja inferior del botón "Marcar".
 //  - Si la empresa habilitó la marcación directa: botones de lo que toca
@@ -33,7 +34,7 @@ export default function AttendanceSheet({ orgId, onClose }) {
     const { error: err } = await supabase.rpc('self_record_attendance', {
       p_organization_id: orgId, p_event_type: ev, p_photo_path: null
     })
-    if (err) { setError(err.message); setMode('buttons'); loadStatus(); return }
+    if (err) { setError(userMessage(err)); setMode('buttons'); loadStatus(); return }
     setMode('buttons')
     await loadStatus()
   }
@@ -121,12 +122,12 @@ export default function AttendanceSheet({ orgId, onClose }) {
               const uid = u?.user?.id
               const path = `${orgId}/self/${uid}/${hondurasDateStr()}-${crypto.randomUUID()}.jpg`
               const { error: upErr } = await supabase.storage.from('attendance-photos').upload(path, blob, { contentType: 'image/jpeg' })
-              if (upErr) { setError('No se pudo subir la foto: ' + upErr.message); setMode('camera'); return }
+              if (upErr) { setError('No se pudo subir la foto: ' + userMessage(upErr)); setMode('camera'); return }
               const { data, error: err } = await supabase.rpc('self_record_attendance', {
                 p_organization_id: orgId, p_event_type: pendingEvent, p_photo_path: path,
                 p_lat: geo?.lat ?? null, p_lng: geo?.lng ?? null, p_accuracy: geo?.accuracy ?? null
               })
-              if (err) { setError(err.message); setMode('buttons'); loadStatus(); return }
+              if (err) { setError(userMessage(err)); setMode('buttons'); loadStatus(); return }
               setResult(data)
               setMode('done')
               loadStatus()

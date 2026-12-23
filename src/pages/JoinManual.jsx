@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import BackButton from '../components/BackButton'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
+import { userMessage } from '../lib/friendlyErrors'
 
 export default function JoinManual() {
   const { switchOrg, refreshMemberships } = useAuth()
@@ -22,7 +23,7 @@ export default function JoinManual() {
     const { data, error } = await supabase.rpc('join_via_invite_token_input', { p_input: input.trim() })
     setLoading(false)
     if (error) {
-      setError(error.message || 'No se pudo vincular tu cuenta con ese enlace.')
+      setError(userMessage(error, 'No se pudo vincular tu cuenta con ese enlace.'))
       return
     }
     // Deja la empresa recién unida como la "activa" y vuelve al inicio.

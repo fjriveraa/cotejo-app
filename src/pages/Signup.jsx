@@ -8,6 +8,8 @@ import SocialButtons from '../components/SocialButtons'
 import Loading from '../components/Loading'
 import { readAfterAuth } from '../lib/afterAuth'
 import { displayName } from '../lib/names'
+import { userMessage } from '../lib/friendlyErrors'
+import LegalNote from '../components/LegalNote'
 
 export default function Signup() {
   const { session, membership, loadingMembership, signUpWithPassword, signInWithOAuth, switchOrg, refreshMemberships } = useAuth()
@@ -74,7 +76,7 @@ export default function Signup() {
     })
     setLoading(false)
     if (error) {
-      setError(error.message || 'No se pudo crear la empresa.')
+      setError(userMessage(error, 'No se pudo crear la empresa.'))
       return
     }
     if (data?.organization_id) switchOrg(data.organization_id)
@@ -110,7 +112,7 @@ export default function Signup() {
     if (error || cancelled) {
       clearPendingAction()
       setOauthLoading(false)
-      if (error) setError(`No se pudo continuar con ${providerName}.${error.message ? ' (' + error.message + ')' : ''}`)
+      if (error) setError(`No se pudo continuar con ${providerName}.${userMessage(error, '') ? ' ' + userMessage(error, '') : ' Intenta de nuevo.'}`)
     }
   }
 
@@ -156,7 +158,7 @@ export default function Signup() {
 
     if (signUpError) {
       clearPendingAction()
-      setError(signUpError.message || 'No se pudo crear la cuenta.')
+      setError(userMessage(signUpError, 'No se pudo crear la cuenta.'))
       return
     }
 
@@ -294,6 +296,7 @@ export default function Signup() {
           <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading}>
             {loading && <Spinner />}{loading ? 'Creando...' : duplicateWarning ? 'Continuar de todas formas' : connectFor ? 'Crear cuenta y conectar' : 'Crear mi empresa'}
           </button>
+          <LegalNote action="crear tu cuenta" />
         </form>
         {!session && (
           <SocialButtons

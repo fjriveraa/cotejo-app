@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { dateLabel, todayKey } from '../lib/installments'
 import { useDialog } from '../hooks/useDialog'
 import { displayName } from '../lib/names'
+import { userMessage } from '../lib/friendlyErrors'
 
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
@@ -55,7 +56,7 @@ export function MemberEditSheet({ member, contact, link, groupDefault, onClose, 
     setBusy(true)
     const { error: err } = await supabase.rpc('disconnect_payment_link', { p_link_id: link.link_id })
     setBusy(false)
-    if (err) { setError(err.message); return }
+    if (err) { setError(userMessage(err)); return }
     onSaved()
   }
 
@@ -75,7 +76,7 @@ export function MemberEditSheet({ member, contact, link, groupDefault, onClose, 
       p_reminders_opt_out: !remind
     })
     setBusy(false)
-    if (err) { setError(err.message); return }
+    if (err) { setError(userMessage(err)); return }
     onSaved()
   }
 
@@ -155,7 +156,7 @@ export function BillingCard({ group, billing, withEmail, total, onSaved }) {
     const r = b.error ? null : await supabase.rpc('set_group_reminders', { p_group_id: group.group_id, p_enabled: on, p_timing: timing })
     setBusy(false)
     const err = b.error || r?.error
-    if (err) { setInfo({ error: err.message }); return }
+    if (err) { setInfo({ error: userMessage(err) }); return }
     setInfo({ ok: 'Guardado.' })
     onSaved()
   }

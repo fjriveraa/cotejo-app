@@ -4,6 +4,8 @@ import { useAuth } from '../hooks/useAuth'
 import { getCanonicalOrigin } from '../lib/appUrl'
 import Spinner from '../components/Spinner'
 import SocialButtons from '../components/SocialButtons'
+import { userMessage } from '../lib/friendlyErrors'
+import LegalNote from '../components/LegalNote'
 
 // Paso 1 del registro: solo la cuenta (correo y contraseña, Google o Apple).
 // El tipo de uso (personal o empresarial) se elige justo después, en la
@@ -34,7 +36,7 @@ export default function CreateAccount() {
     const { data, error: signUpError } = await signUpWithPassword(email, password)
     setLoading(false)
     if (signUpError) {
-      setError(signUpError.message || 'No se pudo crear la cuenta.')
+      setError(userMessage(signUpError, 'No se pudo crear la cuenta.'))
       return
     }
     // Con sesión activa, la app muestra sola la pantalla de tipo de uso.
@@ -47,7 +49,7 @@ export default function CreateAccount() {
     const { error: oErr, cancelled } = await signInWithOAuth(provider, `${getCanonicalOrigin()}/`)
     if (oErr || cancelled) {
       setOauthLoading(false)
-      if (oErr) setError(`No se pudo continuar con ${provider === 'apple' ? 'Apple' : 'Google'}.${oErr.message ? ' (' + oErr.message + ')' : ''}`)
+      if (oErr) setError(`No se pudo continuar con ${provider === 'apple' ? 'Apple' : 'Google'}.${userMessage(oErr, '') ? ' ' + userMessage(oErr, '') : ' Intenta de nuevo.'}`)
     }
   }
 
@@ -98,6 +100,7 @@ export default function CreateAccount() {
           <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading}>
             {loading && <Spinner />}{loading ? 'Creando...' : 'Crear cuenta'}
           </button>
+          <LegalNote action="crear tu cuenta" />
         </form>
         <SocialButtons
           onGoogle={() => handleSocial('google')}

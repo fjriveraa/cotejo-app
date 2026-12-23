@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import BackButton from '../components/BackButton'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
+import { userMessage } from '../lib/friendlyErrors'
 
 export default function Autonomo() {
   const { session, switchOrg, refreshMemberships } = useAuth()
@@ -38,7 +39,7 @@ export default function Autonomo() {
     })
     setLoading(false)
     if (error) {
-      setError(error.message || 'No se pudo crear tu perfil.')
+      setError(userMessage(error, 'No se pudo crear tu perfil.'))
       return
     }
     if (data?.organization_id) switchOrg(data.organization_id)

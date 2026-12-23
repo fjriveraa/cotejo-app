@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { sameName } from './SaveDestination'
+import { userMessage } from '../lib/friendlyErrors'
 
 // Mueve un comprobante registrado:
 //   kind 'pago'  -> a una carpeta de Mis pagos (de esta u otra de mis empresas)
@@ -52,7 +53,7 @@ export default function MovePaymentSheet({ payment, kind, memberships, currentOr
       if (rErr) throw rErr
       onDone(orgId)
     } catch (err) {
-      setError(err.message || 'No se pudo mover.')
+      setError(userMessage(err, 'No se pudo mover.'))
       setBusy(false)
     }
   }

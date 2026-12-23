@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { IconUsers, IconMail, IconInbox, IconBuilding, IconChart, IconShield } from '../components/icons'
 import { useDialog } from '../hooks/useDialog'
+import { userMessage } from '../lib/friendlyErrors'
 
 const OWNER_ROLES = ['propietario', 'admin']
 
@@ -46,7 +47,7 @@ export default function CompanyHub() {
     })
     setDeletingOrg(false)
     if (error) {
-      setDeleteError(error.message)
+      setDeleteError(userMessage(error))
       return
     }
     refreshMemberships()
@@ -71,7 +72,7 @@ export default function CompanyHub() {
     })
     setSavingEmail(false)
     if (error) {
-      setEmailError(error.message)
+      setEmailError(userMessage(error))
       return
     }
     setEditingEmail(false)

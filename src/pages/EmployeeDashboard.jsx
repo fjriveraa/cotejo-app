@@ -28,6 +28,7 @@ const emptyForm = {
 import { formatWhen } from '../lib/when'
 import { useStoredState } from '../hooks/useDraft'
 import ReceiptAlerts from '../components/ReceiptAlerts'
+import { userMessage } from '../lib/friendlyErrors'
 
 const STATUS_TEXT = {
   pending: 'Pendiente',
@@ -402,7 +403,7 @@ export default function EmployeeDashboard() {
         clearAfterSave()
       } catch (err) {
         console.error(err)
-        setError(err.message || 'No se pudo registrar en el grupo.')
+        setError(userMessage(err, 'No se pudo registrar en el grupo.'))
       } finally {
         setSubmitting(false)
       }
@@ -448,7 +449,7 @@ export default function EmployeeDashboard() {
       clearAfterSave()
     } catch (err) {
       console.error(err)
-      setError(err.message || 'No se pudo registrar el pago.')
+      setError(userMessage(err, 'No se pudo registrar el pago.'))
     } finally {
       setSubmitting(false)
     }

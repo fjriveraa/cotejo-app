@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import Loading from './Loading'
+import { userMessage } from '../lib/friendlyErrors'
 
 // Visor de comprobantes dentro de la app. Antes se abría la URL firmada con
 // window.open, y en la app del iPhone eso saca a la persona al navegador.
@@ -19,7 +20,7 @@ export default function EvidenceViewer({ bucket, path, onClose }) {
     supabase.storage.from(bucket).download(path).then(({ data, error: dlError }) => {
       if (cancelled) return
       if (dlError || !data) {
-        setError(dlError?.message || 'No se pudo abrir el comprobante.')
+        setError(userMessage(dlError, 'No se pudo abrir el comprobante.'))
         return
       }
       const pdf = data.type === 'application/pdf' || /\.pdf$/i.test(path)

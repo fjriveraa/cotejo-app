@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth'
 import PushPrompt from '../components/PushPrompt'
 import { EVENT_LABELS, CORRECTABLE_EVENTS, TZ, hondurasDateStr, formatTime, formatDateLong, addDays, monthKey, monthLabel, formatMinutes } from '../lib/attendance'
 import Loading from '../components/Loading'
+import { userMessage } from '../lib/friendlyErrors'
 
 export default function MyAttendance() {
   const { membership } = useAuth()
@@ -163,7 +164,7 @@ function CorrectionForm({ orgId, onDone }) {
     })
     setBusy(false)
     if (error) {
-      setMsg({ ok: false, text: error.message })
+      setMsg({ ok: false, text: userMessage(error) })
       return
     }
     setMsg({ ok: true, text: 'Solicitud enviada. Tu supervisor la revisará.' })

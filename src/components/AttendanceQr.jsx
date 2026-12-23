@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { supabase } from '../lib/supabase'
+import { userMessage } from '../lib/friendlyErrors'
 
 // QR de un solo uso (vale 45 s). Se renueva solo ANTES de vencer (8 s antes) y,
 // si por cualquier motivo llegara a vencer o la pantalla estuvo en segundo
@@ -22,7 +23,7 @@ export default function AttendanceQr({ orgId, size = 260 }) {
     const { data, error: err } = await supabase.rpc('issue_attendance_code', { p_organization_id: orgId })
     busyRef.current = false
     if (err) {
-      setError(err.message)
+      setError(userMessage(err))
       // Reintenta en 5 s (por ejemplo, si se cayó la señal un momento).
       clearTimeout(timerRef.current)
       timerRef.current = setTimeout(issue, 5000)

@@ -10,6 +10,8 @@ import { dateLabel, todayKey } from '../lib/installments'
 import { useStoredState, clearStored } from '../hooks/useDraft'
 import { guestDraftKey, clearReceiptFields, evidenceBelongsTo } from '../lib/receiptDraft'
 import { hnMonthKey } from '../lib/dates'
+import { userMessage } from '../lib/friendlyErrors'
+import LegalNote from '../components/LegalNote'
 
 const emptyForm = {
   submitterName: '',
@@ -262,7 +264,7 @@ export default function GuestSubmit() {
     setError(null)
     const { data, error } = await supabase.rpc('public_search_organizations_for_payment', { p_query: query.trim() })
     setSearching(false)
-    if (error) setError(error.message)
+    if (error) setError(userMessage(error))
     else setResults(data || [])
   }
 
@@ -369,7 +371,7 @@ export default function GuestSubmit() {
       if (stale()) return
       console.error('Error subiendo comprobante:', err)
       setAiStatus('error')
-      setAiMessage(`No se pudo subir tu foto (${err?.message || 'error desconocido'}). Revisa tu conexión e intenta de nuevo, o prueba con otra foto.`)
+      setAiMessage(`No se pudo subir tu foto. ${userMessage(err, 'Revisa tu conexión e intenta de nuevo, o prueba con otra foto.')}`)
       return
     }
 
@@ -514,7 +516,7 @@ export default function GuestSubmit() {
       clearStored(draftKey)
       navigate(`/comprobante/estado/${data.tracking_token}`)
     } catch (err) {
-      setError(err.message || 'No se pudo enviar tu comprobante.')
+      setError(userMessage(err, 'No se pudo enviar tu comprobante.'))
     } finally {
       setSubmitting(false)
     }
@@ -925,6 +927,7 @@ export default function GuestSubmit() {
                 >
                   {submitting && <Spinner />}{submitting ? 'Enviando...' : inReviewMode ? 'Confirmar y enviar' : 'Enviar comprobante'}
                 </button>
+                <LegalNote action="enviar" style={{ marginTop: 8 }} />
               </div>
               </>)}
             </form>
@@ -945,6 +948,7 @@ export default function GuestSubmit() {
                 <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, borderRadius: 10, background: 'rgba(255,255,255,0.18)', color: '#fff', fontSize: 12, fontWeight: 600 }}>2</span>
                 Ya deposité · Subir comprobante
               </label>
+              <LegalNote action="enviar tu comprobante" style={{ marginTop: 6, fontSize: 11 }} />
             </div>
           </div>
         )}

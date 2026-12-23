@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { exportReportToExcel } from '../lib/exportExcel'
 import { hnToday as todayISO, hnDaysAgo as daysAgoISO } from '../lib/dates'
+import { userMessage } from '../lib/friendlyErrors'
 
 export default function Reports() {
   const { membership } = useAuth()
@@ -49,7 +50,7 @@ export default function Reports() {
 
       setLastCount((payments?.length || 0) + (guestSubmissions?.length || 0))
     } catch (err) {
-      setError(err.message || 'No se pudo generar el archivo.')
+      setError(userMessage(err, 'No se pudo generar el archivo.'))
     } finally {
       setGenerating(false)
     }

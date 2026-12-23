@@ -12,6 +12,7 @@ import {
   EVENT_LABELS, CORRECTABLE_EVENTS, hondurasDateStr, formatTime, formatDateLong, addDays, mondayOf,
   monthKey, monthLabel, weekKey, weekLabel, formatMinutes, summarize
 } from '../lib/attendance'
+import { userMessage } from '../lib/friendlyErrors'
 
 const OWNER_ROLES = ['propietario', 'admin']
 const SUPERVISE_ROLES = ['propietario', 'admin', 'supervisor']
@@ -136,7 +137,7 @@ function ReportTab({ orgId, orgName, employees, branches, canSupervise }) {
     })
     if (seq !== reqSeq.current) return
     setLoading(false)
-    if (err) { setError(err.message); return }
+    if (err) { setError(userMessage(err)); return }
     setRows(data || [])
   }, [orgId, from, to, employeeId, branchId])
   const canExport = !loading && !error && rows.length > 0
@@ -435,7 +436,7 @@ function DayDetail({ orgId, row, canEdit, onClose, onChanged }) {
       p_organization_id: orgId, p_membership_id: row.membership_id, p_work_date: row.work_date
     })
     setLoading(false)
-    if (err) { setError(err.message); return }
+    if (err) { setError(userMessage(err)); return }
     setPunches(data || [])
   }, [orgId, row])
 
@@ -452,7 +453,7 @@ function DayDetail({ orgId, row, canEdit, onClose, onChanged }) {
     })
     if (!reason) return
     const { error: err } = await supabase.rpc('void_attendance_punch', { p_punch_id: p.punch_id, p_reason: reason })
-    if (err) { setError(err.message); return }
+    if (err) { setError(userMessage(err)); return }
     await load()
     onChanged()
   }
@@ -527,7 +528,7 @@ function AddPunch({ orgId, row, onDone }) {
       p_event_type: type, p_time: time, p_reason: reason
     })
     setBusy(false)
-    if (err) { setError(err.message); return }
+    if (err) { setError(userMessage(err)); return }
     onDone()
   }
 
@@ -577,7 +578,7 @@ function ScheduleTab({ orgId, employees: allEmployees, branches, canEdit, onEmpl
   const [showHidden, setShowHidden] = useState(false)
   async function setIncluded(mid, value) {
     const { error: err } = await supabase.rpc('set_attendance_included', { p_organization_id: orgId, p_membership_id: mid, p_included: value })
-    if (err) { setError(err.message); return }
+    if (err) { setError(userMessage(err)); return }
     onEmployeesChanged?.()
   }
   const [span, setSpan] = useState('semana') // semana | mes
@@ -613,7 +614,7 @@ function ScheduleTab({ orgId, employees: allEmployees, branches, canEdit, onEmpl
     setVacs(vacData || [])
     setProfiles(prof || [])
     setLoading(false)
-    if (err) { setError(err.message); setItems([]); return }
+    if (err) { setError(userMessage(err)); setItems([]); return }
     setItems(data || [])
   }, [orgId, from, to])
 
@@ -665,7 +666,7 @@ function ScheduleTab({ orgId, employees: allEmployees, branches, canEdit, onEmpl
     const { data, error: err } = await supabase.rpc('copy_attendance_week', {
       p_organization_id: orgId, p_from_monday: addDays(from, -7), p_to_monday: from
     })
-    if (err) { setError(err.message); return }
+    if (err) { setError(userMessage(err)); return }
     setMsg(`Se copiaron ${data} turnos de la semana anterior (lo que ya estaba asignado no se tocó).`)
     load()
   }
@@ -926,11 +927,11 @@ function ProfileEditor({ orgId, branches, edit, onClose, onSaved, onRemove }) {
       p_start_time: mode === 'fijo' ? start : null, p_work_days: mode === 'fijo' ? days : null,
       p_daily_hours: hours === '' ? null : Number(hours), p_branch_id: branchId || null
     })
-    if (err) { setBusy(false); setError(err.message); return }
+    if (err) { setBusy(false); setError(userMessage(err)); return }
     // Verifica que de verdad quedó guardado antes de cerrar.
     const { data: check, error: checkErr } = await supabase.rpc('list_attendance_profiles', { p_organization_id: orgId })
     setBusy(false)
-    if (checkErr) { setError(checkErr.message); return }
+    if (checkErr) { setError(userMessage(checkErr)); return }
     if (!(check || []).some((x) => x.membership_id === edit.membership_id)) {
       setError('No se pudo confirmar el guardado. Inténtalo de nuevo o recarga la página.')
       return
@@ -942,7 +943,7 @@ function ProfileEditor({ orgId, branches, edit, onClose, onSaved, onRemove }) {
     setBusy(true)
     const { error: err } = await supabase.rpc('clear_attendance_profile', { p_organization_id: orgId, p_membership_id: edit.membership_id })
     setBusy(false)
-    if (err) { setError(err.message); return }
+    if (err) { setError(userMessage(err)); return }
     onSaved()
   }
 
@@ -1023,7 +1024,7 @@ function ScheduleEditor({ orgId, branches, edit, onClose, onSaved }) {
       p_organization_id: orgId, p_membership_id: edit.membership_id, p_dates: dates, p_action: action, ...extra
     })
     setBusy(false)
-    if (err) { setError(`${err.message} No se guardó ningún día; inténtalo de nuevo.`); return }
+    if (err) { setError(`${userMessage(err)} No se guardó ningún día; inténtalo de nuevo.`); return }
     onSaved()
   }
 
@@ -1106,7 +1107,7 @@ function CorrectionsTab({ orgId, canReview }) {
     const { data, error: err } = await supabase.rpc('list_attendance_corrections', { p_organization_id: orgId, p_status: status })
     if (seq !== reqSeq.current) return
     setLoading(false)
-    if (err) { setError(err.message); return }
+    if (err) { setError(userMessage(err)); return }
     setList(data || [])
   }, [orgId, status])
 
@@ -1128,7 +1129,7 @@ function CorrectionsTab({ orgId, canReview }) {
     setBusyId(c.correction_id)
     const { error: err } = await supabase.rpc('review_attendance_correction', { p_correction_id: c.correction_id, p_approve: approve, p_notes: notes })
     setBusyId(null)
-    if (err) { setError(err.message); return }
+    if (err) { setError(userMessage(err)); return }
     load()
   }
 
@@ -1178,7 +1179,7 @@ function BranchesCard({ orgId, branches, onChanged }) {
     setError(null)
     const { error: err } = await supabase.rpc('save_branch', { p_organization_id: orgId, ...args })
     setBusy(false)
-    if (err) { setError(err.message); return false }
+    if (err) { setError(userMessage(err)); return false }
     onChanged()
     return true
   }
@@ -1229,7 +1230,7 @@ function ConfigTab({ orgId, branches, onBranchesChanged }) {
       supabase.rpc('get_attendance_settings', { p_organization_id: orgId }),
       supabase.rpc('list_attendance_devices', { p_organization_id: orgId })
     ])
-    if (s.error) setError(s.error.message); else setSettings(s.data)
+    if (s.error) setError(userMessage(s.error)); else setSettings(s.data)
     if (!d.error) setDevices(d.data || [])
   }, [orgId])
 
@@ -1249,7 +1250,7 @@ function ConfigTab({ orgId, branches, onBranchesChanged }) {
       p_photo_kiosk: settings.photo_kiosk !== false
     })
     setBusy(false)
-    if (err) { setError(err.message); return }
+    if (err) { setError(userMessage(err)); return }
     setError(null)
     setMsg('Reglas guardadas. Aplican a los reportes desde ahora (también a los días anteriores al consultarlos).')
   }
@@ -1257,7 +1258,7 @@ function ConfigTab({ orgId, branches, onBranchesChanged }) {
   async function deactivate(d) {
     if (!(await dialog.confirm({ title: `¿Desactivar "${d.name}"?`, message: 'Dejará de poder registrar marcas.', confirmLabel: 'Desactivar', danger: true }))) return
     const { error: err } = await supabase.rpc('deactivate_attendance_device', { p_device_id: d.device_id })
-    if (err) { setError(err.message); return }
+    if (err) { setError(userMessage(err)); return }
     load()
   }
 

@@ -5,6 +5,7 @@ import { IconUsers } from '../components/icons'
 import { INVITE_ROLES, roleLabel } from '../lib/roles'
 import Loading from '../components/Loading'
 import { useDialog } from '../hooks/useDialog'
+import { userMessage } from '../lib/friendlyErrors'
 
 
 function ViewIdDoc({ path }) {
@@ -55,7 +56,7 @@ function OrgTeam({ membership: myMembership }) {
       p_is_public: nextValue
     })
     setVisibilityBusy(false)
-    if (error) setError(error.message)
+    if (error) setError(userMessage(error))
     else refreshMemberships()
   }
 
@@ -64,7 +65,7 @@ function OrgTeam({ membership: myMembership }) {
     setLoading(true)
     setError(null)
     const { data, error } = await supabase.rpc('list_team_members', { p_organization_id: myMembership.organization_id })
-    if (error) setError(error.message)
+    if (error) setError(userMessage(error))
     else setMembers(data || [])
     setLoading(false)
   }
@@ -81,7 +82,7 @@ function OrgTeam({ membership: myMembership }) {
     setError(null)
     const { error } = await supabase.rpc('remove_team_member', { p_membership_id: m.membership_id })
     setBusyId(null)
-    if (error) setError(error.message)
+    if (error) setError(userMessage(error))
     else loadMembers()
   }
 
@@ -90,7 +91,7 @@ function OrgTeam({ membership: myMembership }) {
     setError(null)
     const { error } = await supabase.rpc('reactivate_team_member', { p_membership_id: m.membership_id })
     setBusyId(null)
-    if (error) setError(error.message)
+    if (error) setError(userMessage(error))
     else loadMembers()
   }
 
@@ -106,7 +107,7 @@ function OrgTeam({ membership: myMembership }) {
     setPendingReloj(null)
     const { error } = await supabase.rpc('update_member_role', { p_membership_id: m.membership_id, p_new_role: newRole, p_branch_id: newRole === 'marcador' ? (branchId || branches[0]?.id || null) : null })
     setBusyId(null)
-    if (error) setError(error.message)
+    if (error) setError(userMessage(error))
     else loadMembers()
   }
 

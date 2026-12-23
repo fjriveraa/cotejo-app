@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import EvidenceViewer from '../components/EvidenceViewer'
 import { IconShield } from '../components/icons'
 import Loading from '../components/Loading'
+import { userMessage } from '../lib/friendlyErrors'
 
 const METHOD_LABELS = {
   documentos_legales: 'Escritura / RTN / identificación',
@@ -38,7 +39,7 @@ export default function AdminVerifications() {
     setError(null)
     const { data, error } = await supabase.rpc('list_pending_verifications')
     setLoading(false)
-    if (error) setError(error.message)
+    if (error) setError(userMessage(error))
     else setItems(data || [])
   }
 
@@ -52,7 +53,7 @@ export default function AdminVerifications() {
     })
     setBusyId(null)
     if (error) {
-      setError(error.message)
+      setError(userMessage(error))
       return
     }
     load()

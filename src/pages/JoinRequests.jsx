@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { IconCheckCircle } from '../components/icons'
 import Loading from '../components/Loading'
+import { userMessage } from '../lib/friendlyErrors'
 
 const ROLE_LABELS = {
   empleado: 'Colaborador',
@@ -27,7 +28,7 @@ export default function JoinRequests() {
     setError(null)
     const { data, error } = await supabase.rpc('list_join_requests')
     setLoading(false)
-    if (error) setError(error.message)
+    if (error) setError(userMessage(error))
     else setRequests(data || [])
   }
 
@@ -42,7 +43,7 @@ export default function JoinRequests() {
     })
     setBusyId(null)
     if (error) {
-      setError(error.message)
+      setError(userMessage(error))
       return
     }
     load()

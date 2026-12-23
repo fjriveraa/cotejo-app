@@ -16,6 +16,7 @@ import { displayName } from '../lib/names'
 import { useStoredState, clearStored } from '../hooks/useDraft'
 import { money, sumByCurrencyLabel } from '../lib/settlement'
 import { hnMonthKey } from '../lib/dates'
+import { userMessage } from '../lib/friendlyErrors'
 
 // Personas conectadas con la carpeta de pagos de quien paga: member_id → { link_id, payer_name }.
 const LinksCtx = createContext({})
@@ -357,7 +358,7 @@ function AddMemberForm({ groupId, onAdded }) {
     })
     setBusy(false)
     if (error) {
-      setError(error.message)
+      setError(userMessage(error))
       return
     }
     setDisplayName('')
@@ -467,7 +468,7 @@ function ImportMembersForm({ groupId, organizationId, onImported }) {
       setFileStatus(`✓ ${rows.length} persona(s) leídas de la imagen. Revisa la lista antes de importar: la IA puede equivocarse en nombres poco claros.`)
     } catch (err) {
       console.error('Error importando archivo:', err)
-      setFileStatus(err.message || 'No se pudo leer el archivo. Prueba con otro, o pega la lista a mano.')
+      setFileStatus(userMessage(err, 'No se pudo leer el archivo. Prueba con otro, o pega la lista a mano.'))
     }
   }
 
@@ -651,7 +652,7 @@ function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel
     })
     setBusy(false)
     if (error) {
-      setError(error.message)
+      setError(userMessage(error))
       return
     }
     clearStored(`grp:${groupId}:reg`)
@@ -848,7 +849,7 @@ export default function PaymentGroupDetail() {
     ])
     setLoading(false)
     if (groupError || memberError) {
-      setError(groupError?.message || memberError?.message)
+      setError(userMessage(groupError) || userMessage(memberError))
       return
     }
     setGroup(groupData?.[0] || null)
@@ -913,10 +914,10 @@ export default function PaymentGroupDetail() {
     })
     if (!err && editCur !== (members[0]?.currency || 'HNL')) {
       const { error: cErr } = await supabase.rpc('set_payment_group_currency', { p_group_id: groupId, p_currency: editCur })
-      if (cErr) { setManageBusy(false); setError(cErr.message); return }
+      if (cErr) { setManageBusy(false); setError(userMessage(cErr)); return }
     }
     setManageBusy(false)
-    if (err) { setError(err.message); return }
+    if (err) { setError(userMessage(err)); return }
     setEditing(false)
     load()
   }
@@ -925,7 +926,7 @@ export default function PaymentGroupDetail() {
     setMsgBusy(true); setMsgInfo(null)
     const { error: err } = await supabase.rpc('set_payment_group_message', { p_group_id: groupId, p_message: msgDraft })
     setMsgBusy(false)
-    if (err) { setMsgInfo({ error: err.message }); return }
+    if (err) { setMsgInfo({ error: userMessage(err) }); return }
     setShareMsg(msgDraft.trim())
     setMsgInfo({ ok: msgDraft.trim() ? 'Mensaje guardado.' : 'Mensaje quitado.' })
   }
@@ -934,7 +935,7 @@ export default function PaymentGroupDetail() {
     setQtyBusy(true); setQtyInfo(null)
     const { error: err } = await supabase.rpc('set_payment_group_quantity', { p_group_id: groupId, p_allow: qtyOn, p_label: qtyLabel, p_max: Number(qtyMax) || 10 })
     setQtyBusy(false)
-    setQtyInfo(err ? { error: err.message } : { ok: 'Guardado.' })
+    setQtyInfo(err ? { error: userMessage(err) } : { ok: 'Guardado.' })
   }
 
   async function toggleArchive() {
@@ -947,7 +948,7 @@ export default function PaymentGroupDetail() {
     setManageBusy(true)
     const { error: e } = await supabase.rpc('set_payment_group_active', { p_group_id: groupId, p_active: !archiving })
     setManageBusy(false)
-    if (e) { setError(e.message); return }
+    if (e) { setError(userMessage(e)); return }
     load()
   }
 
@@ -959,7 +960,7 @@ export default function PaymentGroupDetail() {
       else if (kind === 'pdf') await saveOrShareFile(await reportToPdf(report), reportFilename(report, 'pdf'))
       else await saveOrShareFile(reportToXlsx(report), reportFilename(report, 'xlsx'))
     } catch (err) {
-      setReportError(err?.message || 'No se pudo generar el informe.')
+      setReportError(userMessage(err, 'No se pudo generar el informe.'))
     }
     setReportBusy(null)
   }
@@ -983,7 +984,7 @@ export default function PaymentGroupDetail() {
       setPkgLabel(''); setPkgAmount(''); setPkgOpen(false)
       await load()
     } catch (err) {
-      setPkgError(err?.message || 'No se pudo crear el subgrupo.')
+      setPkgError(userMessage(err, 'No se pudo crear el subgrupo.'))
     }
     setPkgBusy(false)
   }
@@ -996,7 +997,7 @@ export default function PaymentGroupDetail() {
       p_option_label: parentInfo.label || null
     })
     setParentBusy(false)
-    if (e) { setParentMsg(e.message); return }
+    if (e) { setParentMsg(userMessage(e)); return }
     setParentMsg('✓ Guardado.')
     load()
   }
@@ -1027,7 +1028,7 @@ export default function PaymentGroupDetail() {
       await saveImages([...images, ...added])
       if (files.length > room) setImgError(`Solo se agregaron ${room}: el máximo es ${MAX_GROUP_IMAGES}.`)
     } catch (err) {
-      setImgError(err?.message || 'No se pudo subir la imagen.')
+      setImgError(userMessage(err, 'No se pudo subir la imagen.'))
     }
     setImgBusy(false)
   }
@@ -1035,7 +1036,7 @@ export default function PaymentGroupDetail() {
   async function removeImage(path) {
     if (!(await dialog.confirm({ title: '¿Quitar esta imagen del grupo?', confirmLabel: 'Quitar', danger: true }))) return
     setImgError(null)
-    try { await saveImages(images.filter((p) => p !== path)) } catch (err) { setImgError(err?.message || 'No se pudo quitar.') }
+    try { await saveImages(images.filter((p) => p !== path)) } catch (err) { setImgError(userMessage(err, 'No se pudo quitar.')) }
   }
 
   async function deleteGroup() {
@@ -1052,7 +1053,7 @@ export default function PaymentGroupDetail() {
     setManageBusy(true)
     const { error: e } = await supabase.rpc('delete_payment_group', { p_group_id: groupId })
     setManageBusy(false)
-    if (e) { setError(e.message); return }
+    if (e) { setError(userMessage(e)); return }
     navigate('/grupos')
   }
 

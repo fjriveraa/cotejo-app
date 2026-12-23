@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import Loading from '../components/Loading'
+import { userMessage } from '../lib/friendlyErrors'
 
 export default function MyIdentification() {
   const { user } = useAuth()
@@ -58,7 +59,7 @@ export default function MyIdentification() {
       setDocFile(null)
       setSuccess(true)
     } catch (err) {
-      setError(err.message || 'No se pudo guardar tu identificación.')
+      setError(userMessage(err, 'No se pudo guardar tu identificación.'))
     } finally {
       setSaving(false)
     }

@@ -20,6 +20,7 @@ import {
 import {
   isNativePushSupported, getNativePushStatus, registerNativePush, unregisterNativePush
 } from '../lib/nativePush'
+import { userMessage } from '../lib/friendlyErrors'
 
 const IS_NATIVE = Capacitor.isNativePlatform()
 
@@ -146,7 +147,7 @@ export default function TopBar() {
         // mientras se activa por primera vez en distintos navegadores; una
         // vez confirmado que funciona en todos lados, esto vuelve a un
         // mensaje genérico.
-        showToast(`No se pudo activar: ${err?.name || ''} ${err?.message || 'error desconocido'}`, { tone: 'error', duration: 6000 })
+        showToast(`No se pudo activar. ${userMessage(err, 'Inténtalo de nuevo.')}`, { tone: 'error', duration: 6000 })
       }
     } finally {
       setPushBusy(false)
@@ -211,7 +212,7 @@ export default function TopBar() {
   const canOperateKiosk = attOn && membership && ['propietario', 'admin', 'supervisor'].includes(membership.role)
   async function handleEnableAttendance() {
     const { error } = await supabase.rpc('set_attendance_enabled', { p_organization_id: membership.organization_id, p_enabled: true })
-    if (error) { showToast(error.message || 'No se pudo activar', { tone: 'error' }); return }
+    if (error) { showToast(userMessage(error, 'No se pudo activar'), { tone: 'error' }); return }
     await refreshMemberships()
     showToast('Asistencia activada', { tone: 'success' })
     navigate('/asistencia')

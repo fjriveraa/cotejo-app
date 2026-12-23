@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth'
 import { EVENT_LABELS, BUTTON_LABELS, formatTime, hondurasDateStr, formatMinutes } from '../lib/attendance'
 import Loading from '../components/Loading'
 import { useDialog } from '../hooks/useDialog'
+import { userMessage } from '../lib/friendlyErrors'
 
 // Pantalla del dispositivo de la sucursal (tableta o teléfono fijo). El
 // empleado muestra su QR frente a la cámara; en el mismo instante se guarda
@@ -72,7 +73,7 @@ export default function AttendanceKiosk() {
     if (!orgId) return
     const { data, error } = await supabase.rpc('list_attendance_devices', { p_organization_id: orgId })
     setLoadingDevices(false)
-    if (error) { setSetupError(error.message); return }
+    if (error) { setSetupError(userMessage(error)); return }
     // Un reloj de sucursal solo ve los dispositivos de su propia sucursal.
     const scope = membership?.role === 'marcador' ? membership?.branch_scope : null
     setDevices((data || []).filter((d) => d.active && (!scope?.length || scope.includes(d.branch_id))))
@@ -143,7 +144,7 @@ function DeviceSetup({ orgId, devices, branches, isOwner, onChoose, onCreated })
       p_organization_id: orgId, p_branch_id: branchId, p_name: name
     })
     setBusy(false)
-    if (err) { setError(err.message); return }
+    if (err) { setError(userMessage(err)); return }
     await onCreated()
     onChoose(data)
   }
@@ -309,7 +310,7 @@ function Scanner({ orgId, device, settings, onChangeDevice }) {
       p_device_id: device.device_id, p_code: code, p_event_type: eventType, p_photo_path: photoPath
     })
     if (error) {
-      setMessage(error.message)
+      setMessage(userMessage(error))
       setState('error')
       setTimeout(reset, 4500)
       return
@@ -324,7 +325,7 @@ function Scanner({ orgId, device, settings, onChangeDevice }) {
     const photo = settings?.photo_kiosk === false ? null : await grabPhoto()
     const { data, error } = await supabase.rpc('peek_attendance_code', { p_device_id: device.device_id, p_code: code })
     if (error) {
-      setMessage(error.message)
+      setMessage(userMessage(error))
       setState('error')
       setTimeout(reset, 4000)
       return

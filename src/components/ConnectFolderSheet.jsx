@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import Spinner from './Spinner'
 import { displayName } from '../lib/names'
+import { userMessage } from '../lib/friendlyErrors'
 
 const NEW = '__new__'
 
@@ -65,7 +66,7 @@ export default function ConnectFolderSheet({ token, preview, onClose, onConnecte
       p_new_member_name: memberId === NEW ? memberName.trim() : null
     })
     setSaving(false)
-    if (e) { setError(e.message || 'No se pudo conectar.'); return }
+    if (e) { setError(userMessage(e, 'No se pudo conectar.')); return }
     onConnected({ orgId, groupId: data.group_id })
   }
 

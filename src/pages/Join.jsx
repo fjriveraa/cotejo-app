@@ -7,6 +7,7 @@ import Spinner from '../components/Spinner'
 import SocialButtons from '../components/SocialButtons'
 import Loading from '../components/Loading'
 import { authErrorMessage } from '../lib/authErrors'
+import { userMessage } from '../lib/friendlyErrors'
 
 const ROLE_LABELS = {
   empleado: 'Colaborador',
@@ -45,7 +46,7 @@ export default function Join() {
     if (error || cancelled) {
       clearPendingAction()
       setOauthLoading(false)
-      if (error) setError(`No se pudo continuar con ${provider === 'apple' ? 'Apple' : 'Google'}.${error.message ? ' (' + error.message + ')' : ''}`)
+      if (error) setError(`No se pudo continuar con ${provider === 'apple' ? 'Apple' : 'Google'}.${userMessage(error, '') ? ' ' + userMessage(error, '') : ' Intenta de nuevo.'}`)
     }
   }
 
@@ -68,7 +69,7 @@ export default function Join() {
     const { data, error: joinError } = await supabase.rpc('join_via_invite', { p_token: token })
     setJoining(false)
     if (joinError) {
-      setError(joinError.message || 'No se pudo completar la vinculación.')
+      setError(userMessage(joinError, 'No se pudo completar la vinculación.'))
       return
     }
     // Deja esta empresa (a la que se acaba de unir, pudiendo ya tener otras)
@@ -89,7 +90,7 @@ export default function Join() {
       setLoading(false)
       if (signUpError) {
         clearPendingAction()
-        setError(signUpError.message || 'No se pudo crear la cuenta.')
+        setError(userMessage(signUpError, 'No se pudo crear la cuenta.'))
         return
       }
       if (!data?.session) {

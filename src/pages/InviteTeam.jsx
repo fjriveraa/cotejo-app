@@ -5,6 +5,7 @@ import { getCanonicalOrigin } from '../lib/appUrl'
 import { IconLink } from '../components/icons'
 import { INVITE_ROLES, roleLabel } from '../lib/roles'
 import Loading from '../components/Loading'
+import { userMessage } from '../lib/friendlyErrors'
 
 // Por enlace solo se invita a colaboradores.
 const ROLE_LABELS = {
@@ -49,7 +50,7 @@ function EmailInviteSection({ organizationId }) {
     setLoading(true)
     const { data, error } = await supabase.rpc('list_email_invites', { p_organization_id: organizationId })
     setLoading(false)
-    if (error) setError(error.message)
+    if (error) setError(userMessage(error))
     else setInvites(data || [])
   }
 
@@ -68,7 +69,7 @@ function EmailInviteSection({ organizationId }) {
     })
     setSubmitting(false)
     if (error) {
-      setError(error.message)
+      setError(userMessage(error))
       return
     }
     setMessage(
@@ -86,7 +87,7 @@ function EmailInviteSection({ organizationId }) {
     const { error } = await supabase.rpc('revoke_email_invite', { p_invite_id: invite.invite_id })
     setBusyId(null)
     if (error) {
-      setError(error.message)
+      setError(userMessage(error))
       return
     }
     load()
@@ -181,7 +182,7 @@ export default function InviteTeam() {
       .eq('organization_id', membership.organization_id)
       .order('created_at', { ascending: false })
 
-    if (error) setError(error.message)
+    if (error) setError(userMessage(error))
     else setLinks(data || [])
     setLoading(false)
   }
@@ -196,7 +197,7 @@ export default function InviteTeam() {
     })
     setCreatingRole(null)
     if (error) {
-      setError(error.message)
+      setError(userMessage(error))
       return
     }
     loadLinks()
@@ -208,7 +209,7 @@ export default function InviteTeam() {
       .from('invite_links')
       .update({ active: !link.active })
       .eq('id', link.id)
-    if (error) setError(error.message)
+    if (error) setError(userMessage(error))
     else loadLinks()
   }
 

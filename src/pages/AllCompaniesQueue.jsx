@@ -6,6 +6,7 @@ import { isPlausibleTransactionDate, parseLocalDate } from '../lib/dateSanity'
 import { EvidenceModal, EvidenceThumb, friendlyRpcError } from './AccountantQueue'
 import { SkeletonPaymentList } from '../components/Skeleton'
 import { IconCheckCircle, IconDoc, IconSearch, IconClose } from '../components/icons'
+import { userMessage } from '../lib/friendlyErrors'
 
 const QUEUE_ROLES = ['contador', 'propietario', 'supervisor', 'admin', 'auditor']
 
@@ -81,7 +82,7 @@ export default function AllCompaniesQueue() {
       })
     )
     const firstError = results.find((r) => r.err)
-    if (firstError) setError(firstError.err.message)
+    if (firstError) setError(userMessage(firstError.err))
     setPayments(results.flatMap((r) => r.rows))
     setLoading(false)
   }
@@ -125,7 +126,7 @@ export default function AllCompaniesQueue() {
       })
     )
     const firstError = results.find((r) => r.err)
-    if (firstError) setError(firstError.err.message)
+    if (firstError) setError(userMessage(firstError.err))
     const merged = results.flatMap((r) => r.rows).sort((a, b) => new Date(b.verified_at) - new Date(a.verified_at))
     setConfirmedPayments(merged)
     setLoadingConfirmed(false)

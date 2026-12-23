@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { finishGoogleWeb } from '../lib/googleWeb'
 import { supabase } from '../lib/supabase'
+import { userMessage } from '../lib/friendlyErrors'
 
 // Google devuelve aquí al usuario (cotejo.net/auth/google) con un id_token.
 // Se canjea por la sesión de Supabase y se vuelve a donde estaba.
@@ -18,7 +19,7 @@ export default function GoogleCallback() {
         ? redirectTo
         : '/'
       if (cancelled) return window.location.replace(safe.includes('/join/') ? safe : '/login')
-      if (error) return setError(error.message || 'No se pudo entrar con Google.')
+      if (error) return setError(userMessage(error, 'No se pudo entrar con Google.'))
       window.location.replace(safe)
     })
   }, [])
