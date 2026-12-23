@@ -1,4 +1,3 @@
--- PENDIENTE: no aplicado aún, falta el sí de Fernando.
 -- Un usuario no puede cambiar la empresa de un pago directamente (la app nunca
 -- lo hace). Así nadie que esté en dos empresas puede llevar un pago, con su
 -- archivo, a la otra. Las funciones internas y la administración (que corren
