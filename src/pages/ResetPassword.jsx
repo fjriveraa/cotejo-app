@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { supabase, isRecoverySession, clearRecovery } from '../lib/supabase'
 import { authErrorMessage } from '../lib/authErrors'
 import Spinner from '../components/Spinner'
 
@@ -19,10 +19,12 @@ export default function ResetPassword() {
     const hash = new URLSearchParams(window.location.hash.slice(1))
     const query = new URLSearchParams(window.location.search)
     if (hash.get('error') || query.get('error')) { setReady(false); return }
-    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY' || session) setReady(true)
+    // Solo con una sesión que vino del enlace del correo; una sesión normal
+    // abierta no basta para cambiar la contraseña sin la actual.
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (isRecoverySession(session)) setReady(true)
     })
-    supabase.auth.getSession().then(({ data }) => { if (data.session) setReady(true) })
+    supabase.auth.getSession().then(({ data }) => { if (isRecoverySession(data.session)) setReady(true) })
     const t = setTimeout(() => setReady((r) => (r === null ? false : r)), 6000)
     return () => { sub.subscription.unsubscribe(); clearTimeout(t) }
   }, [])
@@ -41,6 +43,7 @@ export default function ResetPassword() {
         : authErrorMessage(err))
       return
     }
+    clearRecovery()
     setDone(true)
     setTimeout(() => navigate('/', { replace: true }), 1500)
   }
