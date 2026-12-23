@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import * as XLSX from 'xlsx'
 import { scheduleToPng, tableToPng, saveOrShareImage, rangeText } from '../lib/scheduleImage'
@@ -117,21 +117,29 @@ function ReportTab({ orgId, orgName, employees, branches, canSupervise }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [detail, setDetail] = useState(null)
+  // Solo vale la respuesta del último filtro pedido: si llega tarde una
+  // anterior, se ignora (antes quedaba el filtro B con los datos de A).
+  const reqSeq = useRef(0)
 
   const [from, to] = periodRange(period, customFrom, customTo)
 
   const load = useCallback(async () => {
     if (!orgId) return
+    const seq = ++reqSeq.current
     setLoading(true)
     setError(null)
+    // Al cambiar el filtro, lo anterior deja de valer: no se muestra ni se descarga.
+    setRows([])
     const { data, error: err } = await supabase.rpc('attendance_report', {
       p_organization_id: orgId, p_from: from, p_to: to,
       p_membership_id: employeeId || null, p_branch_id: branchId || null
     })
+    if (seq !== reqSeq.current) return
     setLoading(false)
     if (err) { setError(err.message); return }
     setRows(data || [])
   }, [orgId, from, to, employeeId, branchId])
+  const canExport = !loading && !error && rows.length > 0
 
   useEffect(() => { load() }, [load])
 
@@ -146,6 +154,7 @@ function ReportTab({ orgId, orgName, employees, branches, canSupervise }) {
   }, [rows, view])
 
   function exportExcel() {
+    if (!canExport) return
     const detailRows = [...rows].sort((a, b) => (a.work_date < b.work_date ? -1 : 1)).map((r) => ({
       Fecha: r.work_date,
       Empleado: r.employee_name,
@@ -188,6 +197,7 @@ function ReportTab({ orgId, orgName, employees, branches, canSupervise }) {
   }
 
   async function exportImage() {
+    if (!canExport) return
     const sorted = [...rows].sort((a, b) => (a.work_date < b.work_date ? -1 : 1))
     const ids = new Set(rows.map((r) => r.membership_id))
     const hm = (m) => `${Math.floor((m || 0) / 60)}:${String(Math.round((m || 0) % 60)).padStart(2, '0')}`
@@ -270,8 +280,8 @@ function ReportTab({ orgId, orgName, employees, branches, canSupervise }) {
         <div className="att-foot">
           <span className="range">Del {from ? formatDateLong(from).toLowerCase() : '…'} al {to ? formatDateLong(to).toLowerCase() : '…'}</span>
           <span className="att-downloads">
-            <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '8px 12px' }} onClick={exportExcel} disabled={rows.length === 0}>Descargar Excel</button>
-            <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '8px 12px' }} onClick={exportImage} disabled={rows.length === 0}>Descargar imagen</button>
+            <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '8px 12px' }} onClick={exportExcel} disabled={!canExport}>Descargar Excel</button>
+            <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '8px 12px' }} onClick={exportImage} disabled={!canExport}>Descargar imagen</button>
           </span>
         </div>
       </div>
@@ -279,7 +289,7 @@ function ReportTab({ orgId, orgName, employees, branches, canSupervise }) {
       {error && <p className="error-text">{error}</p>}
       {loading ? (
         <Loading label="Cargando" />
-      ) : groups.length === 0 ? (
+      ) : error ? null : groups.length === 0 ? (
         <p style={{ opacity: 0.6, marginTop: 16 }}>No hay marcas en este período.</p>
       ) : (
         <div style={{ marginTop: 16, display: 'grid', gap: 10 }}>
@@ -586,20 +596,24 @@ function ScheduleTab({ orgId, employees: allEmployees, branches, canEdit, onEmpl
   const [importOpen, setImportOpen] = useState(false)
   const [view, setView] = useState('grid') // grid | branch | person
 
+  const reqSeq = useRef(0)
   const load = useCallback(async () => {
     if (!orgId) return
+    const seq = ++reqSeq.current
     setLoading(true)
+    setError(null)
     const [{ data, error: err }, { data: prof }, { data: offData }, { data: vacData }] = await Promise.all([
       supabase.rpc('list_attendance_schedule', { p_organization_id: orgId, p_from: from, p_to: to }),
       supabase.rpc('list_attendance_profiles', { p_organization_id: orgId }),
       supabase.rpc('list_attendance_days_off', { p_organization_id: orgId, p_from: from, p_to: to }),
       supabase.rpc('list_attendance_vacations', { p_organization_id: orgId, p_from: from, p_to: to })
     ])
+    if (seq !== reqSeq.current) return
     setOffs(offData || [])
     setVacs(vacData || [])
     setProfiles(prof || [])
     setLoading(false)
-    if (err) { setError(err.message); return }
+    if (err) { setError(err.message); setItems([]); return }
     setItems(data || [])
   }, [orgId, from, to])
 
@@ -621,6 +635,7 @@ function ScheduleTab({ orgId, employees: allEmployees, branches, canEdit, onEmpl
 
 
   async function downloadImage() {
+    if (loading || error) return
     const minsOf = (c) => {
       if (!c?.start_time || !c?.end_time) return 0
       const [h1, m1] = c.start_time.split(':').map(Number)
@@ -671,7 +686,7 @@ function ScheduleTab({ orgId, employees: allEmployees, branches, canEdit, onEmpl
         <div className="sched-actions">
           {canEdit && <button type="button" className="btn btn-primary" onClick={() => setImportOpen(true)}>Importar horario</button>}
           {canEdit && span === 'semana' && <button type="button" className="btn btn-secondary" onClick={copyPrevious}>Copiar semana anterior</button>}
-          <button type="button" className="btn btn-secondary" onClick={downloadImage}>Descargar imagen</button>
+          <button type="button" className="btn btn-secondary" onClick={downloadImage} disabled={loading || Boolean(error)}>Descargar imagen</button>
         </div>
       </div>
       <div className="att-seg att-seg-full" style={{ margin: '12px 0 0' }}>
@@ -1088,10 +1103,15 @@ function CorrectionsTab({ orgId, canReview }) {
   const [error, setError] = useState(null)
   const [busyId, setBusyId] = useState(null)
 
+  const reqSeq = useRef(0)
   const load = useCallback(async () => {
     if (!orgId) return
+    const seq = ++reqSeq.current
     setLoading(true)
+    setError(null)
+    setList([])
     const { data, error: err } = await supabase.rpc('list_attendance_corrections', { p_organization_id: orgId, p_status: status })
+    if (seq !== reqSeq.current) return
     setLoading(false)
     if (err) { setError(err.message); return }
     setList(data || [])
@@ -1127,7 +1147,7 @@ function CorrectionsTab({ orgId, canReview }) {
         ))}
       </div>
       {error && <p className="error-text">{error}</p>}
-      {loading ? <Loading label="Cargando" /> : list.length === 0 ? <p style={{ opacity: 0.6 }}>No hay solicitudes.</p> : (
+      {loading ? <Loading label="Cargando" /> : error ? null : list.length === 0 ? <p style={{ opacity: 0.6 }}>No hay solicitudes.</p> : (
         <div style={{ display: 'grid', gap: 8 }}>
           {list.map((c) => (
             <div key={c.correction_id} className="card">
