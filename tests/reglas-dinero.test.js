@@ -1,0 +1,94 @@
+// Pruebas de las reglas de dinero (auditoría P0). Correr: npm test
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { settleState, figures, tally, sumByCurrency, sumByCurrencyLabel, coveredInstallments } from '../src/lib/settlement.js'
+import { installmentState } from '../src/lib/installments.js'
+import { progressOf, currentMonthKey } from '../src/lib/outgoing.js'
+
+const nbsp = (s) => s.replace(/\s/g, ' ')
+
+test('1. Parcial: L100 + L100 sobre L1,000 no es pagado', () => {
+  const t = tally([{ amount: 100 }, { amount: 100 }], { currency: 'HNL' })
+  assert.equal(t.receipts, 2)
+  assert.equal(settleState({ required: 1000, confirmed: t.confirmed }), 'partial')
+})
+
+test('1. Parcial: L100 confirmado + L900 en revisión no es pagado', () => {
+  assert.equal(settleState({ required: 1000, confirmed: 100, review: 900 }), 'review')
+})
+
+test('1. Pagado solo cuando lo confirmado cubre el importe', () => {
+  assert.equal(settleState({ required: 1000, confirmed: 1000 }), 'paid')
+  assert.equal(settleState({ required: 1000, confirmed: 999.99 }), 'partial')
+  assert.equal(settleState({ required: null, confirmed: 10 }), 'paid')
+  assert.equal(settleState({ required: 1000 }), 'missing')
+})
+
+test('1. Cuotas: un abono no completa una cuota', () => {
+  assert.equal(coveredInstallments(999, 1000, 4), 0)
+  assert.equal(coveredInstallments(1000, 1000, 4), 1)
+  const s = installmentState({ expected_amount: 1000, confirmed_amount: 100, review_amount: 900 }, { installments: 4, firstDue: null })
+  assert.equal(s.paid, 0)
+  assert.equal(s.inReview, true)
+})
+
+test('1. Mis pagos: L1 no marca pagada una mensualidad de L1,000', () => {
+  const today = `${currentMonthKey()}-05`
+  const f = { mode: 'mensual', installment_amount: 1000, currency: 'HNL' }
+  const small = progressOf(f, [{ amount: 1, currency: 'HNL', paid_on: today }])
+  assert.equal(small.done, false)
+  const full = progressOf(f, [{ amount: 400, currency: 'HNL', paid_on: today }, { amount: 600, currency: 'HNL', paid_on: today }])
+  assert.equal(full.done, true)
+})
+
+test('2. Monedas: L400 + US$25 quedan separados', () => {
+  const by = sumByCurrency([{ amount: 400, currency: 'HNL' }, { amount: 25, currency: 'USD' }])
+  assert.deepEqual(by, { HNL: 400, USD: 25 })
+  assert.equal(nbsp(sumByCurrencyLabel(by)), 'L 400.00 + US$ 25.00')
+  const t = tally([{ amount: 400, currency: 'HNL' }, { amount: 25, currency: 'USD' }], { currency: 'HNL' })
+  assert.equal(t.confirmed, 400)
+  assert.deepEqual(t.other, { USD: 25 })
+})
+
+test('2. Carpetas: L1,000 no completa una obligación de US$1,000', () => {
+  const f = { mode: 'cuotas', installments: 1, installment_amount: 1000, currency: 'USD' }
+  const p = progressOf(f, [{ amount: 1000, currency: 'HNL' }])
+  assert.equal(p.done, false)
+  assert.equal(p.left, 1000)
+  assert.deepEqual(p.other, { HNL: 1000 })
+  assert.match(p.detail, /otra moneda/)
+})
+
+test('2. Cambiar la moneda de la carpeta no reinterpreta pagos guardados', () => {
+  const pays = [{ amount: 1000, currency: 'HNL' }]
+  const hnl = progressOf({ mode: 'cuotas', installments: 1, installment_amount: 1000, currency: 'HNL' }, pays)
+  const usd = progressOf({ mode: 'cuotas', installments: 1, installment_amount: 1000, currency: 'USD' }, pays)
+  assert.equal(hnl.done, true)
+  assert.equal(usd.done, false)
+})
+
+test('3. Indicadores separados: L100 confirmado + L900 en revisión', () => {
+  const f = figures({ required: 1000, confirmed: 100, review: 900, receipts: 2 })
+  assert.equal(f.confirmed, 100)
+  assert.equal(f.review, 900)
+  assert.equal(f.receipts, 2)
+  assert.equal(f.unconfirmedBalance, 900)
+  assert.equal(f.uncoveredBalance, 0)
+  assert.equal(f.state, 'review')
+})
+
+test('3. Informe (PDF/Excel): L100 confirmado + L900 en revisión no sale como L1,000 pagado', async () => {
+  const { reportRow, reportSection, reportTotals } = await import('../src/lib/groupReport.js')
+  const row = reportRow({ display_name: 'B', currency: 'HNL', required_amount: 1000, confirmed_amount: 100, review_amount: 900, submissions_count: 2, pay_state: 'review' })
+  assert.equal(row.confirmed, 100)
+  assert.equal(row.review, 900)
+  assert.equal(row.status, 'rev')
+  const other = reportRow({ display_name: 'C', currency: 'HNL', required_amount: 1000, confirmed_amount: 400, review_amount: 0, submissions_count: 2, pay_state: 'partial', other_currency: { USD: 25 } })
+  const sec = reportSection('Grupo', 1000, [row, other])
+  assert.equal(sec.confirmed, 500)
+  assert.equal(sec.review, 900)
+  assert.equal(sec.unconfirmedBalance, 1500)
+  assert.equal(sec.uncoveredBalance, 600)
+  assert.deepEqual(sec.other, { USD: 25 })
+  assert.equal(reportTotals([sec]).confirmed, 500)
+})

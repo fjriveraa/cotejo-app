@@ -1,10 +1,8 @@
+import { money, sumByCurrency, sumByCurrencyLabel, tally, CENT } from './settlement.js'
 // Cálculos de "Mis pagos" (carpetas de pagos que la cuenta hace), compartidos
 // entre la lista, el detalle y la página pública.
 
-export function money(amount, currency = 'HNL') {
-  const sym = currency === 'USD' ? 'US$' : 'L'
-  return `${sym} ${Number(amount || 0).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-}
+export { money }
 
 function monthKey(d) {
   return d.slice(0, 7)
@@ -24,9 +22,14 @@ export const MODE_LABELS = {
 // Devuelve lo que se muestra arriba de cada carpeta: título del avance, una
 // línea de detalle, el porcentaje (o null si no aplica) y si ya está completa.
 export function progressOf(folder, payments) {
-  const list = payments || []
-  const paid = list.reduce((t, p) => t + Number(p.amount || 0), 0)
   const cur = folder.currency || 'HNL'
+  // Solo cuenta lo que está en la moneda de la carpeta; lo demás se muestra aparte.
+  const all = payments || []
+  const list = all.filter((p) => (p.currency || 'HNL') === cur)
+  const { other } = tally(all, { currency: cur })
+  const otherLabel = Object.keys(other).length ? sumByCurrencyLabel(other) : null
+  const withOther = (t) => (otherLabel ? `${t} · además ${otherLabel} en otra moneda` : t)
+  const paid = list.reduce((t, p) => t + Number(p.amount || 0), 0)
 
   if (folder.mode === 'cuotas' && folder.installments) {
     const n = list.length
@@ -36,53 +39,70 @@ export function progressOf(folder, payments) {
     if (total) {
       // Con monto definido, el avance se mide en dinero: dos abonos pequeños
       // no son "la mitad" de un plan de cuatro pagos grandes.
-      const done = paid >= total - 0.005
+      const done = paid >= total - CENT
       const left = Math.max(0, total - paid)
-      const exact = list.every((p) => Math.abs(Number(p.amount || 0) - each) < 0.005)
+      const exact = list.every((p) => Math.abs(Number(p.amount || 0) - each) < CENT)
       return {
         headline: exact ? `${Math.min(n, N)} de ${N} pagos` : `${money(paid, cur)} de ${money(total, cur)}`,
-        detail: done
+        detail: withOther(done
           ? `Completado · ${money(paid, cur)} pagados`
           : exact
             ? `Pagado ${money(paid, cur)} · falta ${money(left, cur)}`
-            : `${n} ${n === 1 ? 'comprobante' : 'comprobantes'} · falta ${money(left, cur)}`,
+            : `${n} ${n === 1 ? 'comprobante' : 'comprobantes'} · falta ${money(left, cur)}`),
         pct: Math.min(100, (paid / total) * 100),
         done,
         left,
-        total
+        total,
+        other
       }
     }
     const done = n >= N
     const leftN = N - n
     return {
       headline: `${Math.min(n, N)} de ${N} pagos`,
-      detail: done
+      detail: withOther(done
         ? `Completado · ${money(paid, cur)} pagados`
-        : `Pagado ${money(paid, cur)} · ${leftN === 1 ? 'falta 1 pago' : `faltan ${leftN} pagos`}`,
+        : `Pagado ${money(paid, cur)} · ${leftN === 1 ? 'falta 1 pago' : `faltan ${leftN} pagos`}`),
       pct: Math.min(100, (n / N) * 100),
-      done
+      done,
+      other
     }
   }
 
   if (folder.mode === 'mensual') {
     const cm = currentMonthKey()
-    const thisMonth = list.some((p) => p.paid_on && monthKey(p.paid_on) === cm)
-    const months = new Set(list.filter((p) => p.paid_on).map((p) => monthKey(p.paid_on))).size
+    const each = Number(folder.installment_amount) || 0
+    // Un mes está pagado cuando lo pagado ese mes cubre la mensualidad
+    // (sin mensualidad definida, basta con un pago).
+    const perMonth = sumByMonth(list)
+    const covered = (k) => (each ? (perMonth[k] || 0) >= each - CENT : (perMonth[k] || 0) > 0)
+    const thisPaid = perMonth[cm] || 0
+    const thisMonth = covered(cm)
+    const months = Object.keys(perMonth).filter(covered).length
     return {
-      headline: thisMonth ? 'Este mes: pagado' : 'Este mes: pendiente',
-      detail: `${months} ${months === 1 ? 'mes pagado' : 'meses pagados'} · ${money(paid, cur)} en total`,
+      headline: thisMonth ? 'Este mes: pagado' : thisPaid > 0 ? `Este mes: ${money(thisPaid, cur)} de ${money(each, cur)}` : 'Este mes: pendiente',
+      detail: withOther(`${months} ${months === 1 ? 'mes pagado' : 'meses pagados'} · ${money(paid, cur)} en total`),
       pct: null,
       done: thisMonth,
-      monthly: true
+      monthly: true,
+      monthCovered: covered,
+      other
     }
   }
 
   return {
     headline: money(paid, cur),
-    detail: `${list.length} ${list.length === 1 ? 'comprobante' : 'comprobantes'}`,
+    detail: withOther(`${list.length} ${list.length === 1 ? 'comprobante' : 'comprobantes'}`),
     pct: null,
-    done: false
+    done: false,
+    other
   }
+}
+
+function sumByMonth(list) {
+  const by = {}
+  list.forEach((p) => { if (p.paid_on) { const k = monthKey(p.paid_on); by[k] = (by[k] || 0) + Number(p.amount || 0) } })
+  return by
 }
 
 export function formatPaidOn(d) {
@@ -111,10 +131,7 @@ export function monthLabel(key) {
 
 // Suma por moneda: "L 1,500.00 + US$ 20.00".
 export function sumLabel(list) {
-  const by = {}
-  list.forEach((p) => { by[p.currency || 'HNL'] = (by[p.currency || 'HNL'] || 0) + Number(p.amount || 0) })
-  const parts = Object.entries(by).map(([c, v]) => money(v, c))
-  return parts.length ? parts.join(' + ') : money(0)
+  return sumByCurrencyLabel(sumByCurrency(list))
 }
 
 // Agrupa pagos por mes (AAAA-MM). Con fillFrom, agrega los meses vacíos hasta el actual.

@@ -14,6 +14,7 @@ import { installmentState, dateLabel } from '../lib/installments'
 import { MemberEditSheet, BillingCard, reminderText } from '../components/GroupExtras'
 import { displayName } from '../lib/names'
 import { useStoredState, clearStored } from '../hooks/useDraft'
+import { money, sumByCurrencyLabel } from '../lib/settlement'
 
 // Personas conectadas con la carpeta de pagos de quien paga: member_id → { link_id, payer_name }.
 const LinksCtx = createContext({})
@@ -278,19 +279,20 @@ function WhatsAppShare({ link, text, phone, label = 'WhatsApp', big = false }) {
   )
 }
 
-function money(n, currency = 'HNL') {
-  return `${currency === 'USD' ? '$' : 'L'} ${Number(n || 0).toLocaleString('es-HN', { minimumFractionDigits: 2 })}`
-}
-
-// Estado del mes de una persona, en palabras claras.
+// Estado de una persona, en palabras claras. Las cifras siguen las reglas de
+// src/lib/settlement.js: "pagado" solo cuando lo confirmado cubre lo esperado,
+// y lo que llega en otra moneda se muestra aparte, sin sumarlo.
 function stateLine(m, groupDefault = null) {
-  const exp = m.expected_amount ?? groupDefault
-  const cur = m.paid_currency || 'HNL'
+  const cur = m.currency || m.paid_currency || 'HNL'
+  const exp = m.required_amount ?? m.expected_amount ?? groupDefault
   const qty = m.paid_quantity > 1 ? ` · ×${m.paid_quantity}` : ''
-  if (m.pay_state === 'paid') return `${money(m.confirmed_amount, cur)}${qty} · ${m.entry_method === 'manual' ? 'Registrado a mano' : 'Confirmado'}`
-  if (m.pay_state === 'review') return `${money(m.review_amount, cur)} en revisión${Number(m.confirmed_amount) > 0 ? ` · ${money(m.confirmed_amount, cur)} ya confirmado` : ''}`
-  if (m.pay_state === 'partial') return `Abonó ${money(m.confirmed_amount, cur)}${exp ? ` de ${money(exp, cur)}` : ''}`
-  return exp ? `Esperado: ${money(exp)}` : 'Sin monto esperado'
+  const other = m.other_currency && Object.keys(m.other_currency).length ? ` · además ${sumByCurrencyLabel(m.other_currency)} en otra moneda` : ''
+  let line
+  if (m.pay_state === 'paid') line = `${money(m.confirmed_amount, cur)}${qty} · ${m.entry_method === 'manual' ? 'Registrado a mano' : 'Confirmado'}`
+  else if (m.pay_state === 'review') line = `${money(m.review_amount, cur)} en revisión${Number(m.confirmed_amount) > 0 ? ` · ${money(m.confirmed_amount, cur)} confirmado` : ''}${exp ? ` de ${money(exp, cur)}` : ''}`
+  else if (m.pay_state === 'partial') line = `Abonó ${money(m.confirmed_amount, cur)}${exp ? ` de ${money(exp, cur)} · falta ${money(Math.max(0, exp - m.confirmed_amount), cur)}` : ''}`
+  else line = exp ? `Esperado: ${money(exp, cur)}` : 'Sin monto esperado'
+  return line + other
 }
 
 function lastMonths(n = 6) {
@@ -771,6 +773,7 @@ export default function PaymentGroupDetail() {
   const [qtyInfo, setQtyInfo] = useState(null)
   const [editName, setEditName] = useState('')
   const [editAmount, setEditAmount] = useState('')
+  const [editCur, setEditCur] = useState('HNL')
   const [group, setGroup] = useState(null)
   const [images, setImages] = useState([])
   const [kids, setKids] = useState([])
@@ -869,6 +872,7 @@ export default function PaymentGroupDetail() {
   function startEdit() {
     setEditName(group.name)
     setEditAmount(group.default_expected_amount != null ? String(group.default_expected_amount) : '')
+    setEditCur(members[0]?.currency || 'HNL')
     setEditing(true)
   }
 
@@ -881,6 +885,10 @@ export default function PaymentGroupDetail() {
       p_name: editName,
       p_default_expected_amount: editAmount === '' ? null : Number(editAmount)
     })
+    if (!err && editCur !== (members[0]?.currency || 'HNL')) {
+      const { error: cErr } = await supabase.rpc('set_payment_group_currency', { p_group_id: groupId, p_currency: editCur })
+      if (cErr) { setManageBusy(false); setError(cErr.message); return }
+    }
     setManageBusy(false)
     if (err) { setError(err.message); return }
     setEditing(false)
@@ -1042,6 +1050,7 @@ export default function PaymentGroupDetail() {
   const origin = getCanonicalOrigin()
   const groupLink = `${origin}/g/${group.link_code}`
   const activeMembers = members.filter((m) => m.active !== false)
+  const gcur = members[0]?.currency || 'HNL'
   const paidCount = activeMembers.filter((m) => m.pay_state === 'paid').length
   const pending = activeMembers.filter((m) => m.pay_state === 'missing' || m.pay_state === 'partial')
   const inReview = activeMembers.filter((m) => m.pay_state === 'review')
@@ -1078,7 +1087,7 @@ export default function PaymentGroupDetail() {
       <h2 style={{ marginTop: 0 }}>{group.name}</h2>
       <p style={{ opacity: 0.7, fontSize: 14, marginTop: -8, marginBottom: 20 }}>
         {isInst
-          ? `En cuotas${billing?.installments ? ` · ${billing.installments} pagos` : ''}${group.default_expected_amount ? ` de ${money(group.default_expected_amount)}` : ''}${billing?.first_due_date ? ` · vencen el día ${Number(billing.first_due_date.slice(8))}` : ''}`
+          ? `En cuotas${billing?.installments ? ` · ${billing.installments} pagos` : ''}${group.default_expected_amount ? ` de ${money(group.default_expected_amount, gcur)}` : ''}${billing?.first_due_date ? ` · vencen el día ${Number(billing.first_due_date.slice(8))}` : ''}`
           : group.period_type === 'monthly'
             ? `Cobro mensual. Se reinicia cada mes.${billing?.due_day ? ` Vence el día ${billing.due_day}.` : ''}`
             : `Cobro único.${billing?.first_due_date ? ` Fecha límite: ${dateLabel(billing.first_due_date)}.` : ''}`}
@@ -1136,7 +1145,7 @@ export default function PaymentGroupDetail() {
                       <strong>{k.default_expected_amount ? money(k.default_expected_amount) : ''}</strong>
                     </div>
                     <div style={{ fontSize: 13, opacity: 0.75, marginTop: 2 }}>
-                      {k.confirmed_count} confirmados ({money(k.confirmed_amount)}){k.pending_count > 0 ? ` · ${k.pending_count} por confirmar` : ''}
+                      {k.confirmed_count} {Number(k.confirmed_count) === 1 ? 'comprobante confirmado' : 'comprobantes confirmados'} ({money(k.confirmed_amount)}){k.pending_count > 0 ? ` · ${k.pending_count} por confirmar` : ''}
                     </div>
                   </button>
                   <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
@@ -1173,7 +1182,7 @@ export default function PaymentGroupDetail() {
           {kids.length > 0 && (
           <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid rgba(0,0,0,0.08)', fontSize: 14 }}>
             <strong>Total confirmado: L {kids.reduce((t, k) => t + Number(k.confirmed_amount || 0), 0).toLocaleString('es-HN', { minimumFractionDigits: 2 })}</strong>
-            {' · '}{kids.reduce((t, k) => t + Number(k.confirmed_count || 0), 0)} pagos
+            {' · '}{kids.reduce((t, k) => t + Number(k.confirmed_count || 0), 0)} comprobantes confirmados
           </div>
           )}
         </div>
@@ -1207,6 +1216,18 @@ export default function PaymentGroupDetail() {
             <input id="groupEditAmount" type="number" step="0.01" min="0" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} placeholder="ej. 350" />
             <p style={{ fontSize: 12, opacity: 0.65, margin: '4px 0 0' }}>
               Se usa para las personas que no tienen un monto propio. Las que ya tienen monto individual no cambian.
+            </p>
+          </div>
+          <div>
+            <label htmlFor="groupEditCur">Moneda del cobro</label>
+            <select id="groupEditCur" value={editCur} onChange={(e) => setEditCur(e.target.value)} disabled={members.some((m) => Number(m.submissions_count) > 0)}>
+              <option value="HNL">Lempiras (L)</option>
+              <option value="USD">Dólares (US$)</option>
+            </select>
+            <p style={{ fontSize: 12, opacity: 0.65, margin: '4px 0 0' }}>
+              {members.some((m) => Number(m.submissions_count) > 0)
+                ? 'No se cambia porque ya hay pagos. Lo que llegue en otra moneda se muestra aparte, sin sumarse.'
+                : 'Solo se suman los pagos en esta moneda. Los demás se muestran aparte.'}
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>

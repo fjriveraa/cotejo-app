@@ -310,8 +310,10 @@ export default function OutgoingFolderDetail() {
               <section key={g.key} className="out-month">
                 <div className="out-month-head">
                   <span className="out-month-name">{g.label}</span>
-                  <span className={`out-month-sum${folder.mode === 'mensual' ? (g.items.length ? ' is-ok' : ' is-due') : ''}`}>
-                    {folder.mode === 'mensual' ? (g.items.length ? `✓ ${sumLabel(g.items)}` : 'Falta') : sumLabel(g.items)}
+                  <span className={`out-month-sum${folder.mode === 'mensual' ? (pr.monthCovered?.(g.key) ? ' is-ok' : ' is-due') : ''}`}>
+                    {folder.mode === 'mensual'
+                      ? (pr.monthCovered?.(g.key) ? `✓ ${sumLabel(g.items)}` : g.items.length ? `Incompleto · ${sumLabel(g.items)}` : 'Falta')
+                      : sumLabel(g.items)}
                   </span>
                 </div>
                 {g.items.map((p) => (
@@ -364,7 +366,7 @@ export default function OutgoingFolderDetail() {
           </div>
         </div>
       )}
-      {editing && <EditFolderSheet folder={folder} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load() }} />}
+      {editing && <EditFolderSheet hasPayments={payments.length > 0} folder={folder} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load() }} />}
       {qr && (
         <div className="sheet-backdrop" onClick={() => setQr('')}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
@@ -380,7 +382,7 @@ export default function OutgoingFolderDetail() {
   )
 }
 
-function EditFolderSheet({ folder, onClose, onSaved }) {
+function EditFolderSheet({ folder, hasPayments, onClose, onSaved }) {
   const showToast = useToast()
   const [form, setForm] = useState({
     name: folder.name || '',
@@ -406,7 +408,8 @@ function EditFolderSheet({ folder, onClose, onSaved }) {
       mode: form.mode,
       installments: form.mode === 'cuotas' ? Number(form.installments) || null : null,
       installment_amount: form.mode !== 'libre' ? perPayment(form) : null,
-      currency: form.currency,
+      // Con pagos guardados la moneda queda fija: cambiarla reinterpretaría el historial.
+      ...(hasPayments ? {} : { currency: form.currency }),
       updated_at: new Date().toISOString()
     }).eq('id', folder.id)
     setBusy(false)
@@ -445,10 +448,11 @@ function EditFolderSheet({ folder, onClose, onSaved }) {
         <FolderPlanFields form={form} setForm={setForm} idPrefix="ef" />
         <div className="field">
           <label htmlFor="efCur">Moneda</label>
-          <select id="efCur" value={form.currency} onChange={set('currency')}>
+          <select id="efCur" value={form.currency} onChange={set('currency')} disabled={hasPayments}>
             <option value="HNL">Lempiras (L)</option>
             <option value="USD">Dólares (US$)</option>
           </select>
+          {hasPayments && <small className="field-hint">La moneda no se cambia porque ya hay pagos guardados en esta carpeta.</small>}
         </div>
         <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={busy}>{busy ? 'Guardando...' : 'Guardar'}</button>
         <button type="button" className="btn btn-secondary sheet-cancel" onClick={onClose}>Cancelar</button>

@@ -1,3 +1,5 @@
+import { coveredInstallments } from './settlement.js'
+
 // Cobros en cuotas: lo pagado se suma y "Pago X de N" = total / monto de cada cuota.
 // La cuota k vence el día de first_due_date, k-1 meses después.
 
@@ -29,8 +31,9 @@ export function installmentState(m, { installments, firstDue, groupDefault, toda
   const cuota = Number(m.expected_amount ?? groupDefault) || 0
   const confirmed = Number(m.confirmed_amount || 0)
   const review = Number(m.review_amount || 0)
-  const paid = cuota > 0 ? Math.min(n, Math.floor(confirmed / cuota + 1e-6)) : 0
-  const paidWithReview = cuota > 0 ? Math.min(n, Math.floor((confirmed + review) / cuota + 1e-6)) : 0
+  // Una cuota cuenta como pagada solo cuando lo CONFIRMADO la cubre completa.
+  const paid = coveredInstallments(confirmed, cuota, n)
+  const paidWithReview = coveredInstallments(confirmed + review, cuota, n)
   let due = null
   if (firstDue && n) {
     due = 0
