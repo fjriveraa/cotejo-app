@@ -178,3 +178,15 @@ test('Fechas: a las 6:01 p. m. del 31 de diciembre en Honduras sigue siendo 31',
   assert.equal(hnDateOf('2027-01-01T05:59:00Z'), '2026-12-31')
   assert.equal(hnDateOf('2027-01-01T06:00:00Z'), '2027-01-01')
 })
+
+test('Informes de cobro: los integrantes inactivos no entran, igual que en la pantalla', async () => {
+  const { reportRow, reportSection } = await import('../src/lib/groupReport.js')
+  const members = [
+    { display_name: 'Ana', active: true, expected_amount: 100, confirmed_amount: 100, review_amount: 0, currency: 'HNL' },
+    { display_name: 'Beto (inactivo)', active: false, expected_amount: 100, confirmed_amount: 0, review_amount: 0, currency: 'HNL' }
+  ]
+  const sec = reportSection('Grupo', 100, members.map((m) => reportRow(m, { amount: 100 })))
+  assert.equal(sec.rows.length, 1)
+  assert.equal(sec.rows[0].name, 'Ana')
+  assert.equal(sec.obligation, 100)
+})

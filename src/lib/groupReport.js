@@ -50,6 +50,7 @@ export function reportRow(m, { amount = null, inst = null } = {}) {
     other: m.other_currency
   })
   return {
+    active: m.active !== false,
     name: m.display_name || '',
     identifier: m.identifier || '',
     ...f,
@@ -64,6 +65,8 @@ const ORDER = { ok: 0, rev: 1, no: 2 }
 const add = (rows, k) => Math.round(rows.reduce((t, r) => t + (Number(r[k]) || 0), 0) * 100) / 100
 
 export function reportSection(label, amount, rows) {
+  // Igual que la pantalla: los integrantes inactivos no entran al informe.
+  rows = rows.filter((r) => r.active !== false)
   rows = [...rows].sort((a, b) => (a.status === b.status ? a.name.localeCompare(b.name, 'es', { numeric: true }) : ORDER[a.status] - ORDER[b.status]))
   const other = {}
   rows.forEach((r) => Object.entries(r.other || {}).forEach(([c, v]) => { other[c] = (other[c] || 0) + Number(v) }))
@@ -111,7 +114,7 @@ export async function fetchGroupReport(supabase, { groupId, group, kids, orgName
   for (const t of targets) {
     const { data, error } = await supabase.rpc('list_payment_group_members', { p_group_id: t.id })
     if (error) throw error
-    sections.push(reportSection(t.label, t.amount, (data || []).map((m) => reportRow(m, { amount: t.amount, inst }))))
+    sections.push(reportSection(t.label, t.amount, (data || []).filter((m) => m.active !== false).map((m) => reportRow(m, { amount: t.amount, inst }))))
   }
   return {
     orgName: orgName || '',

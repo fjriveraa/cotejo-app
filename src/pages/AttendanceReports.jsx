@@ -1015,40 +1015,33 @@ function ScheduleEditor({ orgId, branches, edit, onClose, onSaved }) {
   })
   const pickRange = (idxs) => setPicked(new Set(idxs.map((i) => weekDays[i])))
 
-  async function runAll(fn) {
+  // Todos los días en una sola operación: si uno falla, no se guarda ninguno.
+  async function runAll(action, extra = {}) {
     setBusy(true)
-    for (const d of dates) {
-      const { error: err } = await fn(d)
-      if (err) { setBusy(false); setError(err.message); return }
-    }
+    setError(null)
+    const { error: err } = await supabase.rpc('set_attendance_days', {
+      p_organization_id: orgId, p_membership_id: edit.membership_id, p_dates: dates, p_action: action, ...extra
+    })
     setBusy(false)
+    if (err) { setError(`${err.message} No se guardó ningún día; inténtalo de nuevo.`); return }
     onSaved()
   }
 
   function save(e) {
     e.preventDefault()
-    runAll((d) => supabase.rpc('set_attendance_schedule', {
-      p_organization_id: orgId, p_membership_id: edit.membership_id, p_work_date: d,
-      p_branch_id: branchId || null, p_start_time: start, p_end_time: end || null, p_lunch_start: lunch || null
-    }))
+    runAll('schedule', { p_branch_id: branchId || null, p_start_time: start, p_end_time: end || null, p_lunch_start: lunch || null })
   }
 
   function setOff(value) {
-    runAll((d) => supabase.rpc('set_attendance_day_off', {
-      p_organization_id: orgId, p_membership_id: edit.membership_id, p_work_date: d, p_off: value
-    }))
+    runAll('day_off', { p_value: value })
   }
 
   function setVacation(value) {
-    runAll((d) => supabase.rpc('set_attendance_vacation', {
-      p_organization_id: orgId, p_membership_id: edit.membership_id, p_work_date: d, p_on: value
-    }))
+    runAll('vacation', { p_value: value })
   }
 
   function clear() {
-    runAll((d) => supabase.rpc('clear_attendance_schedule', {
-      p_organization_id: orgId, p_membership_id: edit.membership_id, p_work_date: d
-    }))
+    runAll('clear')
   }
 
   return (
