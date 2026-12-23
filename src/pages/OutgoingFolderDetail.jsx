@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import QRCode from 'qrcode'
 import { supabase } from '../lib/supabase'
@@ -60,6 +60,8 @@ function LinkStatus({ p, payee }) {
 }
 
 export default function OutgoingFolderDetail() {
+  // Un solo envío a la vez (ver el envío más abajo).
+  const sendingRef = useRef(false)
   const { folderId } = useParams()
   const navigate = useNavigate()
   const { membership } = useAuth()
@@ -164,7 +166,17 @@ export default function OutgoingFolderDetail() {
     }
   }
 
+  // Un solo envío a la vez: dos toques rápidos (o con conexión lenta) no
+  // guardan el pago dos veces. El estado de React tarda un momento en
+  // desactivar el botón; esta marca es inmediata.
   async function savePayment(e) {
+    e?.preventDefault?.()
+    if (sendingRef.current) return
+    sendingRef.current = true
+    try { await savePaymentOnce(e) } finally { sendingRef.current = false }
+  }
+
+  async function savePaymentOnce(e) {
     e.preventDefault()
     if (!draft || !Number(draft.amount)) return
     setSaving(true)
@@ -181,7 +193,8 @@ export default function OutgoingFolderDetail() {
       extraction: draft.extraction || null
     })
     setSaving(false)
-    if (error) { showToast('No se pudo guardar. Inténtalo de nuevo.', { tone: 'error' }); return }
+    // 23505: ese mismo comprobante ya quedó guardado en un intento anterior.
+    if (error && error.code !== '23505') { showToast('No se pudo guardar. Inténtalo de nuevo.', { tone: 'error' }); return }
     if (draft.previewUrl?.startsWith('blob:')) URL.revokeObjectURL(draft.previewUrl)
     setDraft(null)
     setAdding(false)

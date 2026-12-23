@@ -39,6 +39,8 @@ const STATUS_TEXT = {
 }
 
 export default function EmployeeDashboard() {
+  // Un solo envío a la vez (ver el envío más abajo).
+  const sendingRef = useRef(false)
   const { membership } = useAuth()
   const country = membership?.organizations?.country || DEFAULT_COUNTRY
   const bankOptions = bankNamesForCountry(country)
@@ -321,7 +323,17 @@ export default function EmployeeDashboard() {
     loadRecent()
   }
 
+  // Un solo envío a la vez: dos toques rápidos (o con conexión lenta) no
+  // guardan el pago dos veces. El estado de React tarda un momento en
+  // desactivar el botón; esta marca es inmediata.
   async function handleSubmit(e) {
+    e?.preventDefault?.()
+    if (sendingRef.current) return
+    sendingRef.current = true
+    try { await handleSubmitOnce(e) } finally { sendingRef.current = false }
+  }
+
+  async function handleSubmitOnce(e) {
     e.preventDefault()
     setError(null)
     setSuccess(null)
@@ -345,6 +357,8 @@ export default function EmployeeDashboard() {
           }).select('id').single()
           if (fErr) throw fErr
           folderId = f.id
+          // Si lo siguiente falla y se reintenta, se usa esta carpeta y no se crea otra.
+          setDest((d) => ({ ...d, folderId: f.id, newFolderName: '' }))
         }
         const { error: pErr } = await supabase.from('outgoing_payments').insert({
           folder_id: folderId, organization_id: membership.organization_id, created_by: membership.id,
@@ -353,7 +367,8 @@ export default function EmployeeDashboard() {
           reference: form.reference_raw || null, note: form.notes || null,
           evidence_path: evidencePath, extraction
         })
-        if (pErr) throw pErr
+        // 23505: ese mismo comprobante ya quedó guardado (un intento anterior sí llegó).
+        if (pErr && pErr.code !== '23505') throw pErr
         setSuccess('Guardado en Mis pagos.')
         setSavedLink(`/pagos/${folderId}`)
         clearAfterSave()
@@ -427,7 +442,7 @@ export default function EmployeeDashboard() {
         processing_status: extraction ? 'ready' : (evidencePath ? 'needs_information' : 'needs_information')
       })
 
-      if (insertError) throw insertError
+      if (insertError && insertError.code !== '23505') throw insertError
 
       setSuccess('Comprobante registrado. Revisa en tu banca en línea que llegó y confírmalo en Revisar.')
       clearAfterSave()

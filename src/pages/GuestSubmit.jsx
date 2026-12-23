@@ -80,6 +80,8 @@ function monthName(k) {
 }
 
 export default function GuestSubmit() {
+  // Un solo envío a la vez (ver el envío más abajo).
+  const sendingRef = useRef(false)
   const navigate = useNavigate()
   const { organizationId, linkCode, memberCode } = useParams() // organizationId: enlace directo de empresa; linkCode: enlace de grupo
   const [searchParams] = useSearchParams()
@@ -418,7 +420,17 @@ export default function GuestSubmit() {
     }
   }
 
+  // Un solo envío a la vez: dos toques rápidos (o con conexión lenta) no
+  // guardan el pago dos veces. El estado de React tarda un momento en
+  // desactivar el botón; esta marca es inmediata.
   async function handleSubmit(e) {
+    e?.preventDefault?.()
+    if (sendingRef.current) return
+    sendingRef.current = true
+    try { await handleSubmitOnce(e) } finally { sendingRef.current = false }
+  }
+
+  async function handleSubmitOnce(e) {
     e.preventDefault()
     setError(null)
 

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import * as XLSX from 'xlsx'
@@ -326,6 +326,8 @@ function MovePeriod({ submissionId, period, onMoved }) {
 }
 
 function AddMemberForm({ groupId, onAdded }) {
+  // Un solo envío a la vez (ver el envío más abajo).
+  const sendingRef = useRef(false)
   const dk = `grp:${groupId}:add`
   const [open, setOpen] = useStoredState(`${dk}:open`, false)
   const [displayName, setDisplayName] = useStoredState(`${dk}:name`, '')
@@ -334,7 +336,15 @@ function AddMemberForm({ groupId, onAdded }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
+  // Un solo envío a la vez (dos toques rápidos no lo guardan dos veces).
   async function submit(e) {
+    e?.preventDefault?.()
+    if (sendingRef.current) return
+    sendingRef.current = true
+    try { await submitOnce(e) } finally { sendingRef.current = false }
+  }
+
+  async function submitOnce(e) {
     e.preventDefault()
     if (!displayName.trim()) return
     setBusy(true)
@@ -397,6 +407,8 @@ function AddMemberForm({ groupId, onAdded }) {
 // parseo del Excel ni la lectura de la IA son perfectos, así que nunca se
 // crea a nadie en la lista sin que alguien lo vea primero.
 function ImportMembersForm({ groupId, organizationId, onImported }) {
+  // Un solo envío a la vez (ver el envío más abajo).
+  const sendingRef = useRef(false)
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -459,7 +471,15 @@ function ImportMembersForm({ groupId, organizationId, onImported }) {
     }
   }
 
+  // Un solo envío a la vez (dos toques rápidos no lo guardan dos veces).
   async function submit(e) {
+    e?.preventDefault?.()
+    if (sendingRef.current) return
+    sendingRef.current = true
+    try { await submitOnce(e) } finally { sendingRef.current = false }
+  }
+
+  async function submitOnce(e) {
     e.preventDefault()
     const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
     if (lines.length === 0) return
@@ -536,6 +556,8 @@ function ImportMembersForm({ groupId, organizationId, onImported }) {
 }
 
 function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel, monthly, groupDefault }) {
+  // Un solo envío a la vez (ver el envío más abajo).
+  const sendingRef = useRef(false)
   const exp = member.expected_amount ?? groupDefault
   const owed = exp && Number(member.confirmed_amount) > 0 ? Math.max(0, Number(exp) - Number(member.confirmed_amount)) : exp
   // Lo escrito se guarda en el teléfono hasta guardar o cancelar.
@@ -601,7 +623,15 @@ function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel
     }
   }
 
+  // Un solo envío a la vez (dos toques rápidos no lo guardan dos veces).
   async function submit(e) {
+    e?.preventDefault?.()
+    if (sendingRef.current) return
+    sendingRef.current = true
+    try { await submitOnce(e) } finally { sendingRef.current = false }
+  }
+
+  async function submitOnce(e) {
     e.preventDefault()
     if (!amount || Number(amount) <= 0) {
       setError('Ingresa un monto válido.')

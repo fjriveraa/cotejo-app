@@ -58,6 +58,23 @@ export function useStoredState(key, initial) {
     return () => clearTimeout(timer.current)
   }, [key, loadedKey, value])
 
+  // Al irse a otra app (banco, WhatsApp, llamada, bloqueo) se guarda al
+  // instante, sin esperar la pausa: el sistema puede cerrar la app enseguida.
+  const latest = useRef(value)
+  latest.current = value
+  useEffect(() => {
+    if (!key || loadedKey !== key) return
+    const flush = (e) => {
+      if (e?.type === 'visibilitychange' && document.visibilityState !== 'hidden') return
+      clearTimeout(timer.current)
+      if (JSON.stringify(latest.current) === JSON.stringify(initialRef.current)) remove(key)
+      else write(key, latest.current)
+    }
+    document.addEventListener('visibilitychange', flush)
+    window.addEventListener('pagehide', flush)
+    return () => { document.removeEventListener('visibilitychange', flush); window.removeEventListener('pagehide', flush) }
+  }, [key, loadedKey])
+
   return [value, setValue]
 }
 
