@@ -34,6 +34,8 @@ Deno.serve(async (req) => {
       .from("outgoing_payments")
       .select("id, amount, currency, paid_on, reference, evidence_path")
       .eq("folder_id", folder.id)
+      // Lo que quien recibe no reconoce, o lo descartado, no se muestra ni se suma.
+      .or("link_status.is.null,link_status.not.in.(not_confirmed,discarded)")
       .order("paid_on", { ascending: true })
       .order("created_at", { ascending: true })
 
