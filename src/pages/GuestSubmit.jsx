@@ -9,6 +9,7 @@ import Loading from '../components/Loading'
 import { dateLabel, todayKey } from '../lib/installments'
 import { useStoredState, clearStored } from '../hooks/useDraft'
 import { guestDraftKey, clearReceiptFields, evidenceBelongsTo } from '../lib/receiptDraft'
+import { hnMonthKey } from '../lib/dates'
 
 const emptyForm = {
   submitterName: '',
@@ -70,9 +71,7 @@ async function computePerceptualHash(file) {
 }
 
 function monthKey(offset) {
-  const d = new Date()
-  const x = new Date(d.getFullYear(), d.getMonth() + offset, 1)
-  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`
+  return hnMonthKey(offset)
 }
 function monthName(k) {
   const [y, m] = k.split('-').map(Number)

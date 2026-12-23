@@ -150,3 +150,31 @@ test('Cuotas: un comprobante en revisión no esconde la mora', () => {
   // Sin mora, sigue igual.
   assert.equal(installmentState({ expected_amount: 1000, confirmed_amount: 3000, review_amount: 500 }, opts).key, 'review')
 })
+
+test('Centavos: L1,000 en 6 o 3 cuotas suma exacto y se completa con L1,000', async () => {
+  const { splitCents } = await import('../src/lib/settlement.js')
+  const { progressOf } = await import('../src/lib/outgoing.js')
+  const six = splitCents(1000, 6)
+  assert.deepEqual(six, [166.67, 166.67, 166.67, 166.67, 166.66, 166.66])
+  assert.equal(Math.round(six.reduce((a, b) => a + b, 0) * 100), 100000)
+  assert.equal(Math.round(splitCents(1000, 3).reduce((a, b) => a + b, 0) * 100), 100000)
+  const f = { mode: 'cuotas', installments: 6, installment_amount: 166.67, plan_total: 1000, currency: 'HNL' }
+  const pays = six.map((amount) => ({ amount, currency: 'HNL' }))
+  const p = progressOf(f, pays)
+  assert.equal(p.done, true)
+  assert.equal(p.left, 0)
+  assert.equal(p.headline, '6 de 6 pagos')
+  // Carpetas viejas sin plan_total siguen funcionando con cada × N.
+  assert.equal(progressOf({ ...f, plan_total: null }, [{ amount: 1000.02, currency: 'HNL' }]).done, true)
+})
+
+test('Fechas: a las 6:01 p. m. del 31 de diciembre en Honduras sigue siendo 31', async () => {
+  const { hnToday, hnDaysAgo, hnMonthKey, hnDateOf } = await import('../src/lib/dates.js')
+  const t = new Date('2027-01-01T00:01:00Z') // 31 dic 6:01 p. m. en Honduras
+  assert.equal(hnToday(t), '2026-12-31')
+  assert.equal(hnMonthKey(0, t), '2026-12')
+  assert.equal(hnMonthKey(1, t), '2027-01')
+  assert.equal(hnDaysAgo(30, t), '2026-12-01')
+  assert.equal(hnDateOf('2027-01-01T05:59:00Z'), '2026-12-31')
+  assert.equal(hnDateOf('2027-01-01T06:00:00Z'), '2027-01-01')
+})

@@ -3,9 +3,9 @@ import { coveredInstallments, money } from './settlement.js'
 // Cobros en cuotas: lo pagado se suma y "Pago X de N" = total / monto de cada cuota.
 // La cuota k vence el día de first_due_date, k-1 meses después.
 
-export function todayKey() {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Tegucigalpa' })
-}
+import { hnToday } from './dates.js'
+
+export const todayKey = () => hnToday()
 
 export function addMonthsKey(key, months) {
   const [y, m, d] = key.split('-').map(Number)

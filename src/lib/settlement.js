@@ -93,3 +93,13 @@ export function coveredInstallments(amount, each, n) {
   if (!(num(each) > 0)) return 0
   return Math.min(Number(n) || 0, Math.floor(num(amount) / num(each) + 1e-6))
 }
+
+// Reparte un total en n pagos trabajando en centavos enteros: los primeros
+// llevan un centavo más si no divide exacto. L 1,000 en 6 → 4 × 166.67 + 2 × 166.66.
+export function splitCents(total, n) {
+  const cents = Math.round(Number(total || 0) * 100)
+  if (!(n > 0)) return []
+  const base = Math.floor(cents / n)
+  const extra = cents - base * n
+  return Array.from({ length: n }, (_, i) => (base + (i < extra ? 1 : 0)) / 100)
+}

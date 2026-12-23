@@ -1,4 +1,5 @@
 import { installmentState } from './installments.js'
+import { hnToday } from './dates.js'
 import { figures, money as fmtMoney, sumByCurrencyLabel } from './settlement.js'
 // Informe de cobros de un grupo (o de un grupo principal con todos sus subgrupos):
 // imagen PNG, PDF y Excel. Todo se arma en el navegador, sin librerías nuevas.
@@ -352,7 +353,7 @@ export function reportToXlsx(report) {
 
 export function reportFilename(report, ext) {
   const base = report.title.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'informe'
-  const d = new Date(Date.now() - 6 * 3600 * 1000).toISOString().slice(0, 10)
+  const d = hnToday()
   return `Cotejo-${base}-${d}.${ext}`
 }
 

@@ -15,6 +15,7 @@ import { MemberEditSheet, BillingCard, reminderText } from '../components/GroupE
 import { displayName } from '../lib/names'
 import { useStoredState, clearStored } from '../hooks/useDraft'
 import { money, sumByCurrencyLabel } from '../lib/settlement'
+import { hnMonthKey } from '../lib/dates'
 
 // Personas conectadas con la carpeta de pagos de quien paga: member_id → { link_id, payer_name }.
 const LinksCtx = createContext({})
@@ -297,17 +298,12 @@ function stateLine(m, groupDefault = null) {
 
 function lastMonths(n = 6) {
   const out = []
-  const d = new Date()
-  for (let i = -1; i < n; i++) {
-    const x = new Date(d.getFullYear(), d.getMonth() - i, 1)
-    out.push(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`)
-  }
+  for (let i = -1; i < n; i++) out.push(hnMonthKey(-i))
   return out
 }
 
 function currentMonthKey() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  return hnMonthKey(0)
 }
 
 // Mover el último pago de una persona a otro mes (por si lo mandó en el mes equivocado).

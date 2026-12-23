@@ -11,7 +11,7 @@ import { SkeletonPaymentList } from '../components/Skeleton'
 import Spinner from '../components/Spinner'
 import { displayName } from '../lib/names'
 import { useStoredState } from '../hooks/useDraft'
-import FolderPlanFields, { perPayment } from '../components/FolderPlanFields'
+import FolderPlanFields, { perPayment, planTotal } from '../components/FolderPlanFields'
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Tegucigalpa' })
 
@@ -390,8 +390,10 @@ function EditFolderSheet({ folder, hasPayments, onClose, onSaved }) {
     payee_phone: folder.payee_phone || '',
     mode: folder.mode,
     installments: folder.installments ? String(folder.installments) : '4',
-    installment_amount: folder.installment_amount ? String(Number(folder.installment_amount)) : '',
-    amount_kind: 'cada',
+    // Si el plan se definió por total, se edita por total (así no se pierden centavos).
+    installment_amount: folder.plan_total != null && folder.mode === 'cuotas' ? String(Number(folder.plan_total))
+      : folder.installment_amount ? String(Number(folder.installment_amount)) : '',
+    amount_kind: folder.plan_total != null && folder.mode === 'cuotas' ? 'total' : 'cada',
     currency: folder.currency || 'HNL'
   })
   const [busy, setBusy] = useState(false)
@@ -408,6 +410,7 @@ function EditFolderSheet({ folder, hasPayments, onClose, onSaved }) {
       mode: form.mode,
       installments: form.mode === 'cuotas' ? Number(form.installments) || null : null,
       installment_amount: form.mode !== 'libre' ? perPayment(form) : null,
+      plan_total: planTotal(form),
       // Con pagos guardados la moneda queda fija: cambiarla reinterpretaría el historial.
       ...(hasPayments ? {} : { currency: form.currency }),
       updated_at: new Date().toISOString()

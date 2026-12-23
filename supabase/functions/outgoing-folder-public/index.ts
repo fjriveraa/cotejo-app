@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY)
     const { data: folder } = await admin
       .from("outgoing_folders")
-      .select("id, name, payee_name, mode, installments, installment_amount, currency, archived, organization_id, organizations(name)")
+      .select("id, name, payee_name, mode, installments, installment_amount, plan_total, currency, archived, organization_id, organizations(name)")
       .eq("share_token", token)
       .maybeSingle()
     if (!folder || folder.archived) return json({ error: "not_found" }, 404)
@@ -56,6 +56,7 @@ Deno.serve(async (req) => {
         mode: folder.mode,
         installments: folder.installments,
         installment_amount: folder.installment_amount,
+        plan_total: folder.plan_total,
         currency: folder.currency,
         // deno-lint-ignore no-explicit-any
         payer_name: (folder as any).organizations?.name || null

@@ -30,19 +30,22 @@ export function progressOf(folder, payments) {
   const { other } = tally(all, { currency: cur })
   const otherLabel = Object.keys(other).length ? sumByCurrencyLabel(other) : null
   const withOther = (t) => (otherLabel ? `${t} · además ${otherLabel} en otra moneda` : t)
-  const paid = list.reduce((t, p) => t + Number(p.amount || 0), 0)
+  // Se suma en centavos enteros para no arrastrar errores de punto flotante.
+  const paid = list.reduce((t, p) => t + Math.round(Number(p.amount || 0) * 100), 0) / 100
 
   if (folder.mode === 'cuotas' && folder.installments) {
     const n = list.length
     const N = folder.installments
     const each = Number(folder.installment_amount) || 0
-    const total = each ? each * N : null
+    // El total del plan es el que se escribió (plan_total); cada × N solo si no hay.
+    const total = folder.plan_total != null ? Number(folder.plan_total) : each ? Math.round(each * N * 100) / 100 : null
     if (total) {
       // Con monto definido, el avance se mide en dinero: dos abonos pequeños
       // no son "la mitad" de un plan de cuatro pagos grandes.
       const done = paid >= total - CENT
-      const left = Math.max(0, total - paid)
-      const exact = list.every((p) => Math.abs(Number(p.amount || 0) - each) < CENT)
+      const left = Math.max(0, Math.round((total - paid) * 100) / 100)
+      // Un centavo de diferencia por reparto (166.67 / 166.66) sigue siendo un pago exacto.
+      const exact = list.every((p) => Math.abs(Number(p.amount || 0) - each) < 0.015)
       return {
         headline: exact ? `${Math.min(n, N)} de ${N} pagos` : `${money(paid, cur)} de ${money(total, cur)}`,
         detail: withOther(done

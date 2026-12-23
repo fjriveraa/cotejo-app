@@ -1,4 +1,5 @@
 import { money } from '../lib/outgoing'
+import { splitCents } from '../lib/settlement'
 
 // Número de pagos y monto de una carpeta "Mis pagos". En cuotas se puede
 // escribir el monto de cada pago o el total del plan, y siempre se muestra
@@ -13,6 +14,26 @@ export function perPayment(form) {
   return typed
 }
 
+// Total del plan tal como se escribió (en cuotas). Se guarda aparte para que
+// L 1,000 en 6 pagos siga siendo L 1,000 y no L 1,000.02.
+export function planTotal(form) {
+  if (form.mode !== 'cuotas') return null
+  const typed = Number(form.installment_amount) || 0
+  const n = Number(form.installments) || 0
+  if (!typed || !n) return null
+  return form.amount_kind === 'total' ? Math.round(typed * 100) / 100 : Math.round(typed * n * 100) / 100
+}
+
+// "4 pagos de L 166.67 y 2 de L 166.66" cuando el total no divide exacto.
+export function splitLabel(total, n, cur) {
+  const parts = splitCents(total, n)
+  if (!parts.length) return ''
+  const hi = parts[0], lo = parts[parts.length - 1]
+  const nHi = parts.filter((x) => x === hi).length
+  if (hi === lo) return `${n} ${n === 1 ? 'pago' : 'pagos'} de ${money(hi, cur)}`
+  return `${nHi} ${nHi === 1 ? 'pago' : 'pagos'} de ${money(hi, cur)} y ${n - nHi} de ${money(lo, cur)}`
+}
+
 export default function FolderPlanFields({ form, setForm, idPrefix = 'out' }) {
   if (form.mode === 'libre') return null
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
@@ -20,8 +41,9 @@ export default function FolderPlanFields({ form, setForm, idPrefix = 'out' }) {
   const n = Number(form.installments) || 0
   const each = perPayment(form)
   const cur = form.currency || 'HNL'
-  const summary = form.mode === 'cuotas' && each && n > 0
-    ? `${n} ${n === 1 ? 'pago' : 'pagos'} de ${money(each, cur)} · total ${money(each * n, cur)}`
+  const total = planTotal(form)
+  const summary = form.mode === 'cuotas' && each && n > 0 && total
+    ? `${splitLabel(total, n, cur)} · total ${money(total, cur)}`
     : null
 
   return (

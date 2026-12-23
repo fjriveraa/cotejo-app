@@ -2,16 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { exportReportToExcel } from '../lib/exportExcel'
-
-function todayISO() {
-  return new Date().toISOString().slice(0, 10)
-}
-
-function daysAgoISO(days) {
-  const d = new Date()
-  d.setDate(d.getDate() - days)
-  return d.toISOString().slice(0, 10)
-}
+import { hnToday as todayISO, hnDaysAgo as daysAgoISO } from '../lib/dates'
 
 export default function Reports() {
   const { membership } = useAuth()

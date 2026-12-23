@@ -6,7 +6,7 @@ import { SkeletonPaymentList } from '../components/Skeleton'
 import { IconDoc } from '../components/icons'
 import { progressOf, MODE_LABELS, CATEGORIES, CATEGORY_LABEL, groupByMonth, sumLabel, money, formatPaidOn } from '../lib/outgoing'
 import { useDraft } from '../hooks/useDraft'
-import FolderPlanFields, { perPayment } from '../components/FolderPlanFields'
+import FolderPlanFields, { perPayment, planTotal } from '../components/FolderPlanFields'
 
 // "Pagos": carpetas de pagos que haces tú (la doctora, la renta, algo a
 // plazos). Cada una junta tus comprobantes y tiene un enlace para enviarla.
@@ -69,6 +69,7 @@ export default function OutgoingFolders() {
       mode: form.mode,
       installments: form.mode === 'cuotas' ? Number(form.installments) || null : null,
       installment_amount: form.mode !== 'libre' ? perPayment(form) : null,
+      plan_total: planTotal(form),
       currency: form.currency,
       category: form.category
     }).select('id').single()
@@ -151,7 +152,7 @@ export default function OutgoingFolders() {
         const lastActivity = (f) => { const d = (payments[f.id] || []).map((p) => p.paid_on || '').sort().pop(); return d || String(f.created_at || '').slice(0, 10) }
         const remaining = (f) => {
           const paid = (payments[f.id] || []).reduce((t, p) => t + Number(p.amount || 0), 0)
-          if (f.mode === 'cuotas' && f.installments) return f.installment_amount ? f.installment_amount * f.installments - paid : (f.installments - (payments[f.id] || []).length) * 1e6
+          if (f.mode === 'cuotas' && f.installments) return f.plan_total != null ? f.plan_total - paid : f.installment_amount ? f.installment_amount * f.installments - paid : (f.installments - (payments[f.id] || []).length) * 1e6
           return -1
         }
         const sorted = [...visible].sort((x, y) => sortBy === 'nombre' ? x.name.localeCompare(y.name, 'es', { numeric: true })

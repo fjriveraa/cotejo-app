@@ -1,3 +1,4 @@
+import { hnDateTime } from './dates.js'
 import * as XLSX from 'xlsx'
 import { Capacitor } from '@capacitor/core'
 
@@ -38,7 +39,7 @@ function autoWidth(rows) {
 
 function formatDateTime(value) {
   if (!value) return ''
-  return new Date(value).toLocaleString('es-HN')
+  return hnDateTime(value)
 }
 
 function money(value) {

@@ -9,6 +9,7 @@ import EvidenceViewer from '../components/EvidenceViewer'
 import { canonicalBank, bankColor, NO_BANK } from '../lib/bankGroups'
 import { useDialog } from '../hooks/useDialog'
 import { BankHint } from '../components/ReceiptAlerts'
+import { hnDateOf, hnToday } from '../lib/dates'
 
 function ViewEvidence({ path }) {
   const [open, setOpen] = useState(false)
@@ -114,8 +115,8 @@ function CustomerLinkCard({ organizationId, organizationName }) {
   )
 }
 
-const MONTH_FORMAT = { month: 'long', year: 'numeric' }
-const DAY_FORMAT = { weekday: 'long', day: '2-digit', month: 'long' }
+const MONTH_FORMAT = { month: 'long', year: 'numeric', timeZone: 'America/Tegucigalpa' }
+const DAY_FORMAT = { weekday: 'long', day: '2-digit', month: 'long', timeZone: 'America/Tegucigalpa' }
 
 function capitalize(text) {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : text
@@ -148,8 +149,8 @@ function groupByMonthAndDay(rows) {
   const months = new Map()
   for (const r of rows) {
     const d = new Date(r.created_at)
-    const monthKey = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`
-    const dayKey = `${monthKey}-${pad(d.getDate())}`
+    const dayKey = hnDateOf(r.created_at)
+    const monthKey = dayKey.slice(0, 7)
     if (!months.has(monthKey)) {
       months.set(monthKey, { key: monthKey, label: capitalize(d.toLocaleDateString('es-HN', MONTH_FORMAT)), days: new Map(), rows: [] })
     }
@@ -174,9 +175,8 @@ const summaryStyle = { cursor: 'pointer', display: 'flex', alignItems: 'baseline
 
 function GuestArchive({ rows, loading, error }) {
   const months = groupByMonthAndDay(rows)
-  const now = new Date()
-  const currentMonthKey = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`
-  const todayKey = `${currentMonthKey}-${pad(now.getDate())}`
+  const todayKey = hnToday()
+  const currentMonthKey = todayKey.slice(0, 7)
 
   return (
     <div style={{ marginTop: 32 }}>
