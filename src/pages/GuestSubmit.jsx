@@ -173,6 +173,18 @@ export default function GuestSubmit() {
   const [rawExtraction, setRawExtraction] = useState(null)
   // Cada foto nueva invalida la lectura de la anterior que aún esté en curso.
   const fileSeq = useRef(0)
+  // Si cambia el destinatario, cualquier foto o lectura en curso deja de valer.
+  const prevDraftKey = useRef(draftKey)
+  useEffect(() => {
+    if (prevDraftKey.current === draftKey) return
+    prevDraftKey.current = draftKey
+    fileSeq.current += 1
+    setFile(null)
+    setRawExtraction(null)
+    setDateWarning(null)
+    setOldDateConfirmed(false)
+    setNameFromReceipt(false)
+  }, [draftKey])
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
 
@@ -425,6 +437,8 @@ export default function GuestSubmit() {
       return
     }
     if (!evidenceBelongsTo(evidencePath, selectedOrg?.organization_id)) {
+      fileSeq.current += 1
+      setForm((prev) => clearReceiptFields(prev, { currency: groupCur, nameFromReceipt }))
       resetEvidence()
       setError('Ese comprobante era para otro destinatario. Vuelve a subir la foto.')
       return

@@ -234,11 +234,11 @@ export default function EmployeeDashboard() {
         // Si hay registro de la cuenta, el banco sale del registro aunque el
         // comprobante no lo muestre (o lo muestre escrito distinto).
         next.receiving_account_id = resolved.match.id
-      } else if (resolved.conflict && data.bank) {
+      } else if (resolved.conflict) {
         // El comprobante apunta a una cuenta que no es de la empresa: o el
         // banco no coincide con esos últimos 4 dígitos, o no existe.
         next.receiving_account_id = OTHER
-        next.manual_bank = data.bank
+        next.manual_bank = data.bank || ''
       }
       return next
     })
@@ -252,7 +252,8 @@ export default function EmployeeDashboard() {
     // vuelve a llenarlos (antes quedaban el monto y la referencia viejos).
     if (file || evidencePath || extraction) {
       setForm((prev) => ({ ...prev, amount: '', reference_raw: '', transaction_date: '', origin_bank: '',
-        origin_account_holder: '', origin_account_number: '', destination_account_holder: '', manual_bank: '' }))
+        origin_account_holder: '', origin_account_number: '', destination_account_holder: '', manual_bank: '',
+        currency: 'HNL', receiving_account_id: accounts.length === 1 ? accounts[0].id : '' }))
     }
     resetEvidence()
     if (!selected) return
