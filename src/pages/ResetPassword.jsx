@@ -22,7 +22,8 @@ export default function ResetPassword() {
     // Solo con una sesión que vino del enlace del correo; una sesión normal
     // abierta no basta para cambiar la contraseña sin la actual.
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (isRecoverySession(session)) setReady(true)
+      // Si cambia la sesión (otra cuenta, cierre de sesión), el formulario se cierra.
+      setReady(isRecoverySession(session) ? true : (r) => (r === null ? null : false))
     })
     supabase.auth.getSession().then(({ data }) => { if (isRecoverySession(data.session)) setReady(true) })
     const t = setTimeout(() => setReady((r) => (r === null ? false : r)), 6000)
@@ -35,6 +36,8 @@ export default function ResetPassword() {
     if (password.length < 6) { setError('La contraseña debe tener al menos 6 caracteres.'); return }
     if (password !== confirm) { setError('Las contraseñas no coinciden.'); return }
     setLoading(true)
+    const { data: current } = await supabase.auth.getSession()
+    if (!isRecoverySession(current.session)) { setLoading(false); setReady(false); return }
     const { error: err } = await supabase.auth.updateUser({ password })
     setLoading(false)
     if (err) {
