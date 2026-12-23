@@ -21,3 +21,6 @@ create trigger trg_lock_row_org before update of organization_id on payment_reco
 drop trigger if exists trg_lock_row_org on outgoing_payments;
 create trigger trg_lock_row_org before update of organization_id on outgoing_payments
   for each row execute function cotejo_lock_row_org();
+drop trigger if exists trg_lock_row_org on outgoing_folders;
+create trigger trg_lock_row_org before update of organization_id on outgoing_folders
+  for each row execute function cotejo_lock_row_org();
