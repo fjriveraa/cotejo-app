@@ -87,16 +87,15 @@ Deno.serve(async (req) => {
     const idDocs = clean(rpcData?.id_docs).filter((x) => x.startsWith(`${userId}/`))
     // Asistencia: solo fotos que ya ninguna otra marca usa (la base ya quitó
     // las referencias de esta persona; lo que quede es de alguien más).
-    const photos = clean(rpcData?.attendance_photos)
-    let freePhotos: string[] = []
-    if (photos.length) {
-      const { data: still, error: stillErr } = await adminClient
-        .from("attendance_punches").select("photo_path").in("photo_path", photos)
-      if (stillErr) console.error("delete-account: no se pudo revisar fotos compartidas; no se borran", stillErr)
-      else {
-        const used = new Set((still || []).map((r) => r.photo_path))
-        freePhotos = photos.filter((x) => !used.has(x))
-      }
+    // Rutas con caracteres raros se omiten (no se mandan a un filtro), y cada
+    // una se revisa por separado con igualdad exacta.
+    const photos = clean(rpcData?.attendance_photos).filter((x) => /^[A-Za-z0-9_\-\/.]+$/.test(x))
+    const freePhotos: string[] = []
+    for (const path of photos) {
+      const { count, error: stillErr } = await adminClient
+        .from("attendance_punches").select("photo_path", { count: "exact", head: true }).eq("photo_path", path)
+      if (stillErr) console.error("delete-account: no se pudo revisar una foto; no se borra", stillErr)
+      else if (count === 0) freePhotos.push(path)
     }
     await removeFiles("id-docs", idDocs)
     await removeFiles("attendance-photos", freePhotos)
