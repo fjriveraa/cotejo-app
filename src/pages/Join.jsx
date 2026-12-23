@@ -6,6 +6,7 @@ import { getCanonicalOrigin } from '../lib/appUrl'
 import Spinner from '../components/Spinner'
 import SocialButtons from '../components/SocialButtons'
 import Loading from '../components/Loading'
+import { authErrorMessage } from '../lib/authErrors'
 
 const ROLE_LABELS = {
   empleado: 'Colaborador',
@@ -104,7 +105,7 @@ export default function Join() {
     setLoading(false)
     if (loginError) {
       clearPendingAction()
-      setError('Correo o contraseña incorrectos.')
+      setError(authErrorMessage(loginError))
       return
     }
     navigate('/')

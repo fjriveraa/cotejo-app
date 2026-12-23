@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import { getCanonicalOrigin } from '../lib/appUrl'
 import Spinner from '../components/Spinner'
 import SocialButtons from '../components/SocialButtons'
+import { authErrorMessage } from '../lib/authErrors'
 
 export default function Login() {
   const { signInWithPassword, signInWithOAuth } = useAuth()
@@ -27,9 +28,7 @@ export default function Login() {
     setLoading(true)
     const { error } = await signInWithPassword(email, password)
     setLoading(false)
-    if (error) {
-      setError('Correo o contraseña incorrectos.')
-    }
+    if (error) setError(authErrorMessage(error))
   }
 
   async function handleSocial(provider) {
@@ -73,6 +72,9 @@ export default function Login() {
             />
           </div>
           {error && <p className="error-text">{error}</p>}
+          <p style={{ margin: '-4px 0 12px', fontSize: 13, textAlign: 'right' }}>
+            <Link to={email ? `/recuperar?correo=${encodeURIComponent(email)}` : '/recuperar'}>¿Olvidaste tu contraseña?</Link>
+          </p>
           <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading}>
             {loading && <Spinner />}{loading ? 'Ingresando...' : 'Ingresar'}
           </button>

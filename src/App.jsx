@@ -11,6 +11,7 @@ import TopBar from './components/TopBar'
 import OrgPicker from './components/OrgPicker'
 import BiometricLockScreen from './components/BiometricLockScreen'
 import { IconBuilding, IconBriefcase, IconLink, IconSearch } from './components/icons'
+import { supabase } from './lib/supabase'
 
 // Cada pantalla se descarga solo cuando se abre: quien entra por el enlace
 // de un grupo ya no baja el Excel, el lector de QR ni las pantallas de asistencia.
@@ -31,6 +32,8 @@ const Settings = lazy(() => import('./pages/Settings'))
 const AdminVerifications = lazy(() => import('./pages/AdminVerifications'))
 const ReceivingAccounts = lazy(() => import('./pages/ReceivingAccounts'))
 const GuestSubmit = lazy(() => import('./pages/GuestSubmit'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const GoogleCallback = lazy(() => import('./pages/GoogleCallback'))
 const Privacy = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Privacy })))
 const Terms = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Terms })))
@@ -286,10 +289,23 @@ export default function App() {
     return listenForNativePushTaps((url) => navigate(url))
   }, [navigate])
 
+  // Enlace de "recuperar contraseña": si Supabase lo devuelve a otra página
+  // (por ejemplo la raíz), igual se lleva a la pantalla de contraseña nueva.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY' && window.location.pathname !== '/restablecer') navigate('/restablecer', { replace: true })
+    })
+    return () => data.subscription.unsubscribe()
+  }, [navigate])
+
   return (
     <Suspense fallback={<LoadingScreen />}>
     <Routes>
       <Route path="/login" element={session ? <Navigate to="/" replace /> : <Login />} />
+      <Route path="/recuperar" element={<ForgotPassword />} />
+      {/* El enlace del correo abre una sesión de recuperación: esta ruta no
+          redirige aunque haya sesión. */}
+      <Route path="/restablecer" element={<ResetPassword />} />
       {/* /signup decide por sí mismo qué mostrar: si hay sesión pero sin
           empresa (por ejemplo, entró con Google), tiene que poder abrirse
           igual. Solo Login se cierra automáticamente con sesión. */}

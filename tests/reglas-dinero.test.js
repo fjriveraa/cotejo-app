@@ -190,3 +190,22 @@ test('Informes de cobro: los integrantes inactivos no entran, igual que en la pa
   assert.equal(sec.rows[0].name, 'Ana')
   assert.equal(sec.obligation, 100)
 })
+
+test('Inicio de sesión: distingue contraseña incorrecta, sin conexión y servicio caído', async () => {
+  const { authErrorKind, authErrorMessage } = await import('../src/lib/authErrors.js')
+  assert.equal(authErrorKind({ code: 'invalid_credentials', status: 400, message: 'Invalid login credentials' }, { online: true }), 'credentials')
+  assert.equal(authErrorKind({ name: 'AuthRetryableFetchError', status: 0, message: 'Failed to fetch' }, { online: true }), 'offline')
+  assert.equal(authErrorKind({ status: 400, message: 'x' }, { online: false }), 'offline')
+  assert.equal(authErrorKind({ status: 503, message: 'Service Unavailable' }, { online: true }), 'service')
+  assert.equal(authErrorKind({ status: 504, message: 'Gateway Timeout' }, { online: true }), 'service')
+  assert.equal(authErrorKind({ status: 429, code: 'over_request_rate_limit' }, { online: true }), 'rate')
+  assert.equal(authErrorKind({ code: 'email_not_confirmed', status: 400 }, { online: true }), 'unconfirmed')
+  assert.equal(authErrorMessage(null), null)
+  assert.match(authErrorMessage({ status: 503 }, { online: true }), /no está disponible/)
+  assert.match(authErrorMessage({ name: 'AuthRetryableFetchError' }, { online: true }), /No hay conexión/)
+})
+
+test('Inicio de sesión: un 503 marcado como reintentable es servicio caído, no falta de conexión', async () => {
+  const { authErrorKind } = await import('../src/lib/authErrors.js')
+  assert.equal(authErrorKind({ name: 'AuthRetryableFetchError', status: 503, message: 'Service Unavailable' }, { online: true }), 'service')
+})
