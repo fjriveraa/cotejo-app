@@ -25,7 +25,7 @@ const emptyForm = {
   customer_waiting: false
 }
 
-import { useStoredState } from '../hooks/useDraft'
+import { useStoredState, clearStored } from '../hooks/useDraft'
 import ReceiptAlerts from '../components/ReceiptAlerts'
 import RecentRecords from '../components/RecentRecords'
 import { userMessage } from '../lib/friendlyErrors'
@@ -339,6 +339,49 @@ export default function EmployeeDashboard() {
     setRecentKey((k) => k + 1)
   }
 
+  // Cancelar: bota el registro recuperado o en curso y deja Registrar limpio,
+  // también lo guardado en el teléfono. En vez de preguntar "¿seguro?", se
+  // ofrece Deshacer unos segundos.
+  const [discarded, setDiscarded] = useState(null)
+  const undoTimer = useRef(null)
+  function forgetDiscarded(snap) {
+    if (snap?.previewUrl?.startsWith('blob:')) URL.revokeObjectURL(snap.previewUrl)
+  }
+  function discardDraft() {
+    if (submitting) return
+    fileSeq.current += 1
+    const snap = { form, showMore, fileName, manual, evidencePath, extraction, fileHash, dest, previewUrl, file, aiStatus, aiMessage, dateWarning, editing }
+    clearTimeout(undoTimer.current)
+    setDiscarded((old) => { forgetDiscarded(old); return snap })
+    undoTimer.current = setTimeout(() => setDiscarded((old) => { forgetDiscarded(old); return null }), 8000)
+    setForm(accounts.length === 1 ? { ...emptyForm, receiving_account_id: accounts[0].id } : emptyForm)
+    setShowMore(false)
+    setFileName('')
+    setManual(false)
+    setPreviewUrl('')
+    resetEvidence()
+    setEditing(false)
+    setError(null)
+    setSuccess(null)
+    setSavedLink(null)
+    if (draftKey) clearStored(draftKey)
+  }
+  function undoDiscard() {
+    const s = discarded
+    if (!s) return
+    clearTimeout(undoTimer.current)
+    setDiscarded(null)
+    setForm(s.form); setShowMore(s.showMore); setFileName(s.fileName); setManual(s.manual)
+    setEvidencePath(s.evidencePath); setExtraction(s.extraction); setFileHash(s.fileHash); setDest(s.dest)
+    setPreviewUrl(s.previewUrl); setFile(s.file); setAiStatus(s.aiStatus); setAiMessage(s.aiMessage)
+    setDateWarning(s.dateWarning); setEditing(s.editing)
+  }
+  useEffect(() => () => clearTimeout(undoTimer.current), [])
+  // Si empieza otro registro, ya no hay nada que deshacer.
+  useEffect(() => { if (started && discarded) setDiscarded((old) => { forgetDiscarded(old); return null }) }, [started])
+  // Con el aviso de repetido, botarlo pasa a ser la acción principal.
+  const isRepeat = Boolean(check?.same_org?.length || check?.elsewhere?.count > 0)
+
   // Un solo envío a la vez: dos toques rápidos (o con conexión lenta) no
   // guardan el pago dos veces. El estado de React tarda un momento en
   // desactivar el botón; esta marca es inmediata.
@@ -515,6 +558,9 @@ export default function EmployeeDashboard() {
         <span className={started ? 'on' : ''}><i>{canChooseDest ? '3' : '2'}</i>Revisa</span>
       </div>
 
+      {!started && discarded && (
+        <p className="save-ok is-muted" role="status">Registro descartado · <button type="button" className="link-btn" onClick={undoDiscard}>Deshacer</button></p>
+      )}
       {!started && success && (
         <p className="save-ok" role="status">✓ {success}{savedLink && <> · <Link to={savedLink}>Ver</Link></>}</p>
       )}
@@ -573,6 +619,11 @@ export default function EmployeeDashboard() {
           </div>
 
           <ReceiptAlerts result={check} />
+          {isRepeat && (
+            <button type="button" className="btn btn-rust discard-top" onClick={discardDraft} disabled={submitting}>
+              Descartar comprobante
+            </button>
+          )}
 
           {readMode && (
             <div className="read-summary">
@@ -774,6 +825,13 @@ export default function EmployeeDashboard() {
           {error && <p className="error-text">{error}</p>}
           {success && <p style={{ color: 'var(--teal-text)', fontSize: 13, marginTop: 8 }}>{success}{savedLink && <> <Link to={savedLink}>Ver</Link></>}</p>}
 
+          {isRepeat ? (
+            <div className="discard-first">
+              <button type="submit" className="btn btn-secondary" disabled={submitting || busyEvidence} style={{ width: '100%', minHeight: 46 }}>
+                {submitting && <Spinner />}{submitting ? 'Guardando...' : 'Registrar de todos modos'}
+              </button>
+            </div>
+          ) : (<>
           <button
             type="submit"
             className="btn btn-primary"
@@ -782,6 +840,8 @@ export default function EmployeeDashboard() {
           >
             {submitting && <Spinner />}{submitting ? 'Guardando...' : (canChooseDest && dest.kind === 'pago') ? 'Guardar salida' : 'Registrar entrada'}
           </button>
+          <button type="button" className="capture-manual discard-link" onClick={discardDraft} disabled={submitting}>Cancelar registro</button>
+          </>)}
         </form>
       </div>
       )}

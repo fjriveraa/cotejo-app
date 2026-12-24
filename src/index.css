@@ -2355,3 +2355,11 @@ button.tabbar-item { background: none; border: 0; font: inherit; cursor: pointer
 .recent-status.problem { color: var(--rust-text); background: rgba(166, 58, 54, .1); }
 .recent-ok { flex: 0 0 18px; text-align: center; font-size: 13px; color: #9AA39E; }
 .recent-all { align-self: center; font-size: 13.5px; font-weight: 600; color: var(--teal-text); text-decoration: none; padding: 4px 8px; }
+
+/* Registrar: cancelar el registro en curso o recuperado */
+.discard-link { display: block; margin: 6px auto 0; min-height: 44px; color: var(--ink); opacity: 0.62; font-weight: 500; }
+.discard-link:hover { opacity: 0.85; }
+.discard-first { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.save-ok.is-muted { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font-weight: 500; text-align: center; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--teal-text); text-decoration: underline; cursor: pointer; }
+.discard-top { width: 100%; min-height: 46px; margin: 2px 0 18px; }
