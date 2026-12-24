@@ -717,7 +717,7 @@ function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel
 
 const INST_SECTIONS = [
   { key: 'late', title: 'Deben una cuota', hint: null },
-  { key: 'review', title: 'En revisión', hint: 'Mandaron comprobante y falta confirmarlo en Revisar.' },
+  { key: 'review', title: 'En revisión', hint: 'Mandaron comprobante y falta confirmarlo.' },
   { key: 'ontrack', title: 'Al día', hint: null },
   { key: 'done', title: 'Terminaron', hint: null }
 ]
@@ -1449,7 +1449,7 @@ export default function PaymentGroupDetail() {
       {!isInst && inReview.length > 0 && (
         <>
           <h3 style={{ fontSize: 15, marginBottom: 8 }}>En revisión ({inReview.length})</h3>
-          <p style={{ fontSize: 12.5, opacity: 0.65, margin: '-4px 0 10px' }}>Mandaron comprobante y falta confirmarlo en Revisar. Todavía no cuentan como pagados.</p>
+          <p style={{ fontSize: 12.5, opacity: 0.65, margin: '-4px 0 10px' }}>Mandaron comprobante y falta confirmarlo. Todavía no cuentan como pagados.</p>
           <div className="payment-list" style={{ marginBottom: 24 }}>
             {inReview.map((m) => (
               <div key={m.member_id} className="payment-row">

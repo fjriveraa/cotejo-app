@@ -47,7 +47,7 @@ export default function Dashboard() {
       const todayStart = new Date()
       todayStart.setHours(0, 0, 0, 0)
 
-      const [{ count: payments }, { count: guests }, { count: confirmedToday }, oldestPay, oldestGuest] = await Promise.all([
+      const [{ count: payments }, { count: guests }, { count: confirmedToday }, oldestPay, oldestGuest, { count: guestConfirmedToday }] = await Promise.all([
         supabase
           .from('payment_records')
           .select('id', { count: 'exact', head: true })
@@ -77,12 +77,19 @@ export default function Dashboard() {
           .eq('organization_id', membership.organization_id)
           .eq('status', 'pending')
           .order('created_at', { ascending: true })
-          .limit(1)
+          .limit(1),
+        // Confirmados hoy también cuenta los de grupos y del enlace.
+        supabase
+          .from('guest_submissions')
+          .select('id', { count: 'exact', head: true })
+          .eq('organization_id', membership.organization_id)
+          .eq('status', 'confirmed')
+          .gte('reviewed_at', todayStart.toISOString())
       ])
       const oldest = [oldestPay?.data?.[0]?.created_at, oldestGuest?.data?.[0]?.created_at].filter(Boolean).sort()[0] || null
 
       if (!cancelled) {
-        setCounts({ payments: payments || 0, guests: guests || 0, confirmedToday: confirmedToday || 0, oldest })
+        setCounts({ payments: payments || 0, guests: guests || 0, confirmedToday: (confirmedToday || 0) + (guestConfirmedToday || 0), oldest })
         setLoading(false)
       }
     }
@@ -138,14 +145,14 @@ export default function Dashboard() {
       ) : totalPending > 0 ? (
         <Link to={counts.payments > 0 ? '/cola' : '/comprobantes-invitados'} className="home-now">
           <span className="home-now-label">Pendiente ahora</span>
-          <span className="home-now-value">{totalPending} {totalPending === 1 ? 'pago' : 'pagos'} por revisar</span>
+          <span className="home-now-value">{totalPending} {totalPending === 1 ? 'cobro' : 'cobros'} por confirmar</span>
           {counts.oldest && <span className="home-now-sub">El más antiguo espera desde hace {waitingFor(counts.oldest)}</span>}
-          <span className="home-now-cta">Revisar</span>
+          <span className="home-now-cta">Confirmar</span>
         </Link>
       ) : (
         <div className="home-now home-now-calm">
           <span className="home-now-label">Todo al día</span>
-          <span className="home-now-value">No hay pagos por revisar</span>
+          <span className="home-now-value">No hay cobros por confirmar</span>
           <Link to="/registrar" className="home-now-cta">Registrar un pago</Link>
         </div>
       )}
@@ -180,7 +187,7 @@ export default function Dashboard() {
           </Link>
           <Link to="/comprobantes-invitados" className="home-stat">
             <span className="home-stat-value">{loading ? '—' : counts.guests}</span>
-            <span className="home-stat-label">Por enlace</span>
+            <span className="home-stat-label">Enlace y grupos</span>
           </Link>
           <div className="home-stat">
             <span className="home-stat-value">{loading ? '—' : counts.confirmedToday}</span>

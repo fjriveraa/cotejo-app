@@ -122,7 +122,7 @@ export default function OutgoingPublic() {
               <div className="out-pub-cta link-cta is-done">
                 <span className="link-cta-icon"><LinkIcon /></span>
                 <strong>Ya está conectado a tu Cotejo</strong>
-                <p>Cada pago que suba te llega solo a Revisar.</p>
+                <p>Cada pago que suba te llega solo a Por confirmar.</p>
                 <Link to={`/grupos/${preview.linked_group_id}`} className="btn btn-primary">Ver mi cobro</Link>
               </div>
             )

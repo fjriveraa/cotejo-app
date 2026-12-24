@@ -401,11 +401,11 @@ export default function TopBar() {
 
       <nav className="topbar-primary">
         <NavLink to="/registrar" className={({ isActive }) => `nav-pill nav-pill-primary${isActive ? ' active' : ''}`}>
-          <IconDoc /> Registrar pago
+          <IconDoc /> Registrar comprobante
         </NavLink>
         {canSeeQueue && (
           <NavLink to="/cola" className={({ isActive }) => `nav-pill${isActive || location.pathname === '/comprobantes-invitados' ? ' active' : ''}`}>
-            <IconCheckCircle /> Revisar <CountBadge count={pendingPayments + pendingGuests} />
+            <IconCheckCircle /> Por confirmar <CountBadge count={pendingPayments + pendingGuests} />
           </NavLink>
         )}
         {showGroups && (
@@ -520,7 +520,7 @@ export default function TopBar() {
               <div className="menu-section">
                 <div className="menu-section-title">Sucursal</div>
                 <NavLink to="/asistencia/marcar" className="menu-link"><IconCheckCircle /> Reloj de la sucursal</NavLink>
-                <NavLink to="/registrar" className="menu-link"><IconDoc /> Registrar pago</NavLink>
+                <NavLink to="/registrar" className="menu-link"><IconDoc /> Registrar comprobante</NavLink>
               </div>
             )}
 
@@ -596,7 +596,7 @@ export default function TopBar() {
               <IconCheckCircle width={21} height={21} />
               <CountBadge count={pendingPayments + pendingGuests} />
             </span>
-            <span>Revisar</span>
+            <span>Por confirmar</span>
           </NavLink>
         )}
         {canSeeQueue ? (

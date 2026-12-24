@@ -413,13 +413,20 @@ export default function EmployeeDashboard() {
           const { error: cErr } = await supabase.storage.from('evidence').copy(evidencePath, groupPath, { destinationBucket: 'guest-evidence' })
           if (cErr) groupPath = null
         }
-        const { error: gErr } = await supabase.rpc('register_manual_group_payment', {
+        const { data: gData, error: gErr } = await supabase.rpc('register_manual_group_payment', {
           p_group_id: dest.groupId, p_member_id: newPayer ? null : dest.memberId, p_payer_name: newPayer ? dest.payerName.trim() : null, p_amount: Number(form.amount),
           p_transaction_date: form.transaction_date || null, p_notes: form.notes || null,
-          p_evidence_path: groupPath, p_currency: form.currency
+          p_evidence_path: groupPath, p_currency: form.currency,
+          // Datos del comprobante: con foto queda por revisar, ordenado por la
+          // cuenta donde cayó y con la revisión de repetidos.
+          p_reference_raw: form.reference_raw || null, p_origin_bank: form.origin_bank || null,
+          p_origin_account_holder: form.origin_account_holder || null, p_origin_account_number: form.origin_account_number || null,
+          p_file_hash: fileHash || null,
+          p_detected_bank: (needsManualBank ? form.manual_bank : selectedAccount?.bank) || null,
+          p_detected_account_last4: needsManualBank ? null : (selectedAccount?.last4 || null)
         })
         if (gErr) throw gErr
-        setSuccess('Registrado en el grupo de cobro.')
+        setSuccess(gData?.pending ? 'Guardado en el grupo. Queda por confirmar: revísalo en tu banca.' : 'Registrado en el grupo de cobro.')
         setSavedLink(`/grupos/${dest.groupId}`)
         clearAfterSave()
       } catch (err) {
@@ -466,7 +473,7 @@ export default function EmployeeDashboard() {
 
       if (insertError && insertError.code !== '23505') throw insertError
 
-      setSuccess('Comprobante registrado. Revisa en tu banca en línea que llegó y confírmalo en Revisar.')
+      setSuccess('Comprobante registrado. Revisa en tu banca en línea que llegó y confírmalo en Por confirmar.')
       clearAfterSave()
     } catch (err) {
       console.error(err)

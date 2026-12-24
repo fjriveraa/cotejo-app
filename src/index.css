@@ -1416,6 +1416,11 @@ select.org-select { padding: 6px 28px 6px 10px; border-radius: 10px; }
 .sched-step:active { transform: scale(0.94); }
 .att-seg-full { display: flex; width: 100%; }
 .att-seg-full button { flex: 1; }
+.save-dest .att-seg-full button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.dest-arrow { font-weight: 700; font-size: 15px; line-height: 1; }
+.dest-arrow.in { color: var(--teal-strong, #2F6B53); }
+.dest-arrow.out { color: #8A948F; }
+.dest-sub { font-size: 11px; font-weight: 500; opacity: 0.6; text-transform: lowercase; }
 .sched-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .sched-actions .btn { flex: 1 1 auto; padding: 9px 14px; font-size: 13px; border-radius: 10px; }
 .sched-tag { font-style: normal; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; white-space: nowrap; }
