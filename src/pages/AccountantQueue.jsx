@@ -638,7 +638,7 @@ export default function AccountantQueue({ embedded = false }) {
     })
     if (error) { showToast(friendlyRpcError(error.message), { tone: 'error' }); return }
     await Promise.all([loadQueue(), loadConfirmedToday()])
-    showToast('Listo, el pago volvió a "Por revisar"')
+    showToast('Listo, volvió a "Por confirmar"')
   }
 
   function checksFor(p) {
@@ -710,7 +710,7 @@ export default function AccountantQueue({ embedded = false }) {
   if (loading) {
     return (
       <div className="container">
-        <h2 style={{ marginTop: 0 }}>Pagos por revisar</h2>
+        <h2 style={{ marginTop: 0 }}>Entradas por confirmar</h2>
         <SkeletonPaymentList rows={5} />
       </div>
     )
@@ -719,7 +719,7 @@ export default function AccountantQueue({ embedded = false }) {
   return (
     <div className="container">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        {embedded ? <p className="hub-intro" style={{ margin: 0, flex: 1 }}>Registrados por tu equipo.</p> : <h2 style={{ marginTop: 0, marginBottom: 0 }}>Pagos por revisar</h2>}
+        {embedded ? <p className="hub-intro" style={{ margin: 0, flex: 1 }}>Registrados por tu equipo.</p> : <h2 style={{ marginTop: 0, marginBottom: 0 }}>Entradas por confirmar</h2>}
         <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, maxWidth: '100%', minWidth: 0 }}>
           <span style={{ opacity: 0.6, whiteSpace: 'nowrap' }}>Ordenar por</span>
           <select
@@ -815,7 +815,7 @@ export default function AccountantQueue({ embedded = false }) {
         <div className="empty-state-friendly">
           <IconCheckCircle width={36} height={36} />
           <div className="title">¡Todo al día!</div>
-          <div className="subtitle">No hay pagos pendientes de revisión en este momento.</div>
+          <div className="subtitle">No hay entradas por confirmar en este momento.</div>
         </div>
       ) : filteredPayments.length === 0 ? (
         <div className="empty-state-friendly">
@@ -913,14 +913,14 @@ export default function AccountantQueue({ embedded = false }) {
             )}
             {canMove && (
               <button type="button" className="sheet-option" onClick={() => { const p = problemPayment; setProblemPayment(null); setMoving({ payment: p, kind: 'pago' }) }}>
-                <span className="sheet-option-title">Es un pago que hice yo</span>
-                <span className="sheet-option-hint">Lo guardas en una carpeta de Mis pagos. No necesita confirmarse.</span>
+                <span className="sheet-option-title">Es una salida: yo pagué</span>
+                <span className="sheet-option-hint">Lo guardas en una carpeta de Salidas. No necesita confirmarse.</span>
               </button>
             )}
             {canMove && (memberships || []).filter((m) => ['propietario', 'admin', 'contador'].includes(m.role) && m.organization_id !== membership.organization_id).length > 0 && (
               <button type="button" className="sheet-option" onClick={() => { const p = problemPayment; setProblemPayment(null); setMoving({ payment: p, kind: 'cobro' }) }}>
                 <span className="sheet-option-title">Va en otra de mis empresas</span>
-                <span className="sheet-option-hint">Lo mueves como cobro a la empresa correcta.</span>
+                <span className="sheet-option-hint">Lo mueves como entrada a la empresa correcta.</span>
               </button>
             )}
             <button type="button" className="btn btn-secondary sheet-cancel" onClick={() => setProblemPayment(null)}>Cancelar</button>

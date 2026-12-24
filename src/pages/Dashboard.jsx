@@ -145,14 +145,14 @@ export default function Dashboard() {
       ) : totalPending > 0 ? (
         <Link to={counts.payments > 0 ? '/cola' : '/comprobantes-invitados'} className="home-now">
           <span className="home-now-label">Pendiente ahora</span>
-          <span className="home-now-value">{totalPending} {totalPending === 1 ? 'cobro' : 'cobros'} por confirmar</span>
-          {counts.oldest && <span className="home-now-sub">El más antiguo espera desde hace {waitingFor(counts.oldest)}</span>}
+          <span className="home-now-value">{totalPending} {totalPending === 1 ? 'entrada' : 'entradas'} por confirmar</span>
+          {counts.oldest && <span className="home-now-sub">La más antigua espera desde hace {waitingFor(counts.oldest)}</span>}
           <span className="home-now-cta">Confirmar</span>
         </Link>
       ) : (
         <div className="home-now home-now-calm">
           <span className="home-now-label">Todo al día</span>
-          <span className="home-now-value">No hay cobros por confirmar</span>
+          <span className="home-now-value">No hay entradas por confirmar</span>
           <Link to="/registrar" className="home-now-cta">Registrar un pago</Link>
         </div>
       )}
@@ -167,7 +167,7 @@ export default function Dashboard() {
           {[
             { done: setup.account, to: '/cuentas', title: 'Agrega tu cuenta bancaria', hint: 'Así Cotejo sabe si el dinero llegó a ti.' },
             { done: setup.payment, to: '/registrar', title: 'Registra tu primer comprobante', hint: 'Sube una captura: Cotejo lee los datos.' },
-            { done: setup.share, to: '/grupos', title: 'Comparte tu enlace de cobro', hint: 'Tus clientes envían su comprobante sin crear cuenta. O invita a tu equipo.' }
+            { done: setup.share, to: '/grupos', title: 'Comparte tu enlace para recibir pagos', hint: 'Tus clientes envían su comprobante sin crear cuenta. O invita a tu equipo.' }
           ].map((s) => (
             <Link key={s.to} to={s.to} className={`setup-step${s.done ? ' is-done' : ''}`} aria-disabled={s.done || undefined}>
               <span className="setup-check" aria-hidden="true">{s.done ? '✓' : ''}</span>

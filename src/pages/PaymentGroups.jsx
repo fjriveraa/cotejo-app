@@ -25,7 +25,7 @@ const PERIODS = [
   { id: 'once', title: 'Una vez', hint: 'Un solo pago' },
   { id: 'installments', title: 'En cuotas', hint: '1, 2, 3, 4…' }
 ]
-const PERIOD_LABEL = { monthly: 'cobro mensual', once: 'cobro único', installments: 'cobro en cuotas' }
+const PERIOD_LABEL = { monthly: 'cada mes', once: 'una sola vez', installments: 'en cuotas' }
 
 const GROUP_DRAFT = { tpl: 'residencial', unitCount: '20', showForm: false, name: '', periodType: 'monthly', defaultAmount: '', instCount: 4, firstDue: '', dueDay: '' }
 
@@ -47,8 +47,8 @@ export default function PaymentGroups() {
   const tab = (params.get('tipo') === 'pagos' && pagosOn) || !cobrosOn ? 'pagos' : 'cobros'
   const tabs = !(cobrosOn && pagosOn) ? null : (
     <div className="seg-control groups-seg" role="tablist">
-      <button type="button" role="tab" aria-selected={tab === 'cobros'} className={`seg-item${tab === 'cobros' ? ' active' : ''}`} onClick={() => setParams({}, { replace: true })}>Cobros</button>
-      <button type="button" role="tab" aria-selected={tab === 'pagos'} className={`seg-item${tab === 'pagos' ? ' active' : ''}`} onClick={() => setParams({ tipo: 'pagos' }, { replace: true })}>Pagos</button>
+      <button type="button" role="tab" aria-selected={tab === 'cobros'} className={`seg-item${tab === 'cobros' ? ' active' : ''}`} onClick={() => setParams({}, { replace: true })}><span className="dest-arrow in" aria-hidden="true">↓</span> Entradas</button>
+      <button type="button" role="tab" aria-selected={tab === 'pagos'} className={`seg-item${tab === 'pagos' ? ' active' : ''}`} onClick={() => setParams({ tipo: 'pagos' }, { replace: true })}><span className="dest-arrow out" aria-hidden="true">↑</span> Salidas</button>
     </div>
   )
   const { membership } = useAuth()
@@ -138,7 +138,7 @@ export default function PaymentGroups() {
   if (tab === 'pagos') {
     return (
       <div className="container">
-        <h2 style={{ marginTop: 0 }}>{cobrosOn ? 'Grupos' : 'Mis pagos'}</h2>
+        <h2 style={{ marginTop: 0 }}>{cobrosOn ? 'Grupos' : 'Salidas'}</h2>
         {tabs}
         <OutgoingFolders />
       </div>
@@ -159,7 +159,7 @@ export default function PaymentGroups() {
     <div className="container">
       <h2 style={{ marginTop: 0 }}>Grupos</h2>
       {tabs}
-      <p className="groups-intro">Cobros que se repiten a la misma gente, con su propio enlace. Ves quién ya pagó y quién falta.</p>
+      <p className="groups-intro">Entradas de dinero de la misma gente, con su propio enlace. Ves quién ya pagó y quién falta.</p>
 
       {error && (
         <p className="error-text">
@@ -176,7 +176,7 @@ export default function PaymentGroups() {
         <div className="card" style={{ marginBottom: 20, maxWidth: 480 }}>
           <form onSubmit={handleCreate}>
             <div className="field">
-              <label>¿Qué tipo de cobro es?</label>
+              <label>¿Cada cuánto te pagan?</label>
               <div className="out-modes tpl-grid" role="radiogroup">
                 {TEMPLATES.map((t) => (
                   <button key={t.id} type="button" role="radio" aria-checked={tpl === t.id} className={`out-mode${tpl === t.id ? ' active' : ''}`}
@@ -195,7 +195,7 @@ export default function PaymentGroups() {
             )}
             {tpl === 'academia' && <p className="field-hint" style={{ marginTop: -6 }}>Después agregas a tus alumnos uno por uno o importas la lista desde Excel o una foto.</p>}
             <div className="field">
-              <label htmlFor="groupName">Nombre del cobro</label>
+              <label htmlFor="groupName">Nombre del grupo</label>
               <input id="groupName" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="ej. Cuota de mantenimiento — Residencial Los Pinos" required />
             </div>
             <div className="field">
@@ -280,7 +280,7 @@ export default function PaymentGroups() {
                     <div className="meta">
                       {kids.length > 0
                         ? `Grupo principal · ${kids.length} ${kids.length === 1 ? 'subgrupo' : 'subgrupos'}`
-                        : `${g.member_count} ${g.member_count === 1 ? 'persona' : 'personas'} en la lista · ${PERIOD_LABEL[g.period_type] || 'cobro único'}`}
+                        : `${g.member_count} ${g.member_count === 1 ? 'persona' : 'personas'} en la lista · ${PERIOD_LABEL[g.period_type] || 'una sola vez'}`}
                       {!g.active && ' · archivado'}
                     </div>
                   </div>

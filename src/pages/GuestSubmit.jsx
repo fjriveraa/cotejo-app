@@ -916,7 +916,7 @@ export default function GuestSubmit() {
                       <option value="USD">Dólares (USD)</option>
                     </select>
                     {form.currency !== groupCur && (
-                      <small className="field-hint">Este cobro es en {groupCur === 'USD' ? 'dólares' : 'lempiras'}. Un pago en otra moneda se guarda aparte y no se suma.</small>
+                      <small className="field-hint">Este pago es en {groupCur === 'USD' ? 'dólares' : 'lempiras'}. Un pago en otra moneda se guarda aparte y no se suma.</small>
                     )}
                   </div>
                   <div className="field">

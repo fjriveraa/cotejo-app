@@ -528,7 +528,7 @@ export default function TopBar() {
               <div className="menu-section-title">Cuenta</div>
               {!isMarcador && (
                 <>
-                  {attOn && canSeeQueue && <button type="button" className="menu-link" onClick={() => { setMenuOpen(false); setAttendanceOpen(true) }}><IconCheckCircle /> Marcar mi entrada o salida</button>}
+                  {attOn && canSeeQueue && <button type="button" className="menu-link" onClick={() => { setMenuOpen(false); setAttendanceOpen(true) }}><IconCheckCircle /> Marcar llegada o salida del turno</button>}
                   {attOn && <NavLink to="/mi-asistencia" className="menu-link"><IconCheckCircle /> Mi asistencia (QR)</NavLink>}
                   {attOn && <NavLink to="/mi-horario" className="menu-link"><IconCheckCircle /> Mi horario</NavLink>}
                   <NavLink to="/mi-identificacion" className="menu-link"><IconIdCard /> Mi identificación</NavLink>

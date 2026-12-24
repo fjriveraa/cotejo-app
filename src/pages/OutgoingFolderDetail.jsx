@@ -112,7 +112,7 @@ export default function OutgoingFolderDetail() {
   if (loadError) {
     return (
       <div className="container">
-        <button type="button" className="back-link" onClick={() => navigate('/grupos?tipo=pagos')}>← Pagos</button>
+        <button type="button" className="back-link" onClick={() => navigate('/grupos?tipo=pagos')}>← Salidas</button>
         <p className="error-text">No se pudo cargar la carpeta. Tus comprobantes siguen guardados; revisa tu conexión.</p>
         <button type="button" className="btn btn-secondary" onClick={() => { setLoading(true); load() }}>Reintentar</button>
       </div>
@@ -121,7 +121,7 @@ export default function OutgoingFolderDetail() {
   if (!folder) {
     return (
       <div className="container">
-        <button type="button" className="back-link" onClick={() => navigate('/grupos?tipo=pagos')}>← Pagos</button>
+        <button type="button" className="back-link" onClick={() => navigate('/grupos?tipo=pagos')}>← Salidas</button>
         <p className="error-text">No encontramos esta carpeta.</p>
       </div>
     )
@@ -249,7 +249,7 @@ export default function OutgoingFolderDetail() {
   return (
     <div className="container">
       <div className="out-topbar">
-        <button type="button" className="back-link" onClick={() => navigate('/grupos?tipo=pagos')}>← Pagos</button>
+        <button type="button" className="back-link" onClick={() => navigate('/grupos?tipo=pagos')}>← Salidas</button>
         <button type="button" className="out-edit-btn" onClick={() => setEditing(true)} aria-label="Editar carpeta">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
           Editar

@@ -423,7 +423,7 @@ export default function GuestQueue({ embedded = false }) {
   return (
     <div className="container">
       {embedded ? (
-        <p className="hub-intro">Enviados por tus clientes desde tu enlace de cobro. Ven el resultado en ese mismo enlace.</p>
+        <p className="hub-intro">Enviados por tus clientes desde tu enlace. Ven el resultado en ese mismo enlace.</p>
       ) : (
         <>
           <h2 style={{ marginTop: 0 }}>Comprobantes por enlace</h2>

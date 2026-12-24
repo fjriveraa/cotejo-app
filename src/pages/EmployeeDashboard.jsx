@@ -395,12 +395,12 @@ export default function EmployeeDashboard() {
         })
         // 23505: ese mismo comprobante ya quedó guardado (un intento anterior sí llegó).
         if (pErr && pErr.code !== '23505') throw pErr
-        setSuccess('Guardado en Mis pagos.')
+        setSuccess('Guardado en Salidas.')
         setSavedLink(`/pagos/${folderId}`)
         clearAfterSave()
       } catch (err) {
         console.error(err)
-        setError('No se pudo guardar en Mis pagos. Inténtalo de nuevo.')
+        setError('No se pudo guardar en Salidas. Inténtalo de nuevo.')
       } finally {
         setSubmitting(false)
       }
@@ -433,7 +433,7 @@ export default function EmployeeDashboard() {
           p_detected_account_last4: needsManualBank ? null : (selectedAccount?.last4 || null)
         })
         if (gErr) throw gErr
-        setSuccess(gData?.pending ? 'Guardado en el grupo. Queda por confirmar: revísalo en tu banca.' : 'Registrado en el grupo de cobro.')
+        setSuccess(gData?.pending ? 'Guardado en el grupo. Queda por confirmar: revísalo en tu banca.' : 'Entrada registrada y confirmada en el grupo.')
         setSavedLink(`/grupos/${dest.groupId}`)
         clearAfterSave()
       } catch (err) {

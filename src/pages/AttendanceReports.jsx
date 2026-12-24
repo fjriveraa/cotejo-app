@@ -160,9 +160,9 @@ function ReportTab({ orgId, orgName, employees, branches, canSupervise }) {
       Fecha: r.work_date,
       Empleado: r.employee_name,
       Sucursal: r.branch_name || '',
-      'Hora de entrada asignada': r.scheduled_start ? r.scheduled_start.slice(0, 5) : '',
-      'Entrada real': r.first_in ? formatTime(r.first_in) : '',
-      'Salida real': r.last_out ? formatTime(r.last_out) : '',
+      'Hora de llegada asignada': r.scheduled_start ? r.scheduled_start.slice(0, 5) : '',
+      'Llegada real': r.first_in ? formatTime(r.first_in) : '',
+      'Salida del turno real': r.last_out ? formatTime(r.last_out) : '',
       'Almuerzo efectivo (min)': r.lunch_minutes,
       'Pausas en almuerzo (min)': r.lunch_pause_minutes || 0,
       'Diferencia vs estipulado (min)': r.absent ? '' : r.lunch_diff_minutes,
@@ -207,7 +207,7 @@ function ReportTab({ orgId, orgName, employees, branches, canSupervise }) {
     if (ids.size === 1) {
       title = `Asistencia de ${shortName(rows[0].employee_name)}`
       cols = [
-        { label: 'Fecha', w: 130 }, { label: 'Entrada', w: 90, align: 'center' }, { label: 'Salida', w: 90, align: 'center' },
+        { label: 'Fecha', w: 130 }, { label: 'Llegada', w: 90, align: 'center' }, { label: 'Salida del turno', w: 110, align: 'center' },
         { label: 'Almuerzo', w: 100, align: 'center' }, { label: 'Horas', w: 80, align: 'right' }, { label: 'Tarde', w: 80, align: 'right' },
         { label: 'Extra', w: 80, align: 'right' }, { label: 'Estado', w: 110 }
       ]
@@ -360,7 +360,7 @@ function DayRows({ rows, onOpenDetail }) {
   return (
     <table className="att-table">
       <thead>
-        <tr><th style={{ ...th, ...stickyName }}>Empleado</th><th style={th}>Entrada</th><th style={th}>Salida</th><th style={th}>Almuerzo</th><th style={th}>Efectivas</th><th style={th}>Tarde</th><th style={th}>Extra</th><th style={th}></th></tr>
+        <tr><th style={{ ...th, ...stickyName }}>Empleado</th><th style={th}>Llegada</th><th style={th}>Salida del turno</th><th style={th}>Almuerzo</th><th style={th}>Efectivas</th><th style={th}>Tarde</th><th style={th}>Extra</th><th style={th}></th></tr>
       </thead>
       <tbody>
         {rows.map((r) => (
@@ -873,7 +873,7 @@ function PersonView({ days, items, offs, employees, profiles }) {
   return (
     <div className="card" style={{ marginTop: 12, overflowX: 'auto', padding: 8 }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 640 }}>
-        <thead><tr><th style={th}>Colaborador</th><th style={th}>Tipo</th><th style={th}>Entrada</th><th style={th}>Salida</th><th style={th}>Libres esta semana</th><th style={th}>Sucursal</th></tr></thead>
+        <thead><tr><th style={th}>Colaborador</th><th style={th}>Tipo</th><th style={th}>Llegada</th><th style={th}>Salida del turno</th><th style={th}>Libres esta semana</th><th style={th}>Sucursal</th></tr></thead>
         <tbody>
           {employees.map((e) => {
             const mine = items.filter((x) => x.membership_id === e.membership_id)
@@ -903,7 +903,7 @@ function PersonView({ days, items, offs, employees, profiles }) {
 
 function profileSummary(pr) {
   if (!pr) return 'Sin horario base (solo turnos de la cuadrícula)'
-  if (pr.mode === 'variable') return `Variable${pr.daily_hours ? ` · ${pr.daily_hours} h` : ''}: cuenta de entrada a salida`
+  if (pr.mode === 'variable') return `Variable${pr.daily_hours ? ` · ${pr.daily_hours} h` : ''}: cuenta de la llegada a la salida del turno`
   return `Fijo ${pr.start_time.slice(0, 5)} · ${(pr.work_days || []).map((d) => DAY_NAMES[d - 1]).join(' ')}`
 }
 
@@ -954,7 +954,7 @@ function ProfileEditor({ orgId, branches, edit, onClose, onSaved, onRemove }) {
         <div style={{ display: 'grid', gap: 6 }}>
           <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
             <input type="radio" checked={mode === 'fijo'} onChange={() => setMode('fijo')} />
-            <span><strong>Fijo</strong><small style={{ display: 'block', opacity: 0.65 }}>Misma hora de entrada los días elegidos; se avisa si llega tarde o no viene.</small></span>
+            <span><strong>Fijo</strong><small style={{ display: 'block', opacity: 0.65 }}>Misma hora de llegada los días elegidos; se avisa si llega tarde o no viene.</small></span>
           </label>
           <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
             <input type="radio" checked={mode === 'variable'} onChange={() => setMode('variable')} />
@@ -963,7 +963,7 @@ function ProfileEditor({ orgId, branches, edit, onClose, onSaved, onRemove }) {
         </div>
         {mode === 'fijo' && (
           <>
-            <label>Hora de entrada <input type="time" value={start} onChange={(e) => setStart(e.target.value)} required /></label>
+            <label>Hora de llegada <input type="time" value={start} onChange={(e) => setStart(e.target.value)} required /></label>
             <div>
               <div style={{ fontSize: 14, marginBottom: 4 }}>Días de trabajo</div>
               <div style={{ display: 'flex', gap: 6 }}>
@@ -976,7 +976,7 @@ function ProfileEditor({ orgId, branches, edit, onClose, onSaved, onRemove }) {
         )}
         <label>Horas de trabajo por día (opcional)
           <input type="number" min="1" max="24" step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} placeholder="Ej. 8" />
-          <small style={{ display: 'block', opacity: 0.65 }}>Con esto el empleado ve a qué hora le corresponde salir (entrada + horas + almuerzo).</small>
+          <small style={{ display: 'block', opacity: 0.65 }}>Con esto el empleado ve a qué hora le corresponde salir (llegada + horas + almuerzo).</small>
         </label>
         <label>Sucursal habitual
           <select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
@@ -1066,7 +1066,7 @@ function ScheduleEditor({ orgId, branches, edit, onClose, onSaved }) {
           </div>
         </div>
         {edit.off && <p style={{ margin: 0, color: edit.vac ? '#8A5A00' : '#A63A36', fontWeight: 700 }}>{edit.vac ? 'Este día está registrado como vacaciones.' : 'Este día está marcado como libre.'} Si guardas un turno, deja de serlo.</p>}
-        <label>Hora de entrada <input type="time" value={start} onChange={(e) => setStart(e.target.value)} required /></label>
+        <label>Hora de llegada <input type="time" value={start} onChange={(e) => setStart(e.target.value)} required /></label>
         <label>Hora de almuerzo asignada (opcional) <input type="time" value={lunch} onChange={(e) => setLunch(e.target.value)} /></label>
         <label>Hora de salida (opcional) <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
         <label>Sucursal
@@ -1301,7 +1301,7 @@ function ConfigTab({ orgId, branches, onBranchesChanged }) {
             <input type="number" min="0" max="240" value={settings.lunch_max_minutes} onChange={(e) => setSettings({ ...settings, lunch_max_minutes: e.target.value })} />
           </label>
           <small style={{ opacity: 0.65, marginTop: -6 }}>Si se pasa de este tiempo, el reporte muestra los minutos de más.</small>
-          <label>Tolerancia de entrada (minutos)
+          <label>Tolerancia de llegada (minutos)
             <input type="number" min="0" max="120" value={settings.tolerance_minutes} onChange={(e) => setSettings({ ...settings, tolerance_minutes: e.target.value })} />
           </label>
           <small style={{ opacity: 0.65, marginTop: -6 }}>Si llega dentro de la tolerancia no cuenta como tarde; si la pasa, se cuentan todos los minutos desde su hora de entrada.</small>
@@ -1310,7 +1310,7 @@ function ConfigTab({ orgId, branches, onBranchesChanged }) {
             <input type="checkbox" checked={Number(settings.daily_hours_cap) < 24} onChange={(e) => setSettings({ ...settings, daily_hours_cap: e.target.checked ? 8 : 24 })} style={{ marginTop: 4 }} />
             <span>
               Calcular horas extras
-              <small style={{ display: 'block', opacity: 0.65 }}>Apagado: el reporte solo muestra entrada, salida, almuerzo y minutos tarde.</small>
+              <small style={{ display: 'block', opacity: 0.65 }}>Apagado: el reporte solo muestra llegada, salida del turno, almuerzo y minutos tarde.</small>
             </span>
           </label>
           {Number(settings.daily_hours_cap) < 24 && (

@@ -54,7 +54,7 @@ export default function ConnectFolderSheet({ token, preview, onClose, onConnecte
 
   async function connect() {
     setError(null)
-    if (groupId === NEW && !groupName.trim()) { setError('Ponle nombre al cobro.'); return }
+    if (groupId === NEW && !groupName.trim()) { setError('Ponle nombre al grupo.'); return }
     if (memberId === NEW && !memberName.trim()) { setError('Escribe el nombre de quien paga.'); return }
     setSaving(true)
     const { data, error: e } = await supabase.rpc('connect_outgoing_folder', {
@@ -89,19 +89,19 @@ export default function ConnectFolderSheet({ token, preview, onClose, onConnecte
         )}
 
         {targets === null ? (
-          <div className="connect-loading"><Spinner /> Cargando tus cobros…</div>
+          <div className="connect-loading"><Spinner /> Cargando tus grupos…</div>
         ) : (
           <div className="connect-fields">
             <div className="field">
-              <label htmlFor="cGroup">¿En qué cobro lo pongo?</label>
+              <label htmlFor="cGroup">¿En qué grupo lo pongo?</label>
               <select id="cGroup" value={groupId} onChange={(e) => { setGroupId(e.target.value); setMemberId(NEW) }}>
                 {targets.map((g) => <option key={g.id} value={g.id}>{nice(g.name)}</option>)}
-                <option value={NEW}>+ Cobro nuevo</option>
+                <option value={NEW}>+ Grupo nuevo</option>
               </select>
             </div>
             {groupId === NEW && (
               <div className="field">
-                <label htmlFor="cGroupName">Nombre del cobro</label>
+                <label htmlFor="cGroupName">Nombre del grupo</label>
                 <input id="cGroupName" value={groupName} maxLength={80} onChange={(e) => setGroupName(e.target.value)} />
               </div>
             )}
@@ -122,7 +122,7 @@ export default function ConnectFolderSheet({ token, preview, onClose, onConnecte
         )}
 
         <div className="connect-note">
-          {n > 0 && <span><strong>{n === 1 ? 'El pago que ya subió entra' : `Los ${n} pagos que ya subió entran`}</strong> a tu cobro, sin repetir los que tú ya registraste.</span>}
+          {n > 0 && <span><strong>{n === 1 ? 'El pago que ya subió entra' : `Los ${n} pagos que ya subió entran`}</strong> a tu grupo, sin repetir los que tú ya registraste.</span>}
           <span>Solo se comparte esta carpeta, no el resto de las cuentas.</span>
         </div>
 

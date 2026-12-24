@@ -5,22 +5,22 @@ export const TZ = 'America/Tegucigalpa'
 
 // Nombre de cada marca ya registrada.
 export const EVENT_LABELS = {
-  entrada: 'Entrada',
+  entrada: 'Llegada',
   almuerzo_inicio: 'Inicio de almuerzo',
   almuerzo_pausa: 'Pausa del almuerzo',
   almuerzo_reanuda: 'Almuerzo reanudado',
   almuerzo_fin: 'Reingreso de labores',
-  salida: 'Salida'
+  salida: 'Salida del turno'
 }
 
 // Texto de los botones que ve el empleado.
 export const BUTTON_LABELS = {
-  entrada: 'Marcar entrada',
+  entrada: 'Marcar llegada',
   almuerzo_inicio: 'Marcar almuerzo',
   almuerzo_pausa: 'Pausar almuerzo',
   almuerzo_reanuda: 'Continuar almuerzo',
   almuerzo_fin: 'Marcar reingreso de labores',
-  salida: 'Marcar salida'
+  salida: 'Marcar salida del turno'
 }
 
 // Las pausas no llevan foto: son interrupciones dentro del almuerzo.

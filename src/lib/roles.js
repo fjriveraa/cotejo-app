@@ -20,5 +20,5 @@ export const roleLabel = (role) => ROLE_LABEL[role] || role
 export const INVITE_ROLES = [
   { value: 'propietario', label: 'Propietario', help: 'Dueño o co-dueño: ve y maneja todo en la empresa.' },
   { value: 'empleado', label: 'Colaborador', help: 'Registra pagos, marca su asistencia y ve su horario.' },
-  { value: 'marcador', label: 'Sucursal', help: 'Cuenta de una sucursal (su teléfono o tableta): abre el modo marcador y detecta la entrada y salida de los colaboradores.' }
+  { value: 'marcador', label: 'Sucursal', help: 'Cuenta de una sucursal (su teléfono o tableta): abre el modo marcador y detecta la llegada y la salida del turno de los colaboradores.' }
 ]

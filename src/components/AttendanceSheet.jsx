@@ -79,7 +79,7 @@ export default function AttendanceSheet({ orgId, onClose }) {
             </p>
             {status.expected_out && (
               <p style={{ margin: '0 0 12px', fontSize: 14 }}>
-                Entraste a las <strong>{formatTime(status.entry_at)}</strong> · tu salida corresponde a las <strong>{formatTime(status.expected_out)}</strong>
+                Llegaste a las <strong>{formatTime(status.entry_at)}</strong> · tu salida del turno es a las <strong>{formatTime(status.expected_out)}</strong>
               </p>
             )}
             {today?.lunch_start && !status.lunch && (

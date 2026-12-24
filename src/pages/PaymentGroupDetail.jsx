@@ -668,7 +668,7 @@ function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel
   return (
     <div className="card" style={{ marginTop: 8, background: 'rgba(43, 100, 89, 0.05)' }}>
       <form onSubmit={submit}>
-        <p style={{ fontSize: 13, marginTop: 0, fontWeight: 600 }}>Registrar pago de {member.display_name}</p>
+        <p style={{ fontSize: 13, marginTop: 0, fontWeight: 600 }}>Registrar entrada de {member.display_name}</p>
         <p style={{ fontSize: 12, opacity: 0.65, marginTop: -8, marginBottom: 12 }}>
           Para cuando tú tienes el comprobante (te lo mandó por WhatsApp, por ejemplo) o la persona pagó sin mandar
           nada (efectivo, o ya lo confirmaste por tu cuenta).
@@ -734,7 +734,7 @@ function InstallmentSections({ groups, canManage, group, groupId, registeringFor
   return (
     <>
       {missingConfig && canManage && (
-        <p className="inst-warn">Para contar las cuotas, pon el número de pagos y el monto de cada una en «Ajustes del cobro».</p>
+        <p className="inst-warn">Para contar las cuotas, pon el número de pagos y el monto de cada una en «Ajustes del grupo».</p>
       )}
       {INST_SECTIONS.map((sec) => groups[sec.key].length > 0 && (
         <div key={sec.key} style={{ marginBottom: 24 }}>
@@ -1122,8 +1122,8 @@ export default function PaymentGroupDetail() {
         {isInst
           ? `En cuotas${billing?.installments ? ` · ${billing.installments} pagos` : ''}${group.default_expected_amount ? ` de ${money(group.default_expected_amount, gcur)}` : ''}${billing?.first_due_date ? ` · vencen el día ${Number(billing.first_due_date.slice(8))}` : ''}`
           : group.period_type === 'monthly'
-            ? `Cobro mensual. Se reinicia cada mes.${billing?.due_day ? ` Vence el día ${billing.due_day}.` : ''}`
-            : `Cobro único.${billing?.first_due_date ? ` Fecha límite: ${dateLabel(billing.first_due_date)}.` : ''}`}
+            ? `Cada mes.${billing?.due_day ? ` Vence el día ${billing.due_day}.` : ''}`
+            : `Una sola vez.${billing?.first_due_date ? ` Fecha límite: ${dateLabel(billing.first_due_date)}.` : ''}`}
       </p>
 
       {error && <p className="error-text">{error}</p>}
@@ -1165,7 +1165,7 @@ export default function PaymentGroupDetail() {
         <div className="card" style={{ marginBottom: 20, maxWidth: 480 }}>
           <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 4 }}>{kids.length > 0 ? 'Subgrupos' : 'Subgrupos'}</div>
           <p style={{ fontSize: 12, opacity: 0.65, margin: '0 0 10px' }}>
-            {kids.length > 0 ? 'Quien abre el enlace de este grupo elige su opción y sube el comprobante. Cada pago queda en el subgrupo elegido.' : 'Si este cobro tiene opciones (Prek 1, Prek 2…), crea aquí cada una: se comparte un solo enlace y cada persona elige. Cada subgrupo también tiene su propio enlace.'}
+            {kids.length > 0 ? 'Quien abre el enlace de este grupo elige su opción y sube el comprobante. Cada pago queda en el subgrupo elegido.' : 'Si este grupo tiene opciones (Prek 1, Prek 2…), crea aquí cada una: se comparte un solo enlace y cada persona elige. Cada subgrupo también tiene su propio enlace.'}
           </p>
           <div style={{ display: 'grid', gap: 8 }}>
             {kids.map((k) => {
@@ -1224,7 +1224,7 @@ export default function PaymentGroupDetail() {
       {(canManage || images.length > 0 || shareMsg) && (
         <details className="group-settings" open={editing || undefined}>
           <summary>
-            <span>Ajustes del cobro</span>
+            <span>Ajustes del grupo</span>
             <span className="group-settings-hint">Fechas, recordatorios, nombre, monto, mensaje e imágenes</span>
           </summary>
           <div className="group-settings-body">
@@ -1253,7 +1253,7 @@ export default function PaymentGroupDetail() {
           </div>
           {!parentInfo?.parent && (
             <div>
-              <label htmlFor="groupEditCur">Moneda del cobro</label>
+              <label htmlFor="groupEditCur">Moneda del grupo</label>
               <select id="groupEditCur" value={editCur} onChange={(e) => setEditCur(e.target.value)} disabled={members.some((m) => Number(m.submissions_count) > 0)}>
                 <option value="HNL">Lempiras (L)</option>
                 <option value="USD">Dólares (US$)</option>

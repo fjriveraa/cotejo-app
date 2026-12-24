@@ -50,7 +50,7 @@ export default function OutgoingPublic() {
   function connected({ orgId, groupId }) {
     setConnecting(false)
     try { navigator.vibrate?.(12) } catch { /* sin vibración */ }
-    showToast('Conectado. Los pagos ya están en tu cobro.', { tone: 'success' })
+    showToast('Conectado. Sus pagos ya están en tus entradas.', { tone: 'success' })
     switchOrg(orgId)
     refreshMemberships?.()
     navigate(`/grupos/${groupId}`, { replace: true })

@@ -89,13 +89,13 @@ export default function SaveDestination({ organizationId, value, onChange, payee
     <div className="field save-dest">
       <label>¿Dónde lo guardo?</label>
       <div className="att-seg att-seg-full" role="radiogroup" aria-label="Tipo de comprobante">
-        <button type="button" role="radio" aria-checked={value.kind === 'cobro'} className={value.kind === 'cobro' ? 'active' : ''} onClick={() => set({ kind: 'cobro' })}><span className="dest-arrow in" aria-hidden="true">↓</span> Me pagaron <small className="dest-sub">cobro</small></button>
-        <button type="button" role="radio" aria-checked={value.kind === 'pago'} className={value.kind === 'pago' ? 'active' : ''} onClick={() => set({ kind: 'pago' })}><span className="dest-arrow out" aria-hidden="true">↑</span> Yo pagué <small className="dest-sub">pago</small></button>
+        <button type="button" role="radio" aria-checked={value.kind === 'cobro'} className={value.kind === 'cobro' ? 'active' : ''} onClick={() => set({ kind: 'cobro' })}><span className="dest-arrow in" aria-hidden="true">↓</span> Me pagaron <small className="dest-sub">entrada</small></button>
+        <button type="button" role="radio" aria-checked={value.kind === 'pago'} className={value.kind === 'pago' ? 'active' : ''} onClick={() => set({ kind: 'pago' })}><span className="dest-arrow out" aria-hidden="true">↑</span> Yo pagué <small className="dest-sub">salida</small></button>
       </div>
 
       {value.kind === 'pago' ? (
         <div className="save-dest-body">
-          <label htmlFor="sdFolder" className="save-dest-sub">Carpeta de Mis pagos</label>
+          <label htmlFor="sdFolder" className="save-dest-sub">Carpeta de Salidas</label>
           <select id="sdFolder" value={value.folderId || ''} onChange={(e) => set({ folderId: e.target.value, folderTouched: true })}>
             <option value="">+ Carpeta nueva</option>
             {folders.map((f) => <option key={f.id} value={f.id}>{f.name}{f.payee_name && f.payee_name !== f.name ? ` · ${f.payee_name}` : ''}</option>)}
@@ -104,11 +104,11 @@ export default function SaveDestination({ organizationId, value, onChange, payee
             <input aria-label="Nombre de la carpeta nueva" value={value.newFolderName || ''} onChange={(e) => set({ newFolderName: e.target.value, folderTouched: true })} placeholder="ej. Renta del local" maxLength={120} style={{ marginTop: 8 }} />
           )}
           {foldersFailed && <small className="error-text" style={{ display: 'block', marginTop: 6 }}>No se pudieron cargar tus carpetas; revisa tu conexión antes de crear una nueva.</small>}
-          <small className="field-hint">No necesita revisión: es un pago que tú hiciste.</small>
+          <small className="field-hint">No necesita confirmarse: es dinero que tú pagaste.</small>
         </div>
       ) : groups.length > 0 && (
         <div className="save-dest-body">
-          <label htmlFor="sdGroup" className="save-dest-sub">Grupo de cobro (opcional)</label>
+          <label htmlFor="sdGroup" className="save-dest-sub">Grupo (opcional)</label>
           <select id="sdGroup" value={value.groupId || ''} onChange={(e) => { setPayerOpen(false); set({ groupId: e.target.value, memberId: '', payerName: '', payerTouched: false }) }}>
             <option value="">Ninguno · solo guardar</option>
             {groups.map((g) => <option key={g.group_id} value={g.group_id}>{g.name}</option>)}

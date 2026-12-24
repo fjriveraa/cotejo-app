@@ -84,13 +84,13 @@ export default function MovePaymentSheet({ payment, kind, memberships, currentOr
             )}
             {kind === 'pago' && (
               <div className="field">
-                <label htmlFor="mvFolder">Carpeta de Mis pagos</label>
+                <label htmlFor="mvFolder">Carpeta de Salidas</label>
                 <select id="mvFolder" value={folderId} onChange={(e) => setFolderId(e.target.value)}>
                   <option value="">+ Carpeta nueva</option>
                   {folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </select>
                 {!folderId && <input aria-label="Nombre de la carpeta nueva" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="ej. Renta del local" maxLength={120} style={{ marginTop: 8 }} />}
-                <small className="field-hint">Sale de Por revisar: un pago que tú hiciste no se confirma.</small>
+                <small className="field-hint">Sale de Por confirmar: una salida no necesita confirmarse.</small>
               </div>
             )}
             {error && <p className="error-text">{error}</p>}
