@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { money } from '../lib/settlement'
 import { dayLabel, timeOnly } from '../lib/when'
 import { IconDoc } from './icons'
+import { groupNames } from '../lib/groupNames'
 
 const LIMIT = 5
 // "Ver más" alarga la misma lista hasta los últimos 30 registros.
@@ -36,7 +37,7 @@ export default function RecentRecords({ organizationId, membershipId, refreshKey
           .eq('organization_id', organizationId), 'created_by')
           .order('created_at', { ascending: false }).limit(max),
         mine(supabase.from('guest_submissions')
-          .select('id, amount, currency, reference_raw, status, created_at, origin_account_holder, submitter_name, registered_by, payment_groups(name), payment_group_members(display_name)')
+          .select('id, amount, currency, reference_raw, status, created_at, origin_account_holder, submitter_name, registered_by, group_id, group_member_id')
           .eq('organization_id', organizationId), 'registered_by')
           .order('created_at', { ascending: false }).limit(max),
         mine(supabase.from('outgoing_payments')
@@ -44,6 +45,7 @@ export default function RecentRecords({ organizationId, membershipId, refreshKey
           .eq('organization_id', organizationId), 'created_by')
           .order('created_at', { ascending: false }).limit(max)
       ])
+      const names = await groupNames(organizationId, gs.data)
       const all = [
         ...(pr.data || []).map((r) => ({
           key: `p-${r.id}`, dir: 'in', amount: r.amount, currency: r.currency, at: r.created_at,
@@ -51,8 +53,8 @@ export default function RecentRecords({ organizationId, membershipId, refreshKey
         })),
         ...(gs.data || []).map((r) => ({
           key: `g-${r.id}`, dir: 'in', amount: r.amount, currency: r.currency, at: r.created_at, ref: r.reference_raw,
-          who: r.payment_group_members?.display_name || r.origin_account_holder || r.submitter_name || 'Cliente',
-          where: r.payment_groups?.name ? `Grupo ${r.payment_groups.name}` : 'Sin grupo',
+          who: names.member[r.group_member_id] || r.origin_account_holder || r.submitter_name || 'Cliente',
+          where: names.group[r.group_id] ? `Grupo ${names.group[r.group_id]}` : r.group_id ? 'En un grupo' : 'Sin grupo',
           via: !r.registered_by ? 'por enlace' : null,
           status: r.status
         })),

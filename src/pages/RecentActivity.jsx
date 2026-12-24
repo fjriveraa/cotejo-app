@@ -5,6 +5,7 @@ import { SkeletonListRow } from '../components/Skeleton'
 import { IconBell } from '../components/icons'
 import { money } from '../lib/settlement'
 import { dayLabel, timeOnly } from '../lib/when'
+import { groupNames } from '../lib/groupNames'
 
 // Historial de los últimos 7 días, armado con los pagos mismos. Antes salía de
 // los avisos de cada persona, y al dueño que confirma no le llega el aviso de
@@ -43,7 +44,7 @@ export default function RecentActivity({ onSeen }) {
           .or(`verified_at.gte.${since},reversed_at.gte.${since},and(verification_status.eq.not_found,updated_at.gte.${since}),and(duplicate_of.not.is.null,created_at.gte.${since})`)
           .limit(200),
         supabase.from('guest_submissions')
-          .select('id, amount, currency, reference_raw, status, reviewed_at, reviewed_by, review_notes, created_at, origin_account_holder, submitter_name, hash_seen_elsewhere, payment_groups(name), payment_group_members(display_name)')
+          .select('id, amount, currency, reference_raw, status, reviewed_at, reviewed_by, review_notes, created_at, origin_account_holder, submitter_name, hash_seen_elsewhere, group_id, group_member_id')
           .eq('organization_id', org)
           .or(`reviewed_at.gte.${since},and(hash_seen_elsewhere.eq.true,created_at.gte.${since})`)
           .limit(200),
@@ -56,6 +57,8 @@ export default function RecentActivity({ onSeen }) {
           .gte('created_at', since)
           .limit(50)
       ])
+      if (cancelled) return
+      const names = await groupNames(org, gs.data)
       if (cancelled) return
       if (pr.error && gs.error) { setError('No se pudo cargar el historial. Revisa tu conexión.'); setItems([]); return }
 
@@ -87,8 +90,8 @@ export default function RecentActivity({ onSeen }) {
         }
       })
       ;(gs.data || []).forEach((r) => {
-        const payer = r.payment_group_members?.display_name || r.origin_account_holder || r.submitter_name || 'Cliente'
-        const base = { amount: r.amount, currency: r.currency, ref: r.reference_raw, payer: [payer, r.payment_groups?.name].filter(Boolean).join(' · ') }
+        const payer = names.member[r.group_member_id] || r.origin_account_holder || r.submitter_name || 'Cliente'
+        const base = { amount: r.amount, currency: r.currency, ref: r.reference_raw, payer: [payer, names.group[r.group_id]].filter(Boolean).join(' · ') }
         if (r.reviewed_at && r.reviewed_at >= since && ['confirmed', 'discarded', 'not_confirmed'].includes(r.status)) {
           out.push({ ...base, key: `g-${r.id}`, kind: r.status, at: r.reviewed_at, by: who(byUser[r.reviewed_by]), note: r.status === 'confirmed' ? null : r.review_notes })
         }
