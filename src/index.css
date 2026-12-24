@@ -2363,3 +2363,12 @@ button.tabbar-item { background: none; border: 0; font: inherit; cursor: pointer
 .save-ok.is-muted { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font-weight: 500; text-align: center; }
 .link-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--teal-text); text-decoration: underline; cursor: pointer; }
 .discard-top { width: 100%; min-height: 46px; margin: 2px 0 18px; }
+
+/* Historial (Por confirmar): mismo estilo que "Tus últimos registros" */
+.hist-icon { flex: 0 0 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
+.hist-icon.is-ok { color: var(--teal-text); background: rgba(48, 105, 80, .1); }
+.hist-icon.is-warn { color: var(--amber); background: rgba(196, 140, 40, .14); }
+.hist-icon.is-danger { color: var(--rust-text); background: rgba(166, 58, 54, .12); }
+.hist-badge.is-warn { color: var(--amber); background: rgba(196, 140, 40, .14); }
+.hist-badge.is-danger { color: var(--rust-text); background: rgba(166, 58, 54, .12); }
+.hist-title { font-size: 14.5px; }
