@@ -6,8 +6,9 @@ import { dayLabel, timeOnly } from '../lib/when'
 import { IconDoc } from './icons'
 
 const LIMIT = 5
-const PENDING = new Set(['pending', 'under_review', 'processing'])
-const PROBLEM = { not_found: 'No encontrado', discarded: 'Descartado', rejected: 'Rechazado', reversed: 'Revertido' }
+// El ✓ solo para estados confirmados conocidos; cualquier otro estado de una entrada se muestra como pendiente.
+const CONFIRMED = new Set(['confirmed', 'confirmed_manual'])
+const PROBLEM = { not_found: 'No encontrado', not_confirmed: 'No confirmado', discarded: 'Descartado', rejected: 'Rechazado', reversed: 'Revertido' }
 
 // Lo último que registró esta persona: sueltos, entradas de grupos y salidas.
 export default function RecentRecords({ organizationId, membershipId, refreshKey }) {
@@ -78,8 +79,9 @@ export default function RecentRecords({ organizationId, membershipId, refreshKey
           <div className="recent-card">
           {d.rows.map((it) => {
             const isOpen = open === it.key
-            const pending = it.status && PENDING.has(it.status)
-            const problem = it.status && PROBLEM[it.status]
+            const problem = it.dir === 'in' && PROBLEM[it.status]
+            const confirmed = it.dir === 'in' && CONFIRMED.has(it.status)
+            const pending = it.dir === 'in' && !problem && !confirmed
             return (
               <button
                 key={it.key}
@@ -94,9 +96,9 @@ export default function RecentRecords({ organizationId, membershipId, refreshKey
                   <span className="recent-meta">{it.who} · {timeOnly(it.at)}</span>
                   {isOpen && <span className="recent-ref">{it.ref ? `Referencia ${it.ref}` : 'Sin referencia'}</span>}
                 </span>
-                {pending ? <span className="recent-status pending">Por confirmar</span>
+                {pending ? <span className="recent-status pending">{it.status === 'under_review' ? 'En revisión' : 'Por confirmar'}</span>
                   : problem ? <span className="recent-status problem">{problem}</span>
-                  : it.dir === 'in' ? <span className="recent-ok" aria-label="Confirmado">✓</span>
+                  : confirmed ? <span className="recent-ok" aria-label="Confirmado">✓</span>
                   : <span className="recent-ok" aria-hidden="true" />}
               </button>
             )
