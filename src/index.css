@@ -2310,3 +2310,8 @@ a.home-stat:hover { border-color: rgba(48, 105, 80, 0.35); }
 .dir-opt-sub { font-size: 13px; color: var(--muted, #6B7A72); }
 .dir-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: #FEF6E4; color: #7A5A12; font-size: 13px; }
 .dir-back { opacity: 0.75; font-size: 13px; }
+.mov-section { font-size: 15px; font-weight: 700; margin: 18px 0 4px; color: #173D2E; letter-spacing: 0.01em; }
+button.tabbar-item { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }
+/* Cinco secciones: cada una toma el ancho de su nombre, para que
+   "Por confirmar" y "Movimientos" quepan completos en un teléfono angosto. */
+.bottom-tabbar .tabbar-item { flex: 1 1 auto; font-size: 10.5px; letter-spacing: -0.1px; }

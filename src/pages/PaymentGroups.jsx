@@ -138,8 +138,9 @@ export default function PaymentGroups() {
   if (tab === 'pagos') {
     return (
       <div className="container">
-        <h2 style={{ marginTop: 0 }}>{cobrosOn ? 'Grupos' : 'Salidas'}</h2>
+        <h2 style={{ marginTop: 0 }}>Movimientos</h2>
         {tabs}
+        <h3 className="mov-section">Proveedores</h3>
         <OutgoingFolders />
       </div>
     )
@@ -148,7 +149,7 @@ export default function PaymentGroups() {
   if (loading) {
     return (
       <div className="container">
-        <h2 style={{ marginTop: 0 }}>Grupos</h2>
+        <h2 style={{ marginTop: 0 }}>Movimientos</h2>
         {tabs}
         <SkeletonPaymentList rows={3} />
       </div>
@@ -157,9 +158,10 @@ export default function PaymentGroups() {
 
   return (
     <div className="container">
-      <h2 style={{ marginTop: 0 }}>Grupos</h2>
+      <h2 style={{ marginTop: 0 }}>Movimientos</h2>
       {tabs}
-      <p className="groups-intro">Entradas de dinero de la misma gente, con su propio enlace. Ves quién ya pagó y quién falta.</p>
+      <h3 className="mov-section">Clientes</h3>
+      <p className="groups-intro">Grupos de quienes te pagan, cada uno con su enlace. Ves quién ya pagó y quién falta.</p>
 
       {error && (
         <p className="error-text">

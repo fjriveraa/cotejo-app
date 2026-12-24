@@ -68,6 +68,27 @@ export function IconChart(props) {
   )
 }
 
+export function IconArrows(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M8 4v15" />
+      <path d="M4.5 15.5 8 19l3.5-3.5" />
+      <path d="M16 20V5" />
+      <path d="M12.5 8.5 16 5l3.5 3.5" />
+    </svg>
+  )
+}
+
+export function IconMore(props) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="5.5" cy="12" r="1.3" />
+      <circle cx="12" cy="12" r="1.3" />
+      <circle cx="18.5" cy="12" r="1.3" />
+    </svg>
+  )
+}
+
 export function IconUsers(props) {
   return (
     <svg {...base} {...props}>

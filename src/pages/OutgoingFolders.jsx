@@ -84,7 +84,7 @@ export default function OutgoingFolders() {
 
   return (
     <>
-      <p className="groups-intro">Junta los comprobantes de lo que pagas y envíalos con un enlace. Ves cuánto llevas y cuánto falta.</p>
+      <p className="groups-intro">A quienes les pagas, en carpetas. Juntas los comprobantes, los envías con un enlace y ves cuánto llevas y cuánto falta.</p>
 
       {error && <p className="error-text">{error} <button type="button" className="btn btn-secondary btn-sm" onClick={load}>Reintentar</button></p>}
 

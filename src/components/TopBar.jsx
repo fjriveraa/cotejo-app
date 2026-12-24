@@ -8,8 +8,7 @@ import { useFeatures } from '../lib/features'
 import {
   IconMenu, IconClose, IconDoc, IconCheckCircle, IconInbox,
   IconShield, IconIdCard, IconLink, IconSearch, IconLogout,
-  IconBuilding, IconShare, IconHome, IconBell, IconUsers, IconSettings, IconChart
-} from './icons'
+  IconBuilding, IconShare, IconHome, IconBell, IconUsers, IconSettings, IconChart, IconArrows, IconMore } from './icons'
 import { Capacitor } from '@capacitor/core'
 import NotificationBell from './NotificationBell'
 import AttendanceSheet from './AttendanceSheet'
@@ -410,7 +409,7 @@ export default function TopBar() {
         )}
         {showGroups && (
           <NavLink to="/grupos" className={({ isActive }) => `nav-pill${isActive ? ' active' : ''}`}>
-            <IconUsers /> Grupos
+            <IconArrows /> Movimientos
           </NavLink>
         )}
         {attOn && (
@@ -575,8 +574,8 @@ export default function TopBar() {
       {isMarcador ? marcadorNav : (
       <nav className="bottom-tabbar">
         {/* Barra = navegar entre secciones (guía de Apple): Inicio, Registrar,
-            Revisar, Grupos, Asistencia. El Reloj y Marcar son acciones: viven en
-            Asistencia y en el menú, no aquí. */}
+            Por confirmar, Movimientos (entradas y salidas) y Más (el menú, con
+            Asistencia y Ajustes). */}
         {canSeeQueue && (
           <NavLink to="/" end className={({ isActive }) => `tabbar-item${isActive ? ' active' : ''}`}>
             <span className="tabbar-icon-wrap"><IconHome width={21} height={21} /></span>
@@ -602,17 +601,15 @@ export default function TopBar() {
         {canSeeQueue ? (
           <>
             {showGroups && (
-            <NavLink to="/grupos" className={({ isActive }) => `tabbar-item${isActive || location.pathname.startsWith('/pagos/') ? ' active' : ''}`}>
-              <span className="tabbar-icon-wrap"><IconUsers width={21} height={21} /></span>
-              <span>Grupos</span>
+            <NavLink to="/grupos" className={({ isActive }) => `tabbar-item${!menuOpen && (isActive || location.pathname.startsWith('/pagos/')) ? ' active' : ''}`}>
+              <span className="tabbar-icon-wrap"><IconArrows width={21} height={21} /></span>
+              <span>Movimientos</span>
             </NavLink>
             )}
-            {attOn && (
-              <NavLink to="/asistencia" className={({ isActive }) => `tabbar-item${isActive ? ' active' : ''}`}>
-                <span className="tabbar-icon-wrap"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
-                <span>Asistencia</span>
-              </NavLink>
-            )}
+            <button type="button" className={`tabbar-item${menuOpen ? ' active' : ''}`} onClick={() => setMenuOpen(true)} aria-label="Más opciones">
+              <span className="tabbar-icon-wrap"><IconMore width={21} height={21} /></span>
+              <span>Más</span>
+            </button>
           </>
         ) : isMarcador || !attOn ? null : (
           <>
