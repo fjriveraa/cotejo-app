@@ -251,6 +251,9 @@ export default function TopBar() {
   useEffect(() => {
     setMenuOpen(false)
   }, [location.pathname])
+  // Si se toca un enlace a la página en la que ya estás, la ruta no cambia y el
+  // menú se quedaba abierto encima: parecía trabado. Se cierra con cualquier enlace.
+  const closeOnLink = (e) => { if (e.target.closest('a')) setMenuOpen(false) }
 
   useEffect(() => {
     if (!canSeeQueue || !membership) {
@@ -398,7 +401,7 @@ export default function TopBar() {
         </div>
       )}
 
-      <nav className="topbar-primary">
+      <nav className="topbar-primary" onClickCapture={closeOnLink}>
         <NavLink to="/registrar" className={({ isActive }) => `nav-pill nav-pill-primary${isActive ? ' active' : ''}`}>
           <IconDoc /> Registrar comprobante
         </NavLink>
@@ -409,7 +412,7 @@ export default function TopBar() {
         )}
         {showGroups && (
           <NavLink to="/grupos" className={({ isActive }) => `nav-pill${isActive ? ' active' : ''}`}>
-            <IconArrows /> Movimientos
+            <IconArrows /> Grupos
           </NavLink>
         )}
         {attOn && (
@@ -427,7 +430,7 @@ export default function TopBar() {
       {menuOpen && (
         <>
           <button type="button" className="menu-overlay" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} />
-          <div className="menu-drawer">
+          <div className="menu-drawer" onClickCapture={closeOnLink}>
             <div className="menu-account-card">
               <div style={{ fontWeight: 600, fontSize: 14 }}>{membership?.organizations?.name}</div>
               {/* El correo de contacto de la empresa (informativo, no una
@@ -572,9 +575,9 @@ export default function TopBar() {
       )}
 
       {isMarcador ? marcadorNav : (
-      <nav className="bottom-tabbar">
+      <nav className="bottom-tabbar" onClickCapture={closeOnLink}>
         {/* Barra = navegar entre secciones (guía de Apple): Inicio, Registrar,
-            Por confirmar, Movimientos (entradas y salidas) y Más (el menú, con
+            Por confirmar, Grupos (entradas y salidas) y Más (el menú, con
             Asistencia y Ajustes). */}
         {canSeeQueue && (
           <NavLink to="/" end className={({ isActive }) => `tabbar-item${isActive ? ' active' : ''}`}>
@@ -603,10 +606,10 @@ export default function TopBar() {
             {showGroups && (
             <NavLink to="/grupos" className={({ isActive }) => `tabbar-item${!menuOpen && (isActive || location.pathname.startsWith('/pagos/')) ? ' active' : ''}`}>
               <span className="tabbar-icon-wrap"><IconArrows width={21} height={21} /></span>
-              <span>Movimientos</span>
+              <span>Grupos</span>
             </NavLink>
             )}
-            <button type="button" className={`tabbar-item${menuOpen ? ' active' : ''}`} onClick={() => setMenuOpen(true)} aria-label="Más opciones">
+            <button type="button" className={`tabbar-item${menuOpen ? ' active' : ''}`} onClick={() => setMenuOpen((v) => !v)} aria-label={menuOpen ? 'Cerrar menú' : 'Más opciones'} aria-expanded={menuOpen}>
               <span className="tabbar-icon-wrap"><IconMore width={21} height={21} /></span>
               <span>Más</span>
             </button>
