@@ -32,10 +32,10 @@ import ReceiptAlerts from '../components/ReceiptAlerts'
 import { userMessage } from '../lib/friendlyErrors'
 
 const STATUS_TEXT = {
-  pending: 'Pendiente',
+  pending: 'Por confirmar',
   under_review: 'En revisión',
   confirmed_manual: 'Confirmado',
-  not_found: 'No encontrado',
+  not_found: 'No encontrado en el banco',
   rejected: 'Rechazado',
   voided: 'Anulado',
 }
