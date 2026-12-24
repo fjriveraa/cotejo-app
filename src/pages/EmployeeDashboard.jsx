@@ -846,8 +846,9 @@ export default function EmployeeDashboard() {
       </div>
       )}
 
-      <h3>Tus últimos registros</h3>
-      <RecentRecords organizationId={membership.organization_id} membershipId={membership.id} refreshKey={recentKey} />
+      <h3 style={canChooseDest ? { marginBottom: 2 } : undefined}>{canChooseDest ? 'Últimos comprobantes' : 'Tus últimos registros'}</h3>
+      {canChooseDest && <p className="recent-scope">De {membership.organizations?.name || 'esta cuenta'}: los que registra tu equipo y los que llegan por enlace.</p>}
+      <RecentRecords organizationId={membership.organization_id} membershipId={membership.id} refreshKey={recentKey} everyone={canChooseDest} />
     </div>
   )
 }

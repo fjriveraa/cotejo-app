@@ -11,8 +11,10 @@ const MORE_MAX = 30
 const CONFIRMED = new Set(['confirmed', 'confirmed_manual'])
 const PROBLEM = { not_found: 'No encontrado', not_confirmed: 'No confirmado', discarded: 'Descartado', rejected: 'Rechazado', reversed: 'Revertido' }
 
-// Lo último que registró esta persona: sueltos, entradas de grupos y salidas.
-export default function RecentRecords({ organizationId, membershipId, refreshKey }) {
+// Los últimos comprobantes de la cuenta activa: sueltos, entradas de grupos
+// (también las que llegaron por enlace) y salidas, cada uno con dónde quedó.
+// Con everyone=false (empleados) solo lo que registró esta persona.
+export default function RecentRecords({ organizationId, membershipId, refreshKey, everyone = false }) {
   const [items, setItems] = useState(null)
   const [open, setOpen] = useState(null)
   const [expanded, setExpanded] = useState(false)
@@ -27,33 +29,37 @@ export default function RecentRecords({ organizationId, membershipId, refreshKey
     let alive = true
     ;(async () => {
       const max = expanded ? MORE_MAX + 1 : LIMIT + 1
+      const mine = (q, col) => (everyone ? q : q.eq(col, membershipId))
       const [pr, gs, op] = await Promise.all([
-        supabase.from('payment_records')
+        mine(supabase.from('payment_records')
           .select('id, amount, currency, reference_raw, verification_status, created_at, origin_account_holder')
-          .eq('organization_id', organizationId).eq('created_by', membershipId)
+          .eq('organization_id', organizationId), 'created_by')
           .order('created_at', { ascending: false }).limit(max),
-        supabase.from('guest_submissions')
-          .select('id, amount, currency, reference_raw, status, created_at, origin_account_holder, submitter_name, payment_groups(name), payment_group_members(display_name)')
-          .eq('organization_id', organizationId).eq('registered_by', membershipId)
+        mine(supabase.from('guest_submissions')
+          .select('id, amount, currency, reference_raw, status, created_at, origin_account_holder, submitter_name, registered_by, payment_groups(name), payment_group_members(display_name)')
+          .eq('organization_id', organizationId), 'registered_by')
           .order('created_at', { ascending: false }).limit(max),
-        supabase.from('outgoing_payments')
+        mine(supabase.from('outgoing_payments')
           .select('id, amount, currency, reference, created_at, outgoing_folders(name, payee_name)')
-          .eq('organization_id', organizationId).eq('created_by', membershipId)
+          .eq('organization_id', organizationId), 'created_by')
           .order('created_at', { ascending: false }).limit(max)
       ])
       const all = [
         ...(pr.data || []).map((r) => ({
           key: `p-${r.id}`, dir: 'in', amount: r.amount, currency: r.currency, at: r.created_at,
-          ref: r.reference_raw, who: r.origin_account_holder || 'Comprobante suelto', status: r.verification_status
+          ref: r.reference_raw, who: r.origin_account_holder || 'Comprobante', where: 'Sin grupo', status: r.verification_status
         })),
         ...(gs.data || []).map((r) => ({
           key: `g-${r.id}`, dir: 'in', amount: r.amount, currency: r.currency, at: r.created_at, ref: r.reference_raw,
-          who: [r.payment_group_members?.display_name || r.origin_account_holder || r.submitter_name, r.payment_groups?.name].filter(Boolean).join(' · ') || 'Entrada',
+          who: r.payment_group_members?.display_name || r.origin_account_holder || r.submitter_name || 'Cliente',
+          where: r.payment_groups?.name ? `Grupo ${r.payment_groups.name}` : 'Sin grupo',
+          via: !r.registered_by ? 'por enlace' : null,
           status: r.status
         })),
         ...(op.data || []).map((r) => ({
           key: `o-${r.id}`, dir: 'out', amount: r.amount, currency: r.currency, at: r.created_at, ref: r.reference,
-          who: r.outgoing_folders?.payee_name || r.outgoing_folders?.name || 'Salida', status: null
+          who: r.outgoing_folders?.payee_name || r.outgoing_folders?.name || 'Salida',
+          where: r.outgoing_folders?.name ? `Proveedores › ${r.outgoing_folders.name}` : 'Salidas', status: null
         }))
       ].sort((a, b) => new Date(b.at) - new Date(a.at))
       if (!alive) return
@@ -64,7 +70,7 @@ export default function RecentRecords({ organizationId, membershipId, refreshKey
       setLoadingMore(false)
     })()
     return () => { alive = false }
-  }, [organizationId, membershipId, refreshKey, expanded])
+  }, [organizationId, membershipId, refreshKey, expanded, everyone])
 
   if (items === null) return null
   if (items.length === 0) {
@@ -72,7 +78,7 @@ export default function RecentRecords({ organizationId, membershipId, refreshKey
       <div className="empty-state-friendly">
         <IconDoc width={36} height={36} />
         <div className="title">Todavía nada por aquí</div>
-        <div className="subtitle">Cuando registres un comprobante, va a aparecer en esta lista.</div>
+        <div className="subtitle">Cuando registres o recibas un comprobante, va a aparecer en esta lista.</div>
       </div>
     )
   }
@@ -106,7 +112,8 @@ export default function RecentRecords({ organizationId, membershipId, refreshKey
                 <span className={`recent-arrow ${it.dir}`} aria-label={it.dir === 'in' ? 'Entrada' : 'Salida'}>{it.dir === 'in' ? '↓' : '↑'}</span>
                 <span className="recent-main">
                   <span className="recent-amount">{money(it.amount, it.currency)}</span>
-                  <span className="recent-meta">{it.who} · {timeOnly(it.at)}</span>
+                  <span className="recent-meta">{[it.who, it.via, timeOnly(it.at)].filter(Boolean).join(' · ')}</span>
+                  <span className={`recent-where${it.where === 'Sin grupo' ? ' none' : ''}`}>{it.where}</span>
                   {isOpen && <span className="recent-ref">{it.ref ? `Referencia ${it.ref}` : 'Sin referencia'}</span>}
                 </span>
                 {pending ? <span className="recent-status pending">{it.status === 'under_review' ? 'En revisión' : 'Por confirmar'}</span>
