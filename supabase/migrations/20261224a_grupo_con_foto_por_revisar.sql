@@ -22,8 +22,7 @@ as $function$
 declare
   v_org_id uuid; v_period_type text; v_period text; v_role text; v_membership_id uuid; v_member_group_id uuid; v_id uuid;
   v_member_id uuid := p_member_id; v_name text := left(nullif(regexp_replace(trim(coalesce(p_payer_name, '')), '\s+', ' ', 'g'), ''), 120);
-  -- Cualquier señal de comprobante (foto, huella o referencia) lo deja por revisar.
-  v_pending boolean := p_evidence_path is not null or nullif(trim(coalesce(p_file_hash, '')), '') is not null or nullif(trim(coalesce(p_reference_raw, '')), '') is not null;
+  v_pending boolean := p_evidence_path is not null;
   v_hash text := case when p_file_hash ~ '^[0-9a-f]{64}$' then p_file_hash end;
 begin
   select g.organization_id, g.period_type into v_org_id, v_period_type from payment_groups g where g.id = p_group_id;
