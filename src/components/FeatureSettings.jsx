@@ -46,7 +46,7 @@ export default function FeatureSettings() {
         <div className="feature-row">
           <label className="feature-text" htmlFor="ft-att">
             <strong>Asistencia y horarios</strong>
-            <small>Entrada, almuerzo y salida de tu equipo, turnos y reportes. Se activa para toda la empresa.</small>
+            <small>Llegada, almuerzo y salida del turno de tu equipo, horarios y reportes. Se activa para toda la empresa.</small>
           </label>
           <Switch id="ft-att" checked={attOn} disabled={busy === 'att'} onChange={toggleAttendance} label="Asistencia y horarios" />
         </div>

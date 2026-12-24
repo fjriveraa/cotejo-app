@@ -14,6 +14,9 @@ const DELETE_CONFIRM_WORD = 'ELIMINAR'
 
 export default function Settings() {
   const { user, signOut, membership } = useAuth()
+  const canManage = ['propietario', 'admin'].includes(membership?.role)
+  const personalAcct = membership?.organizations?.org_type === 'autonomo'
+  const verified = membership?.organizations?.verification_status === 'verified'
   const showToast = useToast()
 
   const [preview, setPreview] = useState(null)
@@ -101,8 +104,53 @@ export default function Settings() {
     <div className="container settings">
       <h2 style={{ marginTop: 0 }}>Ajustes</h2>
 
+      {/* Orden fijo: Empresa · Cuentas bancarias · Equipo · Funciones · Mi cuenta. */}
+      {membership && (
+        <div className="settings-group">
+          <div className="settings-title">{personalAcct ? 'Mi negocio' : 'Empresa'}</div>
+          <Link className="settings-row settings-link" to="/empresa">
+            <span>{membership.organizations?.name || 'Mi empresa'}<span className="settings-hint">Datos, correo de contacto y verificación</span></span>
+            <span aria-hidden="true">›</span>
+          </Link>
+          {membership.role === 'propietario' && !verified && (
+            <Link className="settings-row settings-link" to="/verificar">
+              <span>{personalAcct ? 'Verificar mi identidad' : 'Verificar mi empresa'}</span><span aria-hidden="true">›</span>
+            </Link>
+          )}
+          <Link className="settings-row settings-link" to="/reportes">
+            <span>Reportes<span className="settings-hint">Exportar entradas y comprobantes a Excel</span></span><span aria-hidden="true">›</span>
+          </Link>
+        </div>
+      )}
+
+      {membership && canManage && (
+        <div className="settings-group">
+          <div className="settings-title">Cuentas bancarias</div>
+          <Link className="settings-row settings-link" to="/cuentas">
+            <span>Cuentas donde recibes pagos<span className="settings-hint">Así Cotejo sabe si el dinero llegó a ti</span></span><span aria-hidden="true">›</span>
+          </Link>
+        </div>
+      )}
+
+      {membership && canManage && !personalAcct && (
+        <div className="settings-group">
+          <div className="settings-title">Equipo</div>
+          <Link className="settings-row settings-link" to="/equipo">
+            <span>Mi equipo<span className="settings-hint">Colaboradores, roles y acceso</span></span><span aria-hidden="true">›</span>
+          </Link>
+          <Link className="settings-row settings-link" to="/invitar">
+            <span>Invitar al equipo</span><span aria-hidden="true">›</span>
+          </Link>
+          <Link className="settings-row settings-link" to="/solicitudes">
+            <span>Solicitudes para unirse</span><span aria-hidden="true">›</span>
+          </Link>
+        </div>
+      )}
+
+      {membership && <FeatureSettings />}
+
       <div className="settings-group">
-        <div className="settings-title">Cuenta</div>
+        <div className="settings-title">Mi cuenta</div>
         <div className="settings-row">
           <span>Correo</span>
           <span className="settings-value">{user?.email}</span>
@@ -111,13 +159,7 @@ export default function Settings() {
           <span>Entras con</span>
           <span className="settings-value">{user?.app_metadata?.provider === 'google' ? 'Google' : user?.app_metadata?.provider === 'apple' ? 'Apple' : 'Correo y contraseña'}</span>
         </div>
-      </div>
-
-      {membership && <FeatureSettings />}
-
-      {biometricAvailable && (
-        <div className="settings-group">
-          <div className="settings-title">Seguridad</div>
+        {biometricAvailable && (
           <div className="settings-row">
             <span>
               Face ID o huella al abrir
@@ -125,8 +167,8 @@ export default function Settings() {
             </span>
             <Switch checked={biometricOn} disabled={biometricBusy} onChange={handleToggleBiometric} label="Face ID o huella al abrir" />
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <div className="settings-group">
         <div className="settings-title">Ayuda</div>
