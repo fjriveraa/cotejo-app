@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { money } from '../lib/settlement'
 import { dayLabel, timeOnly } from '../lib/when'
 import { IconDoc } from './icons'
 
 const LIMIT = 5
+// "Ver más" alarga la misma lista hasta los últimos 30 registros.
+const MORE_MAX = 30
 // El ✓ solo para estados confirmados conocidos; cualquier otro estado de una entrada se muestra como pendiente.
 const CONFIRMED = new Set(['confirmed', 'confirmed_manual'])
 const PROBLEM = { not_found: 'No encontrado', not_confirmed: 'No confirmado', discarded: 'Descartado', rejected: 'Rechazado', reversed: 'Revertido' }
@@ -14,24 +15,31 @@ const PROBLEM = { not_found: 'No encontrado', not_confirmed: 'No confirmado', di
 export default function RecentRecords({ organizationId, membershipId, refreshKey }) {
   const [items, setItems] = useState(null)
   const [open, setOpen] = useState(null)
+  const [expanded, setExpanded] = useState(false)
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [capped, setCapped] = useState(false)
+  // Al registrar algo nuevo, la lista vuelve a los 5 últimos.
+  useEffect(() => { setExpanded(false) }, [refreshKey, organizationId, membershipId])
 
   useEffect(() => {
     if (!organizationId || !membershipId) return
     let alive = true
     ;(async () => {
+      const max = expanded ? MORE_MAX + 1 : LIMIT + 1
       const [pr, gs, op] = await Promise.all([
         supabase.from('payment_records')
           .select('id, amount, currency, reference_raw, verification_status, created_at, origin_account_holder')
           .eq('organization_id', organizationId).eq('created_by', membershipId)
-          .order('created_at', { ascending: false }).limit(LIMIT),
+          .order('created_at', { ascending: false }).limit(max),
         supabase.from('guest_submissions')
           .select('id, amount, currency, reference_raw, status, created_at, origin_account_holder, submitter_name, payment_groups(name), payment_group_members(display_name)')
           .eq('organization_id', organizationId).eq('registered_by', membershipId)
-          .order('created_at', { ascending: false }).limit(LIMIT),
+          .order('created_at', { ascending: false }).limit(max),
         supabase.from('outgoing_payments')
           .select('id, amount, currency, reference, created_at, outgoing_folders(name, payee_name)')
           .eq('organization_id', organizationId).eq('created_by', membershipId)
-          .order('created_at', { ascending: false }).limit(LIMIT)
+          .order('created_at', { ascending: false }).limit(max)
       ])
       const all = [
         ...(pr.data || []).map((r) => ({
@@ -47,11 +55,16 @@ export default function RecentRecords({ organizationId, membershipId, refreshKey
           key: `o-${r.id}`, dir: 'out', amount: r.amount, currency: r.currency, at: r.created_at, ref: r.reference,
           who: r.outgoing_folders?.payee_name || r.outgoing_folders?.name || 'Salida', status: null
         }))
-      ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, LIMIT)
-      if (alive) setItems(all)
+      ].sort((a, b) => new Date(b.at) - new Date(a.at))
+      if (!alive) return
+      // Con 5 a la vista, "Ver más" solo aparece si de verdad hay un sexto.
+      setHasMore(!expanded && all.length > LIMIT)
+      setCapped(expanded && all.length > MORE_MAX)
+      setItems(expanded ? all.slice(0, MORE_MAX) : all.slice(0, LIMIT))
+      setLoadingMore(false)
     })()
     return () => { alive = false }
-  }, [organizationId, membershipId, refreshKey])
+  }, [organizationId, membershipId, refreshKey, expanded])
 
   if (items === null) return null
   if (items.length === 0) {
@@ -106,7 +119,12 @@ export default function RecentRecords({ organizationId, membershipId, refreshKey
           </div>
         </div>
       ))}
-      <Link to="/grupos" className="recent-all">Ver todo en Movimientos ›</Link>
+      {hasMore && (
+        <button type="button" className="recent-all" disabled={loadingMore} onClick={() => { setLoadingMore(true); setExpanded(true) }}>
+          {loadingMore ? 'Cargando…' : 'Ver más'}
+        </button>
+      )}
+      {capped && <p className="recent-end">Estos son tus últimos {MORE_MAX} registros</p>}
     </div>
   )
 }
