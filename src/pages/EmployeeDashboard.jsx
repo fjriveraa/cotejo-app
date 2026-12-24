@@ -5,7 +5,6 @@ import { bankNamesForCountry, DEFAULT_COUNTRY } from '../lib/banks'
 import { isPlausibleTransactionDate, dateConcern, parseLocalDate } from '../lib/dateSanity'
 import { money } from '../lib/settlement'
 import Spinner from '../components/Spinner'
-import { IconDoc } from '../components/icons'
 import { Link } from 'react-router-dom'
 import SaveDestination, { guessKind, NEW_PAYER } from '../components/SaveDestination'
 
@@ -26,9 +25,9 @@ const emptyForm = {
   customer_waiting: false
 }
 
-import { formatWhen } from '../lib/when'
 import { useStoredState } from '../hooks/useDraft'
 import ReceiptAlerts from '../components/ReceiptAlerts'
+import RecentRecords from '../components/RecentRecords'
 import { userMessage } from '../lib/friendlyErrors'
 
 const STATUS_TEXT = {
@@ -69,7 +68,7 @@ export default function EmployeeDashboard() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(null)
-  const [recent, setRecent] = useState([])
+  const [recentKey, setRecentKey] = useState(0)
   const canChooseDest = ['propietario', 'admin', 'contador'].includes(membership?.role)
   const [dest, setDest] = useStoredState(draftKey && `${draftKey}:dest`, { kind: 'cobro' })
   // Primero: ¿entró o salió dinero? Solo quien puede guardar salidas lo elige;
@@ -82,7 +81,7 @@ export default function EmployeeDashboard() {
   useEffect(() => {
     if (!membership) return
     loadAccounts()
-    loadRecent()
+    setRecentKey((k) => k + 1)
   }, [membership])
 
   // Si se recuperó un comprobante a medio registrar, se vuelve a mostrar su imagen.
@@ -138,18 +137,6 @@ export default function EmployeeDashboard() {
         setForm((prev) => (prev.receiving_account_id ? prev : { ...prev, receiving_account_id: list[0].id }))
       }
     }
-  }
-
-  async function loadRecent() {
-    const { data, error } = await supabase
-      .from('payment_records')
-      .select('id, amount, currency, reference_raw, verification_status, created_at')
-      .eq('organization_id', membership.organization_id)
-      .eq('created_by', membership.id)
-      .order('created_at', { ascending: false })
-      .limit(8)
-
-    if (!error) setRecent(data || [])
   }
 
   function updateField(key, value) {
@@ -349,7 +336,7 @@ export default function EmployeeDashboard() {
     setManual(false)
     setPreviewUrl((old) => { if (old && old.startsWith('blob:')) URL.revokeObjectURL(old); return '' })
     resetEvidence()
-    loadRecent()
+    setRecentKey((k) => k + 1)
   }
 
   // Un solo envío a la vez: dos toques rápidos (o con conexión lenta) no
@@ -800,27 +787,7 @@ export default function EmployeeDashboard() {
       )}
 
       <h3>Tus últimos registros</h3>
-      {recent.length === 0 ? (
-        <div className="empty-state-friendly">
-          <IconDoc width={36} height={36} />
-          <div className="title">Todavía nada por aquí</div>
-          <div className="subtitle">Cuando registres un comprobante, va a aparecer en esta lista.</div>
-        </div>
-      ) : (
-        <div className="payment-list">
-          {recent.map((p) => (
-            <div key={p.id} className="payment-row">
-              <div>
-                <div className="amount">{p.currency} {Number(p.amount).toLocaleString('es-HN', { minimumFractionDigits: 2 })}</div>
-                <div className="meta">
-                  {formatWhen(p.created_at)}{p.reference_raw ? ` · ${p.reference_raw}` : ''}
-                </div>
-              </div>
-              <span className={`status-pill status-${p.verification_status}`}>{STATUS_TEXT[p.verification_status] || p.verification_status}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      <RecentRecords organizationId={membership.organization_id} membershipId={membership.id} refreshKey={recentKey} />
     </div>
   )
 }

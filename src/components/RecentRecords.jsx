@@ -1,0 +1,110 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { money } from '../lib/settlement'
+import { dayLabel, timeOnly } from '../lib/when'
+import { IconDoc } from './icons'
+
+const LIMIT = 5
+const PENDING = new Set(['pending', 'under_review', 'processing'])
+const PROBLEM = { not_found: 'No encontrado', discarded: 'Descartado', rejected: 'Rechazado', reversed: 'Revertido' }
+
+// Lo último que registró esta persona: sueltos, entradas de grupos y salidas.
+export default function RecentRecords({ organizationId, membershipId, refreshKey }) {
+  const [items, setItems] = useState(null)
+  const [open, setOpen] = useState(null)
+
+  useEffect(() => {
+    if (!organizationId || !membershipId) return
+    let alive = true
+    ;(async () => {
+      const [pr, gs, op] = await Promise.all([
+        supabase.from('payment_records')
+          .select('id, amount, currency, reference_raw, verification_status, created_at, origin_account_holder')
+          .eq('organization_id', organizationId).eq('created_by', membershipId)
+          .order('created_at', { ascending: false }).limit(LIMIT),
+        supabase.from('guest_submissions')
+          .select('id, amount, currency, reference_raw, status, created_at, origin_account_holder, submitter_name, payment_groups(name), payment_group_members(display_name)')
+          .eq('organization_id', organizationId).eq('registered_by', membershipId)
+          .order('created_at', { ascending: false }).limit(LIMIT),
+        supabase.from('outgoing_payments')
+          .select('id, amount, currency, reference, created_at, outgoing_folders(name, payee_name)')
+          .eq('organization_id', organizationId).eq('created_by', membershipId)
+          .order('created_at', { ascending: false }).limit(LIMIT)
+      ])
+      const all = [
+        ...(pr.data || []).map((r) => ({
+          key: `p-${r.id}`, dir: 'in', amount: r.amount, currency: r.currency, at: r.created_at,
+          ref: r.reference_raw, who: r.origin_account_holder || 'Comprobante suelto', status: r.verification_status
+        })),
+        ...(gs.data || []).map((r) => ({
+          key: `g-${r.id}`, dir: 'in', amount: r.amount, currency: r.currency, at: r.created_at, ref: r.reference_raw,
+          who: [r.payment_group_members?.display_name || r.origin_account_holder || r.submitter_name, r.payment_groups?.name].filter(Boolean).join(' · ') || 'Entrada',
+          status: r.status
+        })),
+        ...(op.data || []).map((r) => ({
+          key: `o-${r.id}`, dir: 'out', amount: r.amount, currency: r.currency, at: r.created_at, ref: r.reference,
+          who: r.outgoing_folders?.payee_name || r.outgoing_folders?.name || 'Salida', status: null
+        }))
+      ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, LIMIT)
+      if (alive) setItems(all)
+    })()
+    return () => { alive = false }
+  }, [organizationId, membershipId, refreshKey])
+
+  if (items === null) return null
+  if (items.length === 0) {
+    return (
+      <div className="empty-state-friendly">
+        <IconDoc width={36} height={36} />
+        <div className="title">Todavía nada por aquí</div>
+        <div className="subtitle">Cuando registres un comprobante, va a aparecer en esta lista.</div>
+      </div>
+    )
+  }
+
+  const days = []
+  for (const it of items) {
+    const label = dayLabel(it.at)
+    if (!days.length || days[days.length - 1].label !== label) days.push({ label, rows: [] })
+    days[days.length - 1].rows.push(it)
+  }
+
+  return (
+    <div className="recent">
+      {days.map((d) => (
+        <div key={d.label} className="recent-day">
+          <div className="recent-day-label">{d.label}</div>
+          <div className="recent-card">
+          {d.rows.map((it) => {
+            const isOpen = open === it.key
+            const pending = it.status && PENDING.has(it.status)
+            const problem = it.status && PROBLEM[it.status]
+            return (
+              <button
+                key={it.key}
+                type="button"
+                className={`recent-row${isOpen ? ' open' : ''}`}
+                onClick={() => setOpen(isOpen ? null : it.key)}
+                aria-expanded={isOpen}
+              >
+                <span className={`recent-arrow ${it.dir}`} aria-label={it.dir === 'in' ? 'Entrada' : 'Salida'}>{it.dir === 'in' ? '↓' : '↑'}</span>
+                <span className="recent-main">
+                  <span className="recent-amount">{money(it.amount, it.currency)}</span>
+                  <span className="recent-meta">{it.who} · {timeOnly(it.at)}</span>
+                  {isOpen && <span className="recent-ref">{it.ref ? `Referencia ${it.ref}` : 'Sin referencia'}</span>}
+                </span>
+                {pending ? <span className="recent-status pending">Por confirmar</span>
+                  : problem ? <span className="recent-status problem">{problem}</span>
+                  : it.dir === 'in' ? <span className="recent-ok" aria-label="Confirmado">✓</span>
+                  : <span className="recent-ok" aria-hidden="true" />}
+              </button>
+            )
+          })}
+          </div>
+        </div>
+      ))}
+      <Link to="/grupos" className="recent-all">Ver todo en Movimientos ›</Link>
+    </div>
+  )
+}

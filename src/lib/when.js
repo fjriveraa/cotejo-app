@@ -18,3 +18,21 @@ export function formatWhen(value) {
     .format(d).replace(/\./g, '')
   return `${date.charAt(0).toUpperCase()}${date.slice(1)}, ${time}`
 }
+
+// Encabezado de día para listas: "Hoy", "Ayer", "Lun 14 dic".
+export function dayLabel(value) {
+  const d = new Date(value)
+  const now = new Date()
+  const k = dayKey(d)
+  if (k === dayKey(now)) return 'Hoy'
+  if (k === dayKey(new Date(now.getTime() - 86400000))) return 'Ayer'
+  const sameYear = k.slice(0, 4) === dayKey(now).slice(0, 4)
+  const s = new Intl.DateTimeFormat('es-HN', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })
+    .format(d).replace(/\./g, '')
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+// Solo la hora: "1:30 p. m.".
+export function timeOnly(value) {
+  return new Intl.DateTimeFormat('es-HN', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(value))
+}
