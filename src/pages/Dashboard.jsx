@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import FeatureSuggestion from '../components/FeatureSuggestion'
+import { useFeatures } from '../lib/features'
+import { money } from '../lib/settlement'
 import { IconShield } from '../components/icons'
 
 // Mensajes de verificación: solo se muestran cuando hace falta actuar
@@ -37,6 +39,10 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [setup, setSetup] = useState(null) // primeros pasos: { account, payment, share }
   const isManager = ['propietario', 'admin'].includes(membership?.role)
+  const { isOn } = useFeatures()
+  const pagosOn = isOn('pagos')
+  // Hoy: cuánto entró (confirmado hoy) y cuánto salió (pagos con fecha de hoy).
+  const [today, setToday] = useState(null)
 
   useEffect(() => {
     if (!membership) return
@@ -98,6 +104,29 @@ export default function Dashboard() {
     return () => { cancelled = true }
   }, [membership?.organization_id])
 
+  useEffect(() => {
+    if (!membership) return
+    let cancelled = false
+    const org = membership.organization_id
+    const start = new Date(); start.setHours(0, 0, 0, 0)
+    const d = new Date()
+    const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    Promise.all([
+      supabase.from('payment_records').select('amount, currency').eq('organization_id', org)
+        .eq('verification_status', 'confirmed_manual').gte('verified_at', start.toISOString()),
+      supabase.from('guest_submissions').select('amount, currency').eq('organization_id', org)
+        .eq('status', 'confirmed').gte('reviewed_at', start.toISOString()),
+      pagosOn
+        ? supabase.from('outgoing_payments').select('amount, currency').eq('organization_id', org).eq('paid_on', todayStr)
+        : Promise.resolve({ data: [] })
+    ]).then(([pr, gs, op]) => {
+      if (cancelled) return
+      if (pr.error || gs.error || op.error) { setToday({ failed: true }); return }
+      setToday({ inRows: [...(pr.data || []), ...(gs.data || [])], outRows: op.data || [] })
+    })
+    return () => { cancelled = true }
+  }, [membership?.organization_id, pagosOn])
+
   // Primeros pasos: en vez de un tour de pantallas (que la gente salta y no
   // recuerda), una lista corta que se marca sola al hacer cada cosa.
   useEffect(() => {
@@ -140,6 +169,21 @@ export default function Dashboard() {
       )}
 
 
+      <div className={`home-day${pagosOn ? '' : ' single'}`}>
+        <Link to="/grupos" className="home-day-cell in">
+          <span className="home-day-label"><span className="dest-arrow in" aria-hidden="true">↓</span> Entró hoy</span>
+          <span className="home-day-value">{!today ? '—' : today.failed ? '—' : totalsLabel(today.inRows)}</span>
+          <span className="home-day-sub">{!today || today.failed ? ' ' : countLabel(today.inRows.length, 'entrada confirmada', 'entradas confirmadas')}</span>
+        </Link>
+        {pagosOn && (
+          <Link to="/grupos?tipo=pagos" className="home-day-cell out">
+            <span className="home-day-label"><span className="dest-arrow out" aria-hidden="true">↑</span> Salió hoy</span>
+            <span className="home-day-value">{!today ? '—' : today.failed ? '—' : totalsLabel(today.outRows)}</span>
+            <span className="home-day-sub">{!today || today.failed ? ' ' : countLabel(today.outRows.length, 'salida', 'salidas')}</span>
+          </Link>
+        )}
+      </div>
+
       {loading ? (
         <div className="home-now home-now-loading" aria-busy="true" />
       ) : totalPending > 0 ? (
@@ -179,8 +223,8 @@ export default function Dashboard() {
       )}
 
       <div className="home-today">
-        <div className="home-today-title">Resumen</div>
-        <div className="home-today-grid">
+        <div className="home-today-title">Por confirmar</div>
+        <div className="home-today-grid two">
           <Link to="/cola" className="home-stat">
             <span className="home-stat-value">{loading ? '—' : counts.payments}</span>
             <span className="home-stat-label">Del equipo</span>
@@ -189,14 +233,22 @@ export default function Dashboard() {
             <span className="home-stat-value">{loading ? '—' : counts.guests}</span>
             <span className="home-stat-label">Enlace y grupos</span>
           </Link>
-          <div className="home-stat">
-            <span className="home-stat-value">{loading ? '—' : counts.confirmedToday}</span>
-            <span className="home-stat-label">Confirmados hoy</span>
-          </div>
         </div>
       </div>
 
       <div style={{ marginTop: 22 }}><FeatureSuggestion /></div>
     </div>
   )
+}
+
+// L 1,230.00 (+ US$ 50.00 si hubo dólares). Sin movimientos: L 0.00.
+function totalsLabel(rows) {
+  const by = {}
+  for (const r of rows) { const c = r.currency || 'HNL'; by[c] = (by[c] || 0) + Number(r.amount || 0) }
+  const parts = Object.keys(by).sort((a, b) => (a === 'HNL' ? -1 : b === 'HNL' ? 1 : 0)).map((c) => money(by[c], c))
+  return parts.length ? parts.join(' + ') : money(0, 'HNL')
+}
+
+function countLabel(n, one, many) {
+  return n === 0 ? 'Nada todavía' : `${n} ${n === 1 ? one : many}`
 }
