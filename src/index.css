@@ -2295,3 +2295,18 @@ a.home-stat:hover { border-color: rgba(48, 105, 80, 0.35); }
 .read-summary-rows dd { margin: 0; font-weight: 600; color: #1d2a24; overflow-wrap: anywhere; }
 .read-summary-warn { margin: 10px 0 0; font-size: 13px; color: var(--amber); text-align: left; }
 .read-summary-edit { margin-top: 10px; background: none; border: none; color: var(--teal-text); font-weight: 600; font-size: 14px; padding: 8px 12px; min-height: 40px; cursor: pointer; text-decoration: underline; }
+
+/* Registrar: ¿entró o salió dinero? */
+.dir-ask { max-width: 460px; margin: 8px auto 0; text-align: center; }
+.dir-ask-title { font-size: 20px; margin: 6px 0 18px; color: #173D2E; }
+.dir-ask-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dir-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 12px 20px; border-radius: 16px; border: 1px solid var(--border); background: var(--card, #fff); cursor: pointer; font: inherit; transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease; }
+.dir-opt:active { transform: scale(0.97); }
+.dir-opt:hover { border-color: rgba(47,107,83,0.35); box-shadow: 0 2px 10px rgba(23,61,46,0.06); }
+.dir-opt-arrow { width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.dir-opt.in .dir-opt-arrow { background: #E3F1EA; color: var(--teal-strong, #2F6B53); }
+.dir-opt.out .dir-opt-arrow { background: #EEF0EF; color: #6B7570; }
+.dir-opt-title { font-size: 17px; font-weight: 700; color: #1d2a24; }
+.dir-opt-sub { font-size: 13px; color: var(--muted, #6B7A72); }
+.dir-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: #FEF6E4; color: #7A5A12; font-size: 13px; }
+.dir-back { opacity: 0.75; font-size: 13px; }

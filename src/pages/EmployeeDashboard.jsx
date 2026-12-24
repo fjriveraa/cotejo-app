@@ -72,6 +72,11 @@ export default function EmployeeDashboard() {
   const [recent, setRecent] = useState([])
   const canChooseDest = ['propietario', 'admin', 'contador'].includes(membership?.role)
   const [dest, setDest] = useStoredState(draftKey && `${draftKey}:dest`, { kind: 'cobro' })
+  // Primero: ¿entró o salió dinero? Solo quien puede guardar salidas lo elige;
+  // los demás registran entradas.
+  const askDirection = canChooseDest && !dest.chosen && !started
+  const [guessedKind, setGuessedKind] = useState(null)
+  useEffect(() => { if (!started) setGuessedKind(null) }, [started])
   const [savedLink, setSavedLink] = useState(null)
 
   useEffect(() => {
@@ -230,12 +235,14 @@ export default function EmployeeDashboard() {
       if (data.destination_account_holder && !prev.destination_account_holder) next.destination_account_holder = data.destination_account_holder
 
       const resolved = resolveReceivingAccount(data)
-      setDest((d) => d.touched ? d : { kind: guessKind({
+      const guess = guessKind({
         orgName: membership?.organizations?.name,
         originHolder: data.origin_account_holder,
         destHolder: data.destination_account_holder,
         destIsMine: Boolean(resolved.match)
-      }) })
+      })
+      setGuessedKind(guess)
+      setDest((d) => d.touched ? d : { ...d, kind: guess })
       if (resolved.match) {
         // Si hay registro de la cuenta, el banco sale del registro aunque el
         // comprobante no lo muestre (o lo muestre escrito distinto).
@@ -512,15 +519,35 @@ export default function EmployeeDashboard() {
       />
 
       <div className="capture-steps" aria-label="Pasos">
-        <span className={started ? 'done' : 'on'}><i>{started ? '✓' : '1'}</i>Foto</span>
+        {canChooseDest && <>
+          <span className={askDirection ? 'on' : 'done'}><i>{askDirection ? '1' : '✓'}</i>{askDirection ? 'Entró o salió' : dest.kind === 'pago' ? 'Salida' : 'Entrada'}</span>
+          <span className="capture-steps-line" aria-hidden="true" />
+        </>}
+        <span className={started ? 'done' : askDirection ? '' : 'on'}><i>{started ? '✓' : canChooseDest ? '2' : '1'}</i>Foto</span>
         <span className="capture-steps-line" aria-hidden="true" />
-        <span className={started ? 'on' : ''}><i>2</i>Revisa y registra</span>
+        <span className={started ? 'on' : ''}><i>{canChooseDest ? '3' : '2'}</i>Revisa</span>
       </div>
 
       {!started && success && (
         <p className="save-ok" role="status">✓ {success}{savedLink && <> · <Link to={savedLink}>Ver</Link></>}</p>
       )}
-      {!started ? (
+      {askDirection ? (
+        <div className="dir-ask">
+          <h3 className="dir-ask-title">¿Entró o salió dinero?</h3>
+          <div className="dir-ask-options">
+            <button type="button" className="dir-opt in" onClick={() => setDest((d) => ({ ...d, kind: 'cobro', touched: true, chosen: true }))}>
+              <span className="dir-opt-arrow" aria-hidden="true">↓</span>
+              <span className="dir-opt-title">Entró</span>
+              <span className="dir-opt-sub">Me pagaron</span>
+            </button>
+            <button type="button" className="dir-opt out" onClick={() => setDest((d) => ({ ...d, kind: 'pago', touched: true, chosen: true }))}>
+              <span className="dir-opt-arrow" aria-hidden="true">↑</span>
+              <span className="dir-opt-title">Salió</span>
+              <span className="dir-opt-sub">Yo pagué</span>
+            </button>
+          </div>
+        </div>
+      ) : !started ? (
         <div className="capture-hero">
           <label htmlFor="file" className="capture-drop">
             <span className="capture-icon" aria-hidden="true">
@@ -531,6 +558,11 @@ export default function EmployeeDashboard() {
             <span className="btn btn-primary capture-btn">Tomar foto o elegir captura</span>
           </label>
           <button type="button" className="capture-manual" onClick={() => setManual(true)}>Registrar sin foto</button>
+          {canChooseDest && (
+            <button type="button" className="capture-manual dir-back" onClick={() => setDest((d) => ({ ...d, chosen: false }))}>
+              {dest.kind === 'pago' ? '↑ Salida' : '↓ Entrada'} · Cambiar
+            </button>
+          )}
         </div>
       ) : (
       <div className="card" style={{ marginBottom: 32 }}>
@@ -581,6 +613,15 @@ export default function EmployeeDashboard() {
               required
             />
           </div>}
+
+          {canChooseDest && guessedKind && guessedKind !== dest.kind && (
+            <div className="dir-hint" role="status">
+              <span>{guessedKind === 'pago' ? 'El comprobante parece una salida: lo pagó tu empresa.' : 'El comprobante parece una entrada: llegó a tu cuenta.'}</span>
+              <button type="button" className="capture-change" onClick={() => { setDest((d) => ({ ...d, kind: guessedKind, touched: true, chosen: true })); setGuessedKind(null) }}>
+                Cambiar a {guessedKind === 'pago' ? 'salida' : 'entrada'}
+              </button>
+            </div>
+          )}
 
           {canChooseDest && (
             <SaveDestination
@@ -752,7 +793,7 @@ export default function EmployeeDashboard() {
             disabled={submitting || aiStatus === 'uploading' || aiStatus === 'analyzing'}
             style={{ marginTop: 8, width: '100%', minHeight: 46 }}
           >
-            {submitting && <Spinner />}{submitting ? 'Guardando...' : (canChooseDest && dest.kind === 'pago') ? 'Guardar en Mis pagos' : 'Registrar pago'}
+            {submitting && <Spinner />}{submitting ? 'Guardando...' : (canChooseDest && dest.kind === 'pago') ? 'Guardar salida' : 'Registrar entrada'}
           </button>
         </form>
       </div>
