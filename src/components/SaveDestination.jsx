@@ -41,6 +41,9 @@ export default function SaveDestination({ organizationId, value, onChange, payee
   const [groups, setGroups] = useState([])
   const [members, setMembers] = useState([])
   const [membersFor, setMembersFor] = useState(null)
+  // Si quién pagó salió del comprobante, se muestra en una línea; se abre
+  // para cambiarlo.
+  const [payerOpen, setPayerOpen] = useState(false)
 
   useEffect(() => {
     if (!organizationId) return
@@ -106,11 +109,16 @@ export default function SaveDestination({ organizationId, value, onChange, payee
       ) : groups.length > 0 && (
         <div className="save-dest-body">
           <label htmlFor="sdGroup" className="save-dest-sub">Grupo de cobro (opcional)</label>
-          <select id="sdGroup" value={value.groupId || ''} onChange={(e) => set({ groupId: e.target.value, memberId: '', payerName: '', payerTouched: false })}>
+          <select id="sdGroup" value={value.groupId || ''} onChange={(e) => { setPayerOpen(false); set({ groupId: e.target.value, memberId: '', payerName: '', payerTouched: false }) }}>
             <option value="">Ninguno · solo guardar</option>
             {groups.map((g) => <option key={g.group_id} value={g.group_id}>{g.name}</option>)}
           </select>
-          {value.groupId && membersFor === value.groupId && (
+          {value.groupId && membersFor === value.groupId && !payerOpen && payerHint && value.memberId && (value.memberId !== NEW_PAYER || (value.payerName || '').trim()) ? (
+            <div className="account-row" style={{ marginTop: 10 }}>
+              <span>Pagó <strong>{value.memberId === NEW_PAYER ? value.payerName : (members.find((m) => m.member_id === value.memberId)?.display_name || '')}</strong>{value.memberId === NEW_PAYER ? <small className="dest-sub" style={{ marginLeft: 6 }}>se agrega al grupo</small> : null}</span>
+              <button type="button" className="capture-change" onClick={() => setPayerOpen(true)}>Cambiar</button>
+            </div>
+          ) : value.groupId && membersFor === value.groupId && (
             <>
               <label htmlFor="sdPayer" className="save-dest-sub" style={{ marginTop: 12 }}>¿Quién pagó?</label>
               {members.length > 0 && (

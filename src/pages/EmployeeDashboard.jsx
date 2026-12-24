@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { bankNamesForCountry, DEFAULT_COUNTRY } from '../lib/banks'
-import { isPlausibleTransactionDate, dateConcern } from '../lib/dateSanity'
+import { isPlausibleTransactionDate, dateConcern, parseLocalDate } from '../lib/dateSanity'
+import { money } from '../lib/settlement'
 import Spinner from '../components/Spinner'
 import { IconDoc } from '../components/icons'
 import { Link } from 'react-router-dom'
@@ -325,6 +326,11 @@ export default function EmployeeDashboard() {
     setPreviewUrl((old) => { if (old && old.startsWith('blob:')) URL.revokeObjectURL(old); return '' })
   }
   const busyEvidence = aiStatus === 'uploading' || aiStatus === 'analyzing'
+  // Con la foto leída se muestra un resumen corto; los campos se abren solo
+  // para corregir. Sin foto (o si no se pudo leer) se llenan a mano.
+  const [editing, setEditing] = useState(false)
+  useEffect(() => { if (aiStatus !== 'done') setEditing(false) }, [aiStatus])
+  const readMode = aiStatus === 'done' && !editing && !manual && Number(form.amount) > 0
 
   const selectedAccount = accounts.find((a) => a.id === form.receiving_account_id)
   const needsManualBank = form.receiving_account_id === OTHER
@@ -411,7 +417,8 @@ export default function EmployeeDashboard() {
         if (evidencePath) {
           groupPath = `${membership.organization_id}/${crypto.randomUUID()}.${evidencePath.split('.').pop()}`
           const { error: cErr } = await supabase.storage.from('evidence').copy(evidencePath, groupPath, { destinationBucket: 'guest-evidence' })
-          if (cErr) groupPath = null
+          // Sin la copia no hay comprobante en el grupo: mejor avisar que guardar sin foto.
+          if (cErr) throw cErr
         }
         const { data: gData, error: gErr } = await supabase.rpc('register_manual_group_payment', {
           p_group_id: dest.groupId, p_member_id: newPayer ? null : dest.memberId, p_payer_name: newPayer ? dest.payerName.trim() : null, p_amount: Number(form.amount),
@@ -548,7 +555,21 @@ export default function EmployeeDashboard() {
 
           <ReceiptAlerts result={check} />
 
-          <div className="field">
+          {readMode && (
+            <div className="read-summary">
+              <div className="read-summary-amount">{money(form.amount, form.currency)}</div>
+              <dl className="read-summary-rows">
+                {form.origin_account_holder && <><dt>De</dt><dd>{form.origin_account_holder}{form.origin_bank ? ` · ${form.origin_bank}` : ''}</dd></>}
+                {!(canChooseDest && dest.kind === 'pago') && (selectedAccount || needsManualBank) && <><dt>Llegó a</dt><dd>{selectedAccount ? `${selectedAccount.bank} · ${selectedAccount.alias} (${selectedAccount.last4})` : (form.manual_bank || 'Otro banco')}</dd></>}
+                {form.reference_raw && <><dt>Referencia</dt><dd>{form.reference_raw}</dd></>}
+                {form.transaction_date && <><dt>Fecha</dt><dd>{parseLocalDate(form.transaction_date)?.toLocaleDateString('es-HN', { day: 'numeric', month: 'short', year: 'numeric' })}</dd></>}
+              </dl>
+              {dateWarning && <p className="read-summary-warn">⚠ {dateWarning}</p>}
+              <button type="button" className="read-summary-edit" onClick={() => setEditing(true)}>Corregir datos</button>
+            </div>
+          )}
+
+          {!readMode && <div className="field">
             <label htmlFor="amount">Monto</label>
             <input
               id="amount"
@@ -559,7 +580,7 @@ export default function EmployeeDashboard() {
               onChange={(e) => updateField('amount', e.target.value)}
               required
             />
-          </div>
+          </div>}
 
           {canChooseDest && (
             <SaveDestination
@@ -571,7 +592,7 @@ export default function EmployeeDashboard() {
             />
           )}
 
-          {!(canChooseDest && dest.kind === 'pago') && accounts.length === 1 && !needsManualBank && (
+          {!readMode && !(canChooseDest && dest.kind === 'pago') && accounts.length === 1 && !needsManualBank && (
             <div className="field">
               <label>Llegó a</label>
               <div className="account-row">
@@ -581,7 +602,7 @@ export default function EmployeeDashboard() {
             </div>
           )}
 
-          {!(canChooseDest && dest.kind === 'pago') && accounts.length >= 2 && (
+          {!(canChooseDest && dest.kind === 'pago') && accounts.length >= 2 && !(readMode && form.receiving_account_id) && (
             <div className="field">
               <label htmlFor="receiving_account_id">¿A cuál de tus cuentas cayó este pago?</label>
               <p style={{ fontSize: 12, opacity: 0.6, marginTop: -4, marginBottom: 6 }}>
@@ -603,7 +624,7 @@ export default function EmployeeDashboard() {
             </div>
           )}
 
-          {!(canChooseDest && dest.kind === 'pago') && needsManualBank && (
+          {!readMode && !(canChooseDest && dest.kind === 'pago') && needsManualBank && (
             <div className="field">
               <label htmlFor="manual_bank">Nombre del banco</label>
               <input
@@ -617,6 +638,7 @@ export default function EmployeeDashboard() {
             </div>
           )}
 
+          {!readMode && <>
           <div className="field">
             <label htmlFor="reference_raw">Referencia / N° comprobante (opcional)</label>
             <input
@@ -708,6 +730,7 @@ export default function EmployeeDashboard() {
               <span className="more-toggle-hint">Quién envía, banco, cuenta destino y notas</span>
             </button>
           )}
+          </>}
 
           {!(canChooseDest && dest.kind === 'pago') && <div className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <input

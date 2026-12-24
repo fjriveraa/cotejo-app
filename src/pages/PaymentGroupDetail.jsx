@@ -570,6 +570,7 @@ function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel
   const [notes, setNotes] = useStoredState(`${dk}:notes`, '')
   const [evidencePath, setEvidencePath] = useStoredState(`${dk}:path`, null)
   const [aiStatus, setAiStatus] = useStoredState(`${dk}:ai`, 'idle') // idle | uploading | analyzing | done | error
+  const [fileHash, setFileHash] = useStoredState(`${dk}:hash`, null)
   useEffect(() => {
     if (aiStatus === 'uploading' || aiStatus === 'analyzing') setAiStatus(evidencePath ? 'error' : 'idle')
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -594,6 +595,10 @@ function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel
       const { error: uploadError } = await supabase.storage.from('guest-evidence').upload(path, file)
       if (uploadError) throw uploadError
       setEvidencePath(path)
+      // Huella del archivo, para detectar el mismo comprobante en otro pago.
+      file.arrayBuffer().then((buf) => crypto.subtle.digest('SHA-256', buf))
+        .then((d) => setFileHash(Array.from(new Uint8Array(d)).map((x) => x.toString(16).padStart(2, '0')).join('')))
+        .catch(() => setFileHash(null))
 
       if (!file.type.startsWith('image/')) {
         setAiStatus('done')
@@ -648,7 +653,8 @@ function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel
       p_notes: notes.trim() || null,
       p_evidence_path: evidencePath,
       p_period: monthly ? period : null,
-      p_currency: currency
+      p_currency: currency,
+      p_file_hash: evidencePath ? fileHash : null
     })
     setBusy(false)
     if (error) {
