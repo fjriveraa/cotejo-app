@@ -13,8 +13,9 @@ export const CONFIRMED = new Set(['confirmed', 'confirmed_manual'])
 export const STATUS_LABEL = {
   pending: 'Por confirmar', under_review: 'En revisión',
   not_found: 'No encontrado', not_confirmed: 'No confirmado', discarded: 'Descartado',
+  rejected: 'Rechazado', voided: 'Anulado', reversed: 'Revertido',
 }
-export const PROBLEM = new Set(['not_found', 'not_confirmed'])
+export const PROBLEM = new Set(['not_found', 'not_confirmed', 'rejected', 'reversed'])
 
 export async function loadFeed({ organizationId, membershipId, everyone, before = null, per = 50, team = false }) {
   const scope = (q, col) => {
@@ -25,7 +26,7 @@ export async function loadFeed({ organizationId, membershipId, everyone, before 
   }
   const [pr, gs, op, tm] = await Promise.all([
     scope(supabase.from('payment_records')
-      .select('id, amount, currency, reference_raw, verification_status, created_at, verified_at, verified_by, origin_account_holder, duplicate_of, not_found_reason, bank, origin_bank'), 'created_by'),
+      .select('id, amount, currency, reference_raw, verification_status, created_at, verified_at, verified_by, origin_account_holder, duplicate_of, not_found_reason, bank, origin_bank, reversed_at, reversed_by, reversal_reason'), 'created_by'),
     scope(supabase.from('guest_submissions')
       .select('id, amount, currency, reference_raw, status, created_at, reviewed_at, reviewed_by, review_notes, origin_account_holder, submitter_name, registered_by, group_id, group_member_id, hash_seen_elsewhere, detected_bank, origin_bank'), 'registered_by'),
     scope(supabase.from('outgoing_payments')
@@ -46,10 +47,13 @@ export async function loadFeed({ organizationId, membershipId, everyone, before 
   const items = [
     ...(pr.data || []).map((r) => ({
       key: `p-${r.id}`, dir: 'in', amount: r.amount, currency: r.currency, at: r.created_at, ref: r.reference_raw,
-      who: r.origin_account_holder || 'Comprobante', where: 'Sin grupo', status: r.verification_status,
+      who: r.origin_account_holder || 'Comprobante', where: 'Sin grupo',
+      // Una confirmación revertida vuelve a "pendiente" en la base; aquí se
+      // marca aparte para que no pase por un pendiente cualquiera.
+      status: r.reversed_at && r.verification_status === 'pending' ? 'reversed' : r.verification_status,
       bank: cleanBank(r.bank || r.origin_bank),
-      alert: r.duplicate_of ? 'Comprobante repetido' : null,
-      note: r.not_found_reason || null,
+      alert: r.reversed_at ? `Confirmación revertida${byMembership[r.reversed_by] ? ` por ${byMembership[r.reversed_by]}` : ''}` : r.duplicate_of ? 'Comprobante repetido' : null,
+      note: [r.reversal_reason ? `Motivo: ${r.reversal_reason}` : null, r.not_found_reason].filter(Boolean).join(' · ') || null,
       doneAt: r.verified_at, by: byMembership[r.verified_by] || null,
     })),
     ...(gs.data || []).map((r) => ({
@@ -109,7 +113,7 @@ export function isAlert(it) {
   return Boolean(it.alert) || PROBLEM.has(it.status)
 }
 export function isPending(it) {
-  return it.dir === 'in' && (it.status === 'pending' || it.status === 'under_review')
+  return it.dir === 'in' && (it.status === 'pending' || it.status === 'under_review' || it.status === 'reversed')
 }
 export function matches(it, q) {
   if (!q) return true

@@ -8,8 +8,8 @@ import { SkeletonListRow } from './Skeleton'
 const TYPE_ROUTE = {
   payment_pending: '/cola',
   payment_confirmed: '/registrar',
-  confirmation_reversed: '/cola',
-  risk_flag: '/cola',
+  confirmation_reversed: '/historial',
+  risk_flag: '/historial',
   guest_submission: '/comprobantes-invitados',
   attendance_reminder: '/mi-asistencia'
 }

@@ -2427,6 +2427,24 @@ button.recent-all { background: none; border: 0; font-family: inherit; cursor: p
 /* Filtros: los cinco caben a lo ancho; si la pantalla es más angosta, bajan a otra línea en vez de cortarse. */
 .history-filters { flex-wrap: wrap; overflow: visible; margin: 0 0 14px; padding: 0; }
 .history-filters .chip { flex: 0 0 auto; padding: 6px 10px; }
+/* ---------- Alertas de seguridad (Historial y Por confirmar) ---------- */
+.history-alerts { background: #FFF6F4; border: 1px solid #F1C9C0; border-radius: 14px; padding: 12px 14px; margin: 0 0 14px; }
+.history-alerts h3 { margin: 0 0 8px; font-size: 14px; color: #9A2E1C; }
+.history-alert { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid #F3DAD3; }
+.history-alert:first-of-type { border-top: 0; }
+.history-alert-icon { flex: 0 0 22px; height: 22px; border-radius: 50%; background: #9A2E1C; color: #fff; font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+.history-alert b { font-size: 14px; }
+.history-alert p { margin: 2px 0; font-size: 13px; color: #4a3a36; }
+.history-alert small { font-size: 12px; color: #8a7a76; }
+.history-alert.is-new b::after { content: ' · nueva'; color: #9A2E1C; font-weight: 600; font-size: 12px; }
+.queue-alerts-link { display: flex; align-items: center; gap: 8px; background: #FFF6F4; border: 1px solid #F1C9C0; color: #9A2E1C; border-radius: 12px; padding: 9px 12px; margin: 0 0 10px; font-size: 14px; font-weight: 600; text-decoration: none; }
+.queue-alerts-link span { width: 20px; height: 20px; border-radius: 50%; background: #9A2E1C; color: #fff; display: grid; place-items: center; font-size: 12px; }
+@media (prefers-color-scheme: dark) {
+  .history-alerts, .queue-alerts-link { background: #2a1714; border-color: #5a2a22; }
+  .history-alert { border-color: #4a2620; }
+  .history-alert p { color: #e0cfcb; }
+  .history-alerts h3, .queue-alerts-link { color: #f0a597; }
+}
 
 /* ---------- Menú Más en el celular: fijo a la pantalla (25-dic) ----------
    Antes colgaba del encabezado y, con la página desplazada, se abría fuera de

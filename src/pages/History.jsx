@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import { supabase } from '../lib/supabase'
+import { formatWhen } from '../lib/when'
 import { loadFeed, isAlert, isPending, matches, totalsLabel } from '../lib/receiptFeed'
 import { byDay, ReceiptRows } from '../components/ReceiptList'
 import { hnDateOf, hnToday } from '../lib/dates'
@@ -7,6 +9,7 @@ import { SkeletonListRow } from '../components/Skeleton'
 import { IconDoc, IconSearch } from '../components/icons'
 
 const PER = 60
+export const ALERT_TYPES = ['risk_flag', 'confirmation_reversed']
 // Dos filtros que se combinan: hacia dónde fue el dinero y, aparte, su estado.
 const DIRS = [
   { id: 'todo', label: 'Todo', test: () => true },
@@ -67,6 +70,28 @@ export default function History() {
   function changeView(v) { setView(v); try { localStorage.setItem('cotejo:histView', v) } catch { /* sin storage */ } }
 
   const orgId = membership?.organization_id
+  // Avisos que solo llegan como notificación (alertas de riesgo y
+  // confirmaciones revertidas): se muestran arriba y, al verlos, quedan leídos.
+  const [alerts, setAlerts] = useState([])
+  useEffect(() => {
+    if (!membership?.id) return
+    let alive = true
+    const since = new Date(Date.now() - 60 * 864e5).toISOString()
+    supabase.from('notifications').select('id, type, title, body, created_at, read')
+      .eq('membership_id', membership.id).in('type', ALERT_TYPES)
+      .gte('created_at', since).order('created_at', { ascending: false }).limit(30)
+      .then(async ({ data }) => {
+        if (!alive) return
+        setAlerts(data || [])
+        const ids = (data || []).filter((n) => !n.read).map((n) => n.id)
+        if (ids.length) {
+          await supabase.from('notifications').update({ read: true }).in('id', ids)
+          window.dispatchEvent(new Event('cotejo:alerts-seen'))
+        }
+      })
+    return () => { alive = false }
+  }, [membership?.id])
+
   useEffect(() => {
     if (!orgId) return
     let alive = true
@@ -111,6 +136,22 @@ export default function History() {
       <p className="recent-scope">
         {everyone ? `Todos los comprobantes de ${name}: los que registra tu equipo, los que llegan por enlace y las salidas.` : `Los comprobantes que registraste en ${name}.`}
       </p>
+
+      {alerts.length > 0 && (
+        <section className="history-alerts" aria-label="Alertas">
+          <h3>Alertas de seguridad</h3>
+          {alerts.slice(0, 5).map((n) => (
+            <div key={n.id} className={`history-alert${n.read ? '' : ' is-new'}`}>
+              <span className="history-alert-icon" aria-hidden="true">{n.type === 'confirmation_reversed' ? '↺' : '!'}</span>
+              <div>
+                <b>{n.title || (n.type === 'confirmation_reversed' ? 'Confirmación revertida' : 'Alerta de riesgo')}</b>
+                {n.body && <p>{n.body}</p>}
+                <small>{formatWhen(n.created_at)}</small>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
 
       <label className="history-search">
         <IconSearch width={16} height={16} aria-hidden="true" />

@@ -36,8 +36,8 @@ export function ReceiptRows({ rows }) {
             {rows.map((it) => {
               const isOpen = open === it.key
               const confirmed = it.dir === 'in' && CONFIRMED.has(it.status)
-              const label = it.dir === 'in' && !confirmed ? STATUS_LABEL[it.status] || 'Por confirmar' : null
-              const tone = PROBLEM.has(it.status) ? 'problem' : it.status === 'discarded' ? 'muted' : 'pending'
+              const label = it.dir === 'in' && !confirmed ? STATUS_LABEL[it.status] || 'Estado desconocido' : null
+              const tone = PROBLEM.has(it.status) || !STATUS_LABEL[it.status] ? 'problem' : ['discarded', 'voided'].includes(it.status) ? 'muted' : 'pending'
               const doneBy = it.by && it.doneAt
                 ? (confirmed ? (it.by === 'ti' ? 'Lo confirmaste' : `Confirmó ${it.by}`) : (it.by === 'ti' ? 'Lo revisaste' : `Revisó ${it.by}`)) + ` · ${dayLabel(it.doneAt)} ${timeOnly(it.doneAt)}`
                 : null
