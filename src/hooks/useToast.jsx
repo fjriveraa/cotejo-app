@@ -14,10 +14,15 @@ export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
   const timers = useRef({})
 
+  // Al cerrarse, el aviso se desvanece un instante antes de quitarse (sin
+  // espera si el teléfono pide reducir movimiento).
   const dismiss = useCallback((id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id))
     clearTimeout(timers.current[id])
     delete timers.current[id]
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduce) { setToasts((prev) => prev.filter((t) => t.id !== id)); return }
+    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, leaving: true } : t)))
+    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 180)
   }, [])
 
   const showToast = useCallback((message, opts = {}) => {
@@ -35,7 +40,7 @@ export function ToastProvider({ children }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`toast toast-${t.tone}${t.action ? ' toast-has-action' : ''}`}
+            className={`toast toast-${t.tone}${t.action ? ' toast-has-action' : ''}${t.leaving ? ' is-leaving' : ''}`}
             onClick={() => dismiss(t.id)}
           >
             <span className="toast-text">{t.message}</span>

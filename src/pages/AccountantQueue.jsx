@@ -155,6 +155,8 @@ export function EvidenceModal({ payment, onClose }) {
               <img
                 src={signedUrl}
                 alt="Comprobante"
+                className="img-fade"
+                onLoad={(e) => e.currentTarget.classList.add('is-loaded')}
                 style={{ maxWidth: '100%', borderRadius: 12, border: '1px solid var(--border)', display: 'block', margin: '0 auto' }}
               />
             )}
@@ -352,7 +354,7 @@ export function EvidenceThumb({ path, onClick }) {
 
   return (
     <button type="button" onClick={onClick} className="evidence-thumb" aria-label="Ver comprobante">
-      {url ? <img src={url} alt="" /> : <span className="evidence-thumb-placeholder"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /></svg></span>}
+      {url ? <img src={url} alt="" className="img-fade" onLoad={(e) => e.currentTarget.classList.add('is-loaded')} /> : <span className="evidence-thumb-placeholder"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /></svg></span>}
     </button>
   )
 }

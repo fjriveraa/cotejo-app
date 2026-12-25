@@ -564,7 +564,7 @@ export default function EmployeeDashboard() {
         <p className="save-ok is-muted" role="status">Registro descartado · <button type="button" className="link-btn" onClick={undoDiscard}>Deshacer</button></p>
       )}
       {!started && success && (
-        <p className="save-ok" role="status">✓ {success}{savedLink && <> · <Link to={savedLink}>Ver</Link></>}</p>
+        <p className="save-ok save-ok-anim" role="status" key={success}><svg className="save-ok-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span>{success}{savedLink && <> · <Link to={savedLink}>Ver</Link></>}</span></p>
       )}
       {askDirection ? (
         <div className="dir-ask">
@@ -603,7 +603,7 @@ export default function EmployeeDashboard() {
       <div className="card" style={{ marginBottom: 32 }}>
         <form onSubmit={handleSubmit}>
           <div className={`capture-strip is-${aiStatus}`}>
-            {previewUrl ? <img src={previewUrl} alt="" className="capture-thumb" /> : (
+            {previewUrl ? <span className="capture-thumb-wrap"><img src={previewUrl} alt="" className="capture-thumb" /></span> : (
               <span className="capture-thumb capture-thumb-empty" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /></svg>
               </span>

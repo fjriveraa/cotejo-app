@@ -135,7 +135,7 @@ function LegacyBell() {
 
       {open && (
         <div
-          className="card"
+          className="card notif-panel"
           style={{
             position: 'absolute', top: 'calc(100% + 8px)', right: 0, width: 320, maxWidth: '90vw',
             maxHeight: 420, overflow: 'auto', background: 'var(--card)', zIndex: 60, padding: 12

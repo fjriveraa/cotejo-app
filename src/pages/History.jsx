@@ -180,7 +180,7 @@ export default function History() {
         />
       </label>
 
-      <div className="att-seg att-seg-full history-dir" role="tablist" aria-label="Dirección del dinero">
+      <div className="att-seg att-seg-full history-dir seg-slide-n has-pick" style={{ '--n': DIRS.length, '--i': Math.max(0, DIRS.findIndex((d) => d.id === dir)) }} role="tablist" aria-label="Dirección del dinero">
         {DIRS.map((d) => (
           <button key={d.id} type="button" role="tab" aria-selected={dir === d.id} className={dir === d.id ? 'active' : ''} onClick={() => setDir(d.id)}>{d.label}</button>
         ))}
@@ -223,7 +223,7 @@ export default function History() {
           </div>
         </div>
       ) : (
-        <div className="history-sections">
+        <div className="history-sections" key={`${dir}-${state || 'all'}-${view}`}>
           {sections.map((sec, i) => {
             const totals = totalsLabel(sec.rows)
             return (

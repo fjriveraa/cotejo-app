@@ -88,7 +88,7 @@ export default function SaveDestination({ organizationId, value, onChange, payee
   return (
     <div className="field save-dest">
       <label>¿Dónde lo guardo?</label>
-      <div className="att-seg att-seg-full" role="radiogroup" aria-label="Tipo de comprobante">
+      <div className={`att-seg att-seg-full seg-slide-n${value.kind === 'cobro' || value.kind === 'pago' ? ' has-pick' : ''}`} style={{ '--n': 2, '--i': value.kind === 'pago' ? 1 : 0 }} role="radiogroup" aria-label="Tipo de comprobante">
         <button type="button" role="radio" aria-checked={value.kind === 'cobro'} className={value.kind === 'cobro' ? 'active' : ''} onClick={() => set({ kind: 'cobro' })}><span className="dest-arrow in" aria-hidden="true">↓</span> Me pagaron <small className="dest-sub">entrada</small></button>
         <button type="button" role="radio" aria-checked={value.kind === 'pago'} className={value.kind === 'pago' ? 'active' : ''} onClick={() => set({ kind: 'pago' })}><span className="dest-arrow out" aria-hidden="true">↑</span> Yo pagué <small className="dest-sub">salida</small></button>
       </div>

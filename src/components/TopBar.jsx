@@ -33,7 +33,7 @@ const VERIFICATION_BADGE = {
 
 function CountBadge({ count }) {
   if (!count) return null
-  return <span className="nav-count">{count > 99 ? '99+' : count}</span>
+  return <span key={count} className="nav-count nav-count-pop">{count > 99 ? '99+' : count}</span>
 }
 
 export default function TopBar() {
@@ -214,6 +214,25 @@ export default function TopBar() {
   const canSeeQueue = membership && QUEUE_ROLES.includes(membership.role)
   const { isOn: featureOn } = useFeatures()
   const showGroups = canSeeQueue && (featureOn('cobros') || featureOn('pagos'))
+
+  // Brillo del botón + : invita a registrar el primer comprobante del día.
+  // Solo si hoy la empresa aún no tiene comprobantes, una vez al día por
+  // empresa en este dispositivo, y se apaga al tocarlo o al terminar.
+  const [fabGlow, setFabGlow] = useState(false)
+  const orgId = membership?.organization_id
+  const fabGlowKey = (() => { const d = new Date(); return `cotejo:fabGlow:${orgId}:${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` })()
+  const stopFabGlow = () => { setFabGlow(false); try { localStorage.setItem(fabGlowKey, '1') } catch { /* sin almacenamiento */ } }
+  useEffect(() => {
+    setFabGlow(false)
+    if (!canSeeQueue || !orgId) return undefined
+    try { if (localStorage.getItem(fabGlowKey)) return undefined } catch { return undefined }
+    let alive = true
+    const start = new Date(); start.setHours(0, 0, 0, 0)
+    supabase.from('payment_records').select('id', { count: 'exact', head: true })
+      .eq('organization_id', orgId).gte('created_at', start.toISOString())
+      .then(({ count, error }) => { if (alive && !error && count === 0) setFabGlow(true) })
+    return () => { alive = false }
+  }, [canSeeQueue, orgId, fabGlowKey])
   const isMarcador = membership?.role === 'marcador'
   // Asistencia/horarios/reloj son opcionales: escondidos hasta que el
   // propietario o un admin los activa (menú → "Activar asistencia del personal").
@@ -623,8 +642,9 @@ export default function TopBar() {
               <span className="tabbar-icon-wrap"><IconDoc width={21} height={21} /></span>
               <span>Historial</span>
             </NavLink>
-            <NavLink to="/registrar" className={({ isActive }) => `tabbar-mark tabbar-fab${!menuOpen && isActive ? ' active' : ''}`} aria-label="Registrar comprobante">
+            <NavLink to="/registrar" onClick={() => fabGlow && stopFabGlow()} className={({ isActive }) => `tabbar-mark tabbar-fab${!menuOpen && isActive ? ' active' : ''}${fabGlow && !isActive && !menuOpen ? ' is-glowing' : ''}`} aria-label="Registrar comprobante">
               <span className="tabbar-mark-circle">
+                {fabGlow && <span className="fab-ring" aria-hidden="true" onAnimationEnd={stopFabGlow} />}
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
               </span>
               <span>Registrar</span>

@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import AttendanceQr from './AttendanceQr'
 import { EVENT_LABELS, BUTTON_LABELS, NO_PHOTO_EVENTS, lunchRemainingSeconds, formatClock, formatTime, hondurasDateStr, formatMinutes } from '../lib/attendance'
 import Loading from './Loading'
+import DrawCheck from './DrawCheck'
 import { userMessage } from '../lib/friendlyErrors'
 
 // Hoja inferior del botón "Marcar".
@@ -150,7 +151,7 @@ export default function AttendanceSheet({ orgId, onClose }) {
 
         {view === 'done' && result && (
           <>
-            <div style={{ fontSize: 44 }}>✓</div>
+            <DrawCheck size={56} color="var(--teal-text)" />
             <h2 style={{ margin: '4px 0', fontSize: 22 }}>Marca registrada</h2>
             <p style={{ margin: 0, fontSize: 16, opacity: 0.75 }}>{EVENT_LABELS[result.event_type]}</p>
             <p style={{ margin: 0, fontSize: 18 }}>{formatTime(result.punched_at)}</p>

@@ -51,7 +51,7 @@ export default function EvidenceViewer({ bucket, path, onClose }) {
           </div>
         )}
         {src && !isPdf && (
-          <img src={src} alt="Comprobante" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 8 }} />
+          <img src={src} alt="Comprobante" className="img-fade" onLoad={(e) => e.currentTarget.classList.add('is-loaded')} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 8 }} />
         )}
         {src && isPdf && (
           <iframe title="Comprobante" src={src} style={{ width: '100%', height: '100%', border: 0, background: 'white', borderRadius: 8 }} />

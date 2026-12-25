@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth'
 import { EVENT_LABELS, BUTTON_LABELS, formatTime, hondurasDateStr, formatMinutes } from '../lib/attendance'
 import Loading from '../components/Loading'
 import { useDialog } from '../hooks/useDialog'
+import DrawCheck from '../components/DrawCheck'
 import { userMessage } from '../lib/friendlyErrors'
 
 // Pantalla del dispositivo de la sucursal (tableta o teléfono fijo). El
@@ -401,6 +402,7 @@ function Scanner({ orgId, device, settings, onChangeDevice }) {
         {state === 'error' && <Overlay bg="rgba(162,72,58,0.94)"><div style={{ fontSize: 20, fontWeight: 700 }}>No se registró</div><div style={{ marginTop: 8 }}>{message}</div></Overlay>}
         {state === 'done' && result && (
           <Overlay bg="rgba(43,100,89,0.95)">
+            <div style={{ marginBottom: 12 }}><DrawCheck size={64} color="#fff" /></div>
             <div style={{ fontSize: 28, fontWeight: 700 }}>{result.employee_name}</div>
             <div style={{ fontSize: 22, marginTop: 6 }}>{EVENT_LABELS[result.event_type]} · {formatTime(result.punched_at)}</div>
             {lateText && <div style={{ marginTop: 10, fontSize: 18, color: '#ffd9a8' }}>{lateText}</div>}

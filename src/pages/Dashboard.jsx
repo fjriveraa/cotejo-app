@@ -6,6 +6,8 @@ import FeatureSuggestion from '../components/FeatureSuggestion'
 import { useFeatures } from '../lib/features'
 import { money } from '../lib/settlement'
 import { IconShield } from '../components/icons'
+import CountUp from '../components/CountUp'
+import { SkeletonBar } from '../components/Skeleton'
 
 // Mensajes de verificación: solo se muestran cuando hace falta actuar
 // (pendiente o rechazada). Una vez verificada, esta alerta desaparece sola.
@@ -192,13 +194,13 @@ export default function Dashboard() {
       <div className={`home-day${pagosOn ? '' : ' single'}`}>
         <Link to="/grupos" className="home-day-cell in">
           <span className="home-day-label"><span className="dest-arrow in" aria-hidden="true">↓</span> Entró hoy</span>
-          <span className="home-day-value">{!today ? '—' : today.failed ? '—' : totalsLabel(today.inRows)}</span>
+          <span className="home-day-value">{!today ? <SkeletonBar width={120} height={22} /> : today.failed ? '—' : <Totals rows={today.inRows} />}</span>
           <span className="home-day-sub">{!today || today.failed ? ' ' : countLabel(today.inRows.length, 'entrada confirmada', 'entradas confirmadas')}</span>
         </Link>
         {pagosOn && (
           <Link to="/grupos?tipo=pagos" className="home-day-cell out">
             <span className="home-day-label"><span className="dest-arrow out" aria-hidden="true">↑</span> Salió hoy</span>
-            <span className="home-day-value">{!today ? '—' : today.failed ? '—' : totalsLabel(today.outRows)}</span>
+            <span className="home-day-value">{!today ? <SkeletonBar width={120} height={22} /> : today.failed ? '—' : <Totals rows={today.outRows} />}</span>
             <span className="home-day-sub">{!today || today.failed ? ' ' : countLabel(today.outRows.length, 'salida', 'salidas')}</span>
           </Link>
         )}
@@ -233,6 +235,7 @@ export default function Dashboard() {
             : { key: 'share', done: setup.share, to: '/grupos', title: 'Comparte tu enlace para recibir pagos', hint: 'Tus clientes envían su comprobante sin crear cuenta. O invita a tu equipo.' }
         ]
         const doneCount = steps.filter((x) => x.done).length
+        const nextKey = steps.find((x) => !x.done)?.key
         return (
           <div className="setup-card" style={{ marginTop: 20 }}>
             <div className="setup-head">
@@ -241,7 +244,7 @@ export default function Dashboard() {
             </div>
             <div className="share-bar"><span style={{ width: `${(doneCount / 3) * 100}%` }} /></div>
             {steps.map((st, i) => st.key === 'use' && !st.done ? (
-              <div key={st.key} className="setup-step setup-step-open">
+              <div key={st.key} className={`setup-step setup-step-open${nextKey === st.key ? ' is-next' : ''}`}>
                 <span className="setup-check" aria-hidden="true">{i + 1}</span>
                 <span className="setup-text">
                   <strong>{st.title}</strong><small>{st.hint}</small>
@@ -259,7 +262,7 @@ export default function Dashboard() {
                 <span className="setup-text"><strong>{useChoice === 'in' ? 'Recibir pagos' : useChoice === 'out' ? 'Pagar a proveedores' : 'Recibir y pagar'}</strong></span>
               </div>
             ) : (
-              <Link key={st.key} to={st.to} className={`setup-step${st.done ? ' is-done' : ''}`} aria-disabled={st.done || undefined}>
+              <Link key={st.key} to={st.to} className={`setup-step${st.done ? ' is-done' : ''}${nextKey === st.key ? ' is-next' : ''}`} aria-disabled={st.done || undefined}>
                 <span className="setup-check" aria-hidden="true">{st.done ? '✓' : i + 1}</span>
                 <span className="setup-text"><strong>{st.title}</strong>{!st.done && <small>{st.hint}</small>}</span>
                 {!st.done && <span className="setup-arrow" aria-hidden="true">›</span>}
@@ -273,11 +276,11 @@ export default function Dashboard() {
         <div className="home-today-title">Por confirmar</div>
         <div className="home-today-grid two">
           <Link to="/cola" className="home-stat">
-            <span className="home-stat-value">{loading ? '—' : counts.payments}</span>
+            <span className="home-stat-value">{loading ? <SkeletonBar width={30} height={22} /> : <CountUp value={counts.payments} />}</span>
             <span className="home-stat-label">Del equipo</span>
           </Link>
           <Link to="/comprobantes-invitados" className="home-stat">
-            <span className="home-stat-value">{loading ? '—' : counts.guests}</span>
+            <span className="home-stat-value">{loading ? <SkeletonBar width={30} height={22} /> : <CountUp value={counts.guests} />}</span>
             <span className="home-stat-label">Enlace y grupos</span>
           </Link>
         </div>
@@ -286,6 +289,16 @@ export default function Dashboard() {
       <div style={{ marginTop: 22 }}><FeatureSuggestion /></div>
     </div>
   )
+}
+
+// Total del día que cuenta hasta su valor. Con una sola moneda se anima;
+// si hubo varias, se muestra el texto tal cual.
+function Totals({ rows }) {
+  const cur = new Set(rows.map((r) => r.currency || 'HNL'))
+  if (cur.size > 1) return totalsLabel(rows)
+  const c = cur.size ? [...cur][0] : 'HNL'
+  const sum = rows.reduce((a, r) => a + Number(r.amount || 0), 0)
+  return <CountUp value={sum} format={(n) => money(n, c)} />
 }
 
 // L 1,230.00 (+ US$ 50.00 si hubo dólares). Sin movimientos: L 0.00.

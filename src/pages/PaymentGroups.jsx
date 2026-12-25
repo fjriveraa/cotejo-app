@@ -53,7 +53,7 @@ export default function PaymentGroups() {
   const pagosOn = isOn('pagos')
   const tab = (params.get('tipo') === 'pagos' && pagosOn) || !cobrosOn ? 'pagos' : 'cobros'
   const tabs = !(cobrosOn && pagosOn) ? null : (
-    <div className="seg-control groups-seg" role="tablist">
+    <div className={`seg-control groups-seg seg-slide${tab === 'pagos' ? ' is-second' : ''}`} role="tablist">
       <button type="button" role="tab" aria-selected={tab === 'cobros'} className={`seg-item${tab === 'cobros' ? ' active' : ''}`} onClick={() => setParams({}, { replace: true })}><span className="dest-arrow in" aria-hidden="true">↓</span> Entradas</button>
       <button type="button" role="tab" aria-selected={tab === 'pagos'} className={`seg-item${tab === 'pagos' ? ' active' : ''}`} onClick={() => setParams({ tipo: 'pagos' }, { replace: true })}><span className="dest-arrow out" aria-hidden="true">↑</span> Salidas</button>
     </div>
