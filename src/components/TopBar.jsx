@@ -52,6 +52,17 @@ export default function TopBar() {
     navigate('/')
   }
   const [menuOpen, setMenuOpen] = useState(false)
+  // El menú se queda montado un instante al cerrarse para que salga con un
+  // fundido en vez de desaparecer de golpe (sin espera si el teléfono pide
+  // reducir movimiento).
+  const [menuMounted, setMenuMounted] = useState(false)
+  useEffect(() => {
+    if (menuOpen) { setMenuMounted(true); return undefined }
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setMenuMounted(false); return undefined }
+    const t = setTimeout(() => setMenuMounted(false), 160)
+    return () => clearTimeout(t)
+  }, [menuOpen])
+  const menuClosing = !menuOpen && menuMounted
   const [pendingPayments, setPendingPayments] = useState(0)
   const [pendingGuests, setPendingGuests] = useState(0)
   const [attendanceOpen, setAttendanceOpen] = useState(false)
@@ -435,10 +446,10 @@ export default function TopBar() {
         )}
       </nav>
 
-      {menuOpen && (
+      {(menuOpen || menuMounted) && (
         <>
-          <button type="button" className="menu-overlay" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} />
-          <div className={`menu-drawer${canSeeQueue ? ' menu-drawer-bar' : ''}`} role="dialog" aria-label="Más opciones" onClickCapture={closeOnLink}>
+          <button type="button" className={`menu-overlay${menuClosing ? ' is-closing' : ''}`} aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} tabIndex={menuClosing ? -1 : undefined} />
+          <div className={`menu-drawer${canSeeQueue ? ' menu-drawer-bar' : ''}${menuClosing ? ' is-closing' : ''}`} aria-hidden={menuClosing || undefined} role="dialog" aria-label="Más opciones" onClickCapture={closeOnLink}>
             <div className="menu-account-card">
               <div style={{ fontWeight: 600, fontSize: 14 }}>{membership?.organizations?.name}</div>
               {/* El correo de contacto de la empresa (informativo, no una

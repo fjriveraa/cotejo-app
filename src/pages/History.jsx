@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { formatWhen } from '../lib/when'
@@ -73,6 +73,8 @@ export default function History() {
   // Avisos que solo llegan como notificación (alertas de riesgo y
   // confirmaciones revertidas): se muestran arriba y, al verlos, quedan leídos.
   const [alerts, setAlerts] = useState([])
+  const [alertsLimit, setAlertsLimit] = useState(5)
+  const markedRef = useRef(new Set())
   useEffect(() => {
     if (!membership?.id) return
     let alive = true
@@ -82,15 +84,23 @@ export default function History() {
       .gte('created_at', since).order('created_at', { ascending: false }).limit(30)
       .then(async ({ data }) => {
         if (!alive) return
-        setAlerts(data || [])
-        const ids = (data || []).filter((n) => !n.read).map((n) => n.id)
-        if (ids.length) {
-          await supabase.from('notifications').update({ read: true }).in('id', ids)
-          window.dispatchEvent(new Event('cotejo:alerts-seen'))
-        }
+        const list = data || []
+        setAlerts(list)
+        // Las nuevas siempre se muestran: nunca se ocultan detrás de "Ver más".
+        setAlertsLimit(Math.max(5, list.reduce((last, n, i) => (n.read ? last : i + 1), 0)))
       })
     return () => { alive = false }
   }, [membership?.id])
+  // Solo quedan leídas las alertas que de verdad se ven en pantalla.
+  const shownAlerts = alerts.slice(0, alertsLimit)
+  useEffect(() => {
+    const ids = shownAlerts.filter((n) => !n.read && !markedRef.current.has(n.id)).map((n) => n.id)
+    if (!ids.length) return
+    ids.forEach((id) => markedRef.current.add(id))
+    supabase.from('notifications').update({ read: true }).in('id', ids)
+      .then(() => window.dispatchEvent(new Event('cotejo:alerts-seen')))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [alerts, alertsLimit])
 
   useEffect(() => {
     if (!orgId) return
@@ -140,7 +150,7 @@ export default function History() {
       {alerts.length > 0 && (
         <section className="history-alerts" aria-label="Alertas">
           <h3>Alertas de seguridad</h3>
-          {alerts.slice(0, 5).map((n) => (
+          {shownAlerts.map((n) => (
             <div key={n.id} className={`history-alert${n.read ? '' : ' is-new'}`}>
               <span className="history-alert-icon" aria-hidden="true">{n.type === 'confirmation_reversed' ? '↺' : '!'}</span>
               <div>
@@ -150,6 +160,11 @@ export default function History() {
               </div>
             </div>
           ))}
+          {alerts.length > shownAlerts.length && (
+            <button type="button" className="link-btn history-alerts-more" onClick={() => setAlertsLimit(alerts.length)}>
+              Ver {alerts.length - shownAlerts.length} más
+            </button>
+          )}
         </section>
       )}
 

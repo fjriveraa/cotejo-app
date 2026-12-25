@@ -2504,3 +2504,27 @@ button.recent-all { background: none; border: 0; font-family: inherit; cursor: p
 
 /* Correos largos (25-dic): el valor se recorta con "…" en vez de empujar la fila. */
 .settings-value { min-width: 0; }
+.history-alerts-more { margin-top: 6px; font-size: 13px; font-weight: 600; color: #9A2E1C; }
+
+/* ---------- Movimiento parejo (25-dic) ----------
+   Menú Más y su fondo: entran y salen con fundido. Botón Registrar redondo:
+   se encoge un poco al tocarlo, como los demás botones. */
+.menu-overlay { animation: dlg-fade-in .18s ease; }
+.menu-overlay.is-closing { animation: dlg-fade-out .16s ease forwards; pointer-events: none; }
+.menu-drawer.is-closing { animation: dlg-fade-out .16s ease forwards; pointer-events: none; }
+@media (max-width: 820px) {
+  .menu-drawer.menu-drawer-bar.is-closing { animation: menu-fall .16s ease-in forwards; }
+}
+@keyframes menu-fall { to { opacity: 0; transform: translateY(8px); } }
+.tabbar-mark .tabbar-mark-circle { transition: transform .15s ease, background-color .15s ease; }
+.tabbar-mark:active .tabbar-mark-circle { transform: scale(0.93); }
+
+/* Reducir movimiento: también quietos el aviso, la palomita, el brillo de
+   carga y los textos que suben. (El fundido de la palomita se queda: sin él
+   no desaparecería.) */
+@media (prefers-reduced-motion: reduce) {
+  .toast, .confirm-flash-overlay svg, .skeleton-bar, .loading-logo,
+  .plan-summary, .rcpt-alerts, .picker-wrap, .menu-overlay, .menu-drawer,
+  .menu-drawer.menu-drawer-bar.is-closing { animation: none !important; }
+  .tabbar-mark:active .tabbar-mark-circle { transform: none; }
+}

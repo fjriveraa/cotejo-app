@@ -64,7 +64,7 @@ const QUEUE_ROLES = ['contador', 'propietario', 'supervisor', 'admin', 'auditor'
 //  - up: sube desde abajo (formularios y pasos de registro)
 //  - fade: aparece suave (pestañas principales, primera carga)
 // Un Link puede forzarla con state={{ anim: 'up' }}.
-const ANIM_TOP = ['/', '/registrar', '/cola', '/grupos', '/asistencia', '/mi-asistencia', '/login', '/asistencia/marcar']
+const ANIM_TOP = ['/', '/registrar', '/cola', '/historial', '/grupos', '/asistencia', '/mi-asistencia', '/login', '/asistencia/marcar']
 const ANIM_UP = ['/registro', '/signup', '/unirme', '/empresas', '/autonomo', '/comprobante']
 function useNavAnimation() {
   const location = useLocation()
