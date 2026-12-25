@@ -177,7 +177,7 @@ export default function Verify() {
               type="button"
               className={method === 'documentos_legales' ? 'btn btn-primary' : 'btn btn-secondary'}
               onClick={() => setMethod('documentos_legales')}
-              style={{ flex: 1 }}
+              style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}
             >
               Tengo escritura / RTN
             </button>
@@ -185,7 +185,7 @@ export default function Verify() {
               type="button"
               className={method === 'redes_sociales' ? 'btn btn-primary' : 'btn btn-secondary'}
               onClick={() => setMethod('redes_sociales')}
-              style={{ flex: 1 }}
+              style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}
             >
               Solo tengo redes sociales
             </button>

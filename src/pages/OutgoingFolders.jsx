@@ -44,7 +44,7 @@ export default function OutgoingFolders() {
     setLinked(Object.fromEntries((lk.data || []).map((x) => [x.folder_id, x.payee_name])))
     setLoading(false)
     // Un fallo de conexión no es "no tienes carpetas" ni "no hay pagos": se dice y se puede reintentar.
-    if (f.error || p.error) { setError('No se pudieron cargar tus carpetas. Revisa tu conexión y toca Reintentar.'); return }
+    if (f.error || p.error) { setError('No se pudieron cargar tus grupos. Revisa tu conexión y toca Reintentar.'); return }
     setFolders(f.data || [])
     const byFolder = {}
     ;(p.data || []).filter((x) => !(x.origin === 'payee' && (x.link_status === 'discarded' || x.link_status === 'not_confirmed'))).forEach((x) => { (byFolder[x.folder_id] ||= []).push(x) })
@@ -77,7 +77,7 @@ export default function OutgoingFolders() {
       category: form.category
     }).select('id').single()
     setBusy(false)
-    if (error) { setError('No se pudo crear la carpeta. Inténtalo de nuevo.'); return }
+    if (error) { setError('No se pudo crear el grupo. Inténtalo de nuevo.'); return }
     clearDraft()
     navigate(`/pagos/${data.id}`)
   }
@@ -86,12 +86,12 @@ export default function OutgoingFolders() {
 
   return (
     <>
-      <p className="groups-intro">A quienes les pagas, en carpetas. Juntas los comprobantes, los envías con un enlace y ves cuánto llevas y cuánto falta.</p>
+      <p className="groups-intro">A quienes les pagas, en grupos. Juntas los comprobantes, los envías con un enlace y ves cuánto llevas y cuánto falta.</p>
 
       {error && <p className="error-text">{error} <button type="button" className="btn btn-secondary btn-sm" onClick={load}>Reintentar</button></p>}
 
       {!showForm ? (
-        <button type="button" className="btn btn-primary" onClick={() => setShowForm(true)} style={{ marginBottom: 20 }}>+ Nueva carpeta</button>
+        <button type="button" className="btn btn-primary" onClick={() => setShowForm(true)} style={{ marginBottom: 20 }}>+ Nuevo grupo</button>
       ) : (
         <form className="card out-form" onSubmit={create}>
           <div className="field">
@@ -137,7 +137,7 @@ export default function OutgoingFolders() {
             </select>
           </div>
           <div className="out-form-actions">
-            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Creando...' : 'Crear carpeta'}</button>
+            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Creando...' : 'Crear grupo'}</button>
             <button type="button" className="btn btn-secondary" onClick={() => { clearDraft(); setForm(FOLDER_DRAFT) }}>Cancelar</button>
           </div>
         </form>
@@ -146,7 +146,7 @@ export default function OutgoingFolders() {
       {error ? null : folders.length === 0 && !showForm ? (
         <div className="empty-state-friendly">
           <IconDoc width={36} height={36} />
-          <div className="title">Todavía no tienes carpetas</div>
+          <div className="title">Todavía no tienes grupos</div>
           <div className="subtitle">Por ejemplo, los 4 pagos a tu doctora. Subes cada comprobante y le envías el enlace.</div>
         </div>
       ) : folders.length > 0 && (() => {
@@ -166,12 +166,12 @@ export default function OutgoingFolders() {
         return (
           <>
             <div className="att-seg att-seg-full out-view" role="tablist">
-              <button type="button" role="tab" aria-selected={view === 'carpetas'} className={view === 'carpetas' ? 'active' : ''} onClick={() => setView('carpetas')}>Carpetas</button>
+              <button type="button" role="tab" aria-selected={view === 'carpetas'} className={view === 'carpetas' ? 'active' : ''} onClick={() => setView('carpetas')}>Grupos</button>
               <button type="button" role="tab" aria-selected={view === 'mes'} className={view === 'mes' ? 'active' : ''} onClick={() => setView('mes')}>Por mes</button>
             </div>
             {usedCats.length > 1 && (
               <div className="out-cats out-filter" role="tablist" aria-label="Filtrar por categoría">
-                <button type="button" className={`chip${cat === 'todas' ? ' active' : ''}`} onClick={() => setCat('todas')}>Todas</button>
+                <button type="button" className={`chip${cat === 'todas' ? ' active' : ''}`} onClick={() => setCat('todas')}>Todos</button>
                 {usedCats.map((c) => <button key={c.key} type="button" className={`chip${cat === c.key ? ' active' : ''}`} onClick={() => setCat(c.key)}>{c.label}</button>)}
               </div>
             )}

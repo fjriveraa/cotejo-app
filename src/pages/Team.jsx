@@ -149,7 +149,7 @@ function OrgTeam({ membership: myMembership }) {
         <div className="payment-list">
           {members.map((m) => (
             <div key={m.membership_id} className="payment-row" style={{ flexWrap: 'wrap', gap: 12, opacity: m.status === 'disabled' ? 0.5 : 1 }}>
-              <div>
+              <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                 <div className="amount" style={{ fontSize: 14 }}>
                   {m.email}
                   {m.membership_id === myMembership?.id && <span style={{ marginLeft: 8, fontSize: 12, opacity: 0.7 }}>(tú)</span>}

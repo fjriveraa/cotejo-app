@@ -179,7 +179,7 @@ export default function Join() {
             type="button"
             className={mode === 'signup' ? 'btn btn-primary' : 'btn btn-secondary'}
             onClick={() => setMode('signup')}
-            style={{ flex: 1 }}
+            style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}
           >
             Crear cuenta
           </button>
@@ -187,7 +187,7 @@ export default function Join() {
             type="button"
             className={mode === 'login' ? 'btn btn-primary' : 'btn btn-secondary'}
             onClick={() => setMode('login')}
-            style={{ flex: 1 }}
+            style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}
           >
             Ya tengo cuenta
           </button>

@@ -7,7 +7,7 @@ import { useAuth } from '../hooks/useAuth'
 // teléfono. Asistencia es distinta: la activa la empresa para todos.
 export const PERSONAL_FEATURES = [
   { key: 'cobros', title: 'Entradas: clientes con enlace', hint: 'Grupos de quienes te pagan: residenciales, alumnos, clientes.' },
-  { key: 'pagos', title: 'Salidas: proveedores', hint: 'Carpetas con los comprobantes de lo que tú pagas, para enviarlas.' }
+  { key: 'pagos', title: 'Salidas: proveedores', hint: 'Grupos con los comprobantes de lo que tú pagas, para enviarlos.' }
 ]
 
 export function useFeatures() {

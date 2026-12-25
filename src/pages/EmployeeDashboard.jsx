@@ -410,7 +410,7 @@ export default function EmployeeDashboard() {
     setSavedLink(null)
 
     if (canChooseDest && dest.kind === 'pago') {
-      if (!dest.folderId && !(dest.newFolderName || '').trim()) { setError('Elige una carpeta o escribe el nombre de una nueva.'); return }
+      if (!dest.folderId && !(dest.newFolderName || '').trim()) { setError('Elige un grupo o escribe el nombre de uno nuevo.'); return }
       setSubmitting(true)
       try {
         let folderId = dest.folderId

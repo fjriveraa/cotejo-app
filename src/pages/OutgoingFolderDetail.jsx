@@ -113,7 +113,7 @@ export default function OutgoingFolderDetail() {
     return (
       <div className="container">
         <button type="button" className="back-link" onClick={() => navigate('/grupos?tipo=pagos')}>← Salidas</button>
-        <p className="error-text">No se pudo cargar la carpeta. Tus comprobantes siguen guardados; revisa tu conexión.</p>
+        <p className="error-text">No se pudo cargar el grupo. Tus comprobantes siguen guardados; revisa tu conexión.</p>
         <button type="button" className="btn btn-secondary" onClick={() => { setLoading(true); load() }}>Reintentar</button>
       </div>
     )
@@ -122,7 +122,7 @@ export default function OutgoingFolderDetail() {
     return (
       <div className="container">
         <button type="button" className="back-link" onClick={() => navigate('/grupos?tipo=pagos')}>← Salidas</button>
-        <p className="error-text">No encontramos esta carpeta.</p>
+        <p className="error-text">No encontramos este grupo.</p>
       </div>
     )
   }
@@ -204,7 +204,7 @@ export default function OutgoingFolderDetail() {
   }
 
   async function removePayment(p) {
-    const ok = await dialog.confirm({ title: '¿Quitar este comprobante?', detail: `${money(p.amount, p.currency)} · ${formatPaidOn(p.paid_on)}`, message: 'Deja de contar en el avance de la carpeta.', confirmLabel: 'Quitar', danger: true })
+    const ok = await dialog.confirm({ title: '¿Quitar este comprobante?', detail: `${money(p.amount, p.currency)} · ${formatPaidOn(p.paid_on)}`, message: 'Deja de contar en el avance del grupo.', confirmLabel: 'Quitar', danger: true })
     if (!ok) return
     const { error } = await supabase.from('outgoing_payments').delete().eq('id', p.id)
     if (error) { showToast('No se pudo quitar.', { tone: 'error' }); return }
@@ -217,12 +217,12 @@ export default function OutgoingFolderDetail() {
     if (!ok) return
     const { error } = await supabase.rpc('disconnect_payment_link', { p_link_id: linkInfo.link_id })
     if (error) { showToast('No se pudo desconectar.', { tone: 'error' }); return }
-    showToast('Carpeta desconectada', { tone: 'success' })
+    showToast('Grupo desconectado', { tone: 'success' })
     load()
   }
 
   async function archive() {
-    const ok = await dialog.confirm({ title: '¿Archivar esta carpeta?', message: 'Sale de tu lista y el enlace deja de funcionar. Los comprobantes no se borran.', confirmLabel: 'Archivar', danger: true })
+    const ok = await dialog.confirm({ title: '¿Archivar este grupo?', message: 'Sale de tu lista y el enlace deja de funcionar. Los comprobantes no se borran.', confirmLabel: 'Archivar', danger: true })
     if (!ok) return
     await supabase.from('outgoing_folders').update({ archived: true, updated_at: new Date().toISOString() }).eq('id', folder.id)
     navigate('/grupos?tipo=pagos')
@@ -250,7 +250,7 @@ export default function OutgoingFolderDetail() {
     <div className="container">
       <div className="out-topbar">
         <button type="button" className="back-link" onClick={() => navigate('/grupos?tipo=pagos')}>← Salidas</button>
-        <button type="button" className="out-edit-btn" onClick={() => setEditing(true)} aria-label="Editar carpeta">
+        <button type="button" className="out-edit-btn" onClick={() => setEditing(true)} aria-label="Editar grupo">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
           Editar
         </button>
@@ -276,7 +276,7 @@ export default function OutgoingFolderDetail() {
         <input id="outFile" className="visually-hidden" type="file" accept="image/*,application/pdf" onChange={pickFile} />
         {payments.length > 0 && (
           <>
-            <div className="share-title" style={{ marginTop: 16 }}>Enviar la carpeta</div>
+            <div className="share-title" style={{ marginTop: 16 }}>Enviar el grupo</div>
             <p className="share-sub">{linkInfo ? `Cada comprobante que agregues le llega solo a ${payee}. El enlace se actualiza solo y sirve para que otros vean el avance.` : 'Envíalo una sola vez: el enlace se actualiza solo con cada pago que agregues. Si quien lo recibe cobra, puede conectarlo a su Cotejo.'}</p>
             <div className="share-actions">
               <button type="button" className="btn btn-primary share-btn share-btn-main" onClick={whatsapp}>Enviar por WhatsApp</button>
@@ -380,7 +380,7 @@ export default function OutgoingFolderDetail() {
 
       <div className="out-foot-actions">
         {linkInfo && <button type="button" className="link-btn out-archive" onClick={disconnect}>Desconectar de {payee}</button>}
-        <button type="button" className="link-btn out-archive" onClick={archive}>Archivar carpeta</button>
+        <button type="button" className="link-btn out-archive" onClick={archive}>Archivar grupo</button>
       </div>
 
       {viewUrl && (
@@ -399,7 +399,7 @@ export default function OutgoingFolderDetail() {
             <div className="sheet-grip" aria-hidden="true" />
             <h3 className="sheet-title">{folder.name}</h3>
             <p className="sheet-sub">Que lo escaneen con la cámara para ver tus comprobantes.</p>
-            <div className="qr-box"><img src={qr} alt="Código QR de la carpeta" /></div>
+            <div className="qr-box"><img src={qr} alt="Código QR del grupo" /></div>
             <button type="button" className="btn btn-secondary sheet-cancel" onClick={() => setQr('')}>Listo</button>
           </div>
         </div>
@@ -443,7 +443,7 @@ function EditFolderSheet({ folder, hasPayments, onClose, onSaved }) {
     }).eq('id', folder.id)
     setBusy(false)
     if (error) { showToast('No se pudo guardar. Inténtalo de nuevo.', { tone: 'error' }); return }
-    showToast('Carpeta actualizada', { tone: 'success' })
+    showToast('Grupo actualizado', { tone: 'success' })
     onSaved()
   }
 
@@ -451,7 +451,7 @@ function EditFolderSheet({ folder, hasPayments, onClose, onSaved }) {
     <div className="sheet-backdrop" onClick={onClose}>
       <form className="sheet" role="dialog" aria-modal="true" aria-labelledby="fold-edit-title" onClick={(e) => e.stopPropagation()} onSubmit={save}>
         <div className="sheet-grip" aria-hidden="true" />
-        <h3 id="fold-edit-title" className="sheet-title">Editar carpeta</h3>
+        <h3 id="fold-edit-title" className="sheet-title">Editar grupo</h3>
         <div className="field">
           <label htmlFor="efName">¿Qué estás pagando?</label>
           <input id="efName" value={form.name} onChange={set('name')} maxLength={80} required />
@@ -481,7 +481,7 @@ function EditFolderSheet({ folder, hasPayments, onClose, onSaved }) {
             <option value="HNL">Lempiras (L)</option>
             <option value="USD">Dólares (US$)</option>
           </select>
-          {hasPayments && <small className="field-hint">La moneda no se cambia porque ya hay pagos guardados en esta carpeta.</small>}
+          {hasPayments && <small className="field-hint">La moneda no se cambia porque ya hay pagos guardados en este grupo.</small>}
         </div>
         <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={busy}>{busy ? 'Guardando...' : 'Guardar'}</button>
         <button type="button" className="btn btn-secondary sheet-cancel" onClick={onClose}>Cancelar</button>

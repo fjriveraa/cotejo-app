@@ -226,10 +226,10 @@ export default function Dashboard() {
         const steps = [
           { key: 'use', done: setup.use, title: '¿Para qué usarás Cotejo?', hint: 'Así te mostramos solo lo que necesitas.' },
           outOnly
-            ? { key: 'folder', done: setup.folder, to: '/grupos?tipo=pagos', title: 'Crea la carpeta de un proveedor', hint: 'Ahí juntas los comprobantes de lo que le pagas.' }
+            ? { key: 'folder', done: setup.folder, to: '/grupos?tipo=pagos', title: 'Crea el grupo de un proveedor', hint: 'Ahí juntas los comprobantes de lo que le pagas.' }
             : { key: 'account', done: setup.account, to: '/cuentas', title: 'Agrega tu cuenta bancaria', hint: 'Así Cotejo sabe si el dinero llegó a ti.' },
           outOnly
-            ? { key: 'outPayment', done: setup.outPayment, to: '/registrar', title: 'Sube tu primer comprobante de pago', hint: 'Luego le envías el enlace de la carpeta a tu proveedor.' }
+            ? { key: 'outPayment', done: setup.outPayment, to: '/registrar', title: 'Sube tu primer comprobante de pago', hint: 'Luego le envías el enlace del grupo a tu proveedor.' }
             : { key: 'share', done: setup.share, to: '/grupos', title: 'Comparte tu enlace para recibir pagos', hint: 'Tus clientes envían su comprobante sin crear cuenta. O invita a tu equipo.' }
         ]
         const doneCount = steps.filter((x) => x.done).length

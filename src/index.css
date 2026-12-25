@@ -2483,3 +2483,6 @@ button.recent-all { background: none; border: 0; font-family: inherit; cursor: p
   .history-groupby button { color: rgba(228,236,231,.65); }
   .history-groupby button.active { background: rgba(131,196,155,.18); color: #83C49B; }
 }
+
+/* Correos largos (25-dic): el valor se recorta con "…" en vez de empujar la fila. */
+.settings-value { min-width: 0; }

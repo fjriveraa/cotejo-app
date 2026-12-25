@@ -95,15 +95,15 @@ export default function SaveDestination({ organizationId, value, onChange, payee
 
       {value.kind === 'pago' ? (
         <div className="save-dest-body">
-          <label htmlFor="sdFolder" className="save-dest-sub">Carpeta de Salidas</label>
+          <label htmlFor="sdFolder" className="save-dest-sub">Grupo de Salidas</label>
           <select id="sdFolder" value={value.folderId || ''} onChange={(e) => set({ folderId: e.target.value, folderTouched: true })}>
-            <option value="">+ Carpeta nueva</option>
+            <option value="">+ Grupo nuevo</option>
             {folders.map((f) => <option key={f.id} value={f.id}>{f.name}{f.payee_name && f.payee_name !== f.name ? ` · ${f.payee_name}` : ''}</option>)}
           </select>
           {!value.folderId && (
-            <input aria-label="Nombre de la carpeta nueva" value={value.newFolderName || ''} onChange={(e) => set({ newFolderName: e.target.value, folderTouched: true })} placeholder="ej. Renta del local" maxLength={120} style={{ marginTop: 8 }} />
+            <input aria-label="Nombre del grupo nuevo" value={value.newFolderName || ''} onChange={(e) => set({ newFolderName: e.target.value, folderTouched: true })} placeholder="ej. Renta del local" maxLength={120} style={{ marginTop: 8 }} />
           )}
-          {foldersFailed && <small className="error-text" style={{ display: 'block', marginTop: 6 }}>No se pudieron cargar tus carpetas; revisa tu conexión antes de crear una nueva.</small>}
+          {foldersFailed && <small className="error-text" style={{ display: 'block', marginTop: 6 }}>No se pudieron cargar tus grupos; revisa tu conexión antes de crear una nueva.</small>}
           <small className="field-hint">No necesita confirmarse: es dinero que tú pagaste.</small>
         </div>
       ) : groups.length > 0 && (

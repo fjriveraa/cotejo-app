@@ -88,7 +88,7 @@ export default function WelcomeCard() {
       {needInstall && (
         <div style={step}>
           <div style={num}>{++n}</div>
-          <div style={{ flex: 1 }}>
+          <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
             <strong>Agrega Cotejo a tu pantalla de inicio</strong>
             <p style={{ margin: '4px 0 8px', fontSize: 14, opacity: 0.8 }}>
               {isIOS
@@ -103,7 +103,7 @@ export default function WelcomeCard() {
       {needPush && (
         <div style={step}>
           <div style={num}>{++n}</div>
-          <div style={{ flex: 1 }}>
+          <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
             <strong>Activa las notificaciones</strong>
             <p style={{ margin: '4px 0 8px', fontSize: 14, opacity: 0.8 }}>
               Así te avisamos al teléfono de comprobantes nuevos, recordatorios y novedades de tu equipo.

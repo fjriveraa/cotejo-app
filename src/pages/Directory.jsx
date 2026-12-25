@@ -67,7 +67,7 @@ export default function Directory() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Nombre de la empresa..."
-          style={{ flex: 1 }}
+          style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}
         />
         <button type="submit" className="btn btn-secondary" disabled={loading}>
           {loading ? 'Buscando...' : 'Buscar'}

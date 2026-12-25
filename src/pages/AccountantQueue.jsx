@@ -914,7 +914,7 @@ export default function AccountantQueue({ embedded = false }) {
             {canMove && (
               <button type="button" className="sheet-option" onClick={() => { const p = problemPayment; setProblemPayment(null); setMoving({ payment: p, kind: 'pago' }) }}>
                 <span className="sheet-option-title">Es una salida: yo pagué</span>
-                <span className="sheet-option-hint">Lo guardas en una carpeta de Salidas. No necesita confirmarse.</span>
+                <span className="sheet-option-hint">Lo guardas en un grupo de Salidas. No necesita confirmarse.</span>
               </button>
             )}
             {canMove && (memberships || []).filter((m) => ['propietario', 'admin', 'contador'].includes(m.role) && m.organization_id !== membership.organization_id).length > 0 && (

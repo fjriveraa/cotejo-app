@@ -97,7 +97,7 @@ export default function OnboardingTour({ onClose }) {
         </div>
 
         <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={finish}>
+          <button type="button" className="btn btn-secondary" style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }} onClick={finish}>
             Saltar
           </button>
           <button

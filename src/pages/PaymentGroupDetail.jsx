@@ -24,7 +24,7 @@ function LinkedMark({ id }) {
   const l = useContext(LinksCtx)[id]
   if (!l) return null
   return (
-    <span className="link-mark" title={`Conectado con la carpeta de ${displayName(l.payer_name)}`} aria-label="Conectado">
+    <span className="link-mark" title={`Conectado con el grupo de ${displayName(l.payer_name)}`} aria-label="Conectado">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></svg>
     </span>
   )
@@ -690,7 +690,7 @@ function RegisterPaymentForm({ groupId, organizationId, member, onDone, onCancel
               <option value="HNL">L</option>
               <option value="USD">$</option>
             </select>
-            <input id="regAmount" type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} required style={{ flex: 1 }} />
+            <input id="regAmount" type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} required style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }} />
           </div>
         </div>
         {monthly && (

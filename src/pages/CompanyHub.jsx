@@ -131,7 +131,7 @@ export default function CompanyHub() {
       <div className="card" style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: editingEmail ? 10 : 0 }}>
           <IconMail width={18} height={18} style={{ opacity: 0.6, flexShrink: 0 }} />
-          <div style={{ flex: 1 }}>
+          <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
             <div style={{ fontSize: 12, opacity: 0.6 }}>{membership?.organizations?.org_type === 'autonomo' ? 'Correo de contacto de tu cuenta' : 'Correo de contacto de esta empresa'}</div>
             {!editingEmail && (
               <div style={{ fontSize: 14, fontWeight: 600 }}>
@@ -140,7 +140,7 @@ export default function CompanyHub() {
             )}
           </div>
           {canInvite && !editingEmail && (
-            <button type="button" className="btn btn-secondary" style={{ fontSize: 13 }} onClick={() => setEditingEmail(true)}>
+            <button type="button" className="btn btn-secondary" style={{ fontSize: 13, flexShrink: 0 }} onClick={() => setEditingEmail(true)}>
               {membership?.organizations?.contact_email ? 'Cambiar' : 'Asignar'}
             </button>
           )}

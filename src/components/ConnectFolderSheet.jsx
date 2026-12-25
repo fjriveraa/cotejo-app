@@ -123,7 +123,7 @@ export default function ConnectFolderSheet({ token, preview, onClose, onConnecte
 
         <div className="connect-note">
           {n > 0 && <span><strong>{n === 1 ? 'El pago que ya subió entra' : `Los ${n} pagos que ya subió entran`}</strong> a tu grupo, sin repetir los que tú ya registraste.</span>}
-          <span>Solo se comparte esta carpeta, no el resto de las cuentas.</span>
+          <span>Solo se comparte este grupo, no el resto de las cuentas.</span>
         </div>
 
         {error && <p className="error-text" role="alert">{error}</p>}

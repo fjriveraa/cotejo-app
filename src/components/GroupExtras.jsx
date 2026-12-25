@@ -90,7 +90,7 @@ export function MemberEditSheet({ member, contact, link, groupDefault, onClose, 
             <span className="link-box-icon" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></svg>
             </span>
-            <span className="link-box-text"><strong>Conectado con la carpeta de {displayName(link.payer_name)}</strong>Sus pagos te llegan solos a Por confirmar.</span>
+            <span className="link-box-text"><strong>Conectado con el grupo de {displayName(link.payer_name)}</strong>Sus pagos te llegan solos a Por confirmar.</span>
             <button type="button" className="link-btn link-box-off" onClick={disconnect} disabled={busy}>Desconectar</button>
           </div>
         )}

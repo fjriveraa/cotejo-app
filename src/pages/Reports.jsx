@@ -79,11 +79,11 @@ export default function Reports() {
 
           {!allTime && (
             <div style={{ display: 'flex', gap: 12 }}>
-              <div className="field" style={{ flex: 1 }}>
+              <div className="field" style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
                 <label htmlFor="from">Desde</label>
                 <input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} required={!allTime} />
               </div>
-              <div className="field" style={{ flex: 1 }}>
+              <div className="field" style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
                 <label htmlFor="to">Hasta</label>
                 <input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} required={!allTime} />
               </div>

@@ -22,7 +22,7 @@ export default function MovePaymentSheet({ payment, kind, memberships, currentOr
     supabase.from('outgoing_folders').select('id, name, payee_name').eq('organization_id', orgId).eq('archived', false)
       .order('updated_at', { ascending: false }).then(({ data, error: err }) => {
         // Sin conexión no es "no tienes carpetas": se avisa para no crear una repetida.
-        if (err) { setError('No se pudieron cargar tus carpetas. Revisa tu conexión e inténtalo de nuevo.'); return }
+        if (err) { setError('No se pudieron cargar tus grupos. Revisa tu conexión e inténtalo de nuevo.'); return }
         const list = data || []
         setFolders(list)
         const hit = payee ? list.find((f) => sameName(f.payee_name, payee) || sameName(f.name, payee)) : null
@@ -34,7 +34,7 @@ export default function MovePaymentSheet({ payment, kind, memberships, currentOr
   async function submit() {
     setError(null)
     if (!orgId) return
-    if (kind === 'pago' && !folderId && !newName.trim()) { setError('Elige una carpeta o escribe el nombre de una nueva.'); return }
+    if (kind === 'pago' && !folderId && !newName.trim()) { setError('Elige un grupo o escribe el nombre de uno nuevo.'); return }
     setBusy(true)
     try {
       let newPath = null
@@ -84,12 +84,12 @@ export default function MovePaymentSheet({ payment, kind, memberships, currentOr
             )}
             {kind === 'pago' && (
               <div className="field">
-                <label htmlFor="mvFolder">Carpeta de Salidas</label>
+                <label htmlFor="mvFolder">Grupo de Salidas</label>
                 <select id="mvFolder" value={folderId} onChange={(e) => setFolderId(e.target.value)}>
-                  <option value="">+ Carpeta nueva</option>
+                  <option value="">+ Grupo nuevo</option>
                   {folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </select>
-                {!folderId && <input aria-label="Nombre de la carpeta nueva" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="ej. Renta del local" maxLength={120} style={{ marginTop: 8 }} />}
+                {!folderId && <input aria-label="Nombre del grupo nuevo" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="ej. Renta del local" maxLength={120} style={{ marginTop: 8 }} />}
                 <small className="field-hint">Sale de Por confirmar: una salida no necesita confirmarse.</small>
               </div>
             )}

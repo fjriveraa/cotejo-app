@@ -69,7 +69,7 @@ export default function OutgoingPublic() {
     return (
       <div className="login-wrap"><div className="card login-card"><PublicPageHeader />
         <h1>Enlace no disponible</h1>
-        <p>Puede que la carpeta se haya archivado. Pide a quien te lo envió un enlace nuevo.</p>
+        <p>Puede que el grupo se haya archivado. Pide a quien te lo envió un enlace nuevo.</p>
       </div></div>
     )
   }

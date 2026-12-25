@@ -1198,7 +1198,7 @@ function BranchesCard({ orgId, branches, onChanged }) {
             </>
           ) : (
             <>
-              <strong style={{ flex: 1 }}>{b.name}</strong>
+              <strong style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{b.name}</strong>
               <button type="button" className="btn btn-secondary" style={{ fontSize: 12 }} onClick={() => setEditing({ id: b.id, name: b.name })}>Renombrar</button>
               <button type="button" className="btn btn-secondary" style={{ fontSize: 12 }} disabled={busy || branches.length <= 1}
                 onClick={async () => { if (await dialog.confirm({ title: `¿Desactivar la sucursal ${b.name}?`, message: 'Los turnos ya guardados se conservan.', confirmLabel: 'Desactivar', danger: true })) save({ p_branch_id: b.id, p_name: b.name, p_active: false }) }}>
