@@ -7,18 +7,21 @@ import { SkeletonListRow } from '../components/Skeleton'
 import { IconDoc, IconSearch } from '../components/icons'
 
 const PER = 60
-const FILTERS = [
+// Dos filtros que se combinan: hacia dónde fue el dinero y, aparte, su estado.
+const DIRS = [
   { id: 'todo', label: 'Todo', test: () => true },
   { id: 'in', label: 'Entradas', test: (it) => it.dir === 'in' },
   { id: 'out', label: 'Salidas', test: (it) => it.dir === 'out' },
+]
+const STATES = [
   { id: 'pend', label: 'Por confirmar', test: isPending },
   { id: 'alert', label: 'Alertas', test: isAlert },
 ]
 
 const VIEWS = [
-  { id: 'fecha', label: 'Por fecha' },
-  { id: 'banco', label: 'Por banco' },
-  { id: 'grupo', label: 'Por grupo' },
+  { id: 'fecha', label: 'Por fecha', short: 'Fecha' },
+  { id: 'banco', label: 'Por banco', short: 'Banco' },
+  { id: 'grupo', label: 'Por grupo', short: 'Grupo' },
 ]
 const MONTH_FMT = { month: 'long', year: 'numeric', timeZone: 'America/Tegucigalpa' }
 const cap = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t)
@@ -57,7 +60,8 @@ export default function History() {
   const [next, setNext] = useState(null)
   const [loadingMore, setLoadingMore] = useState(false)
   const [failed, setFailed] = useState(false)
-  const [filter, setFilter] = useState('todo')
+  const [dir, setDir] = useState('todo')
+  const [state, setState] = useState(null) // null | pend | alert
   const [q, setQ] = useState('')
   const [view, setView] = useState(() => { try { return localStorage.getItem('cotejo:histView') || 'fecha' } catch { return 'fecha' } })
   function changeView(v) { setView(v); try { localStorage.setItem('cotejo:histView', v) } catch { /* sin storage */ } }
@@ -86,9 +90,17 @@ export default function History() {
 
   const query = q.trim()
   const shown = useMemo(() => {
-    const f = FILTERS.find((x) => x.id === filter)
-    return (items || []).filter((it) => f.test(it) && matches(it, query))
-  }, [items, filter, query])
+    const d = DIRS.find((x) => x.id === dir)
+    const st = STATES.find((x) => x.id === state)
+    return (items || []).filter((it) => d.test(it) && (!st || st.test(it)) && matches(it, query))
+  }, [items, dir, state, query])
+  // Cuántos hay de cada estado dentro de la dirección elegida.
+  const stateCount = useMemo(() => {
+    const d = DIRS.find((x) => x.id === dir)
+    const base = (items || []).filter(d.test)
+    return Object.fromEntries(STATES.map((x) => [x.id, base.filter(x.test).length]))
+  }, [items, dir])
+  const filtered = Boolean(query) || dir !== 'todo' || Boolean(state)
 
   const sections = useMemo(() => sectionsOf(shown, view), [shown, view])
   const thisMonth = hnToday().slice(0, 7)
@@ -112,24 +124,31 @@ export default function History() {
         />
       </label>
 
-      <div className="history-filters" role="tablist" aria-label="Filtrar">
-        {FILTERS.map((f) => (
+      <div className="att-seg att-seg-full history-dir" role="tablist" aria-label="Dirección del dinero">
+        {DIRS.map((d) => (
+          <button key={d.id} type="button" role="tab" aria-selected={dir === d.id} className={dir === d.id ? 'active' : ''} onClick={() => setDir(d.id)}>{d.label}</button>
+        ))}
+      </div>
+
+      <div className="history-states" aria-label="Estado">
+        {STATES.map((x) => (
           <button
-            key={f.id}
+            key={x.id}
             type="button"
-            role="tab"
-            aria-selected={filter === f.id}
-            className={`chip${filter === f.id ? ' active' : ''}`}
-            onClick={() => setFilter(f.id)}
+            aria-pressed={state === x.id}
+            className={`history-state history-state-${x.id}${state === x.id ? ' active' : ''}`}
+            onClick={() => setState(state === x.id ? null : x.id)}
           >
-            {f.label}
+            <span>{x.label}</span>
+            <b className={stateCount[x.id] ? '' : 'is-zero'}>{stateCount[x.id] ?? 0}</b>
           </button>
         ))}
       </div>
 
-      <div className="att-seg att-seg-full history-view" role="tablist" aria-label="Ordenar">
+      <div className="history-groupby" role="tablist" aria-label="Agrupar">
+        <span className="history-groupby-label">Agrupar por</span>
         {VIEWS.map((v) => (
-          <button key={v.id} type="button" role="tab" aria-selected={view === v.id} className={view === v.id ? 'active' : ''} onClick={() => changeView(v.id)}>{v.label}</button>
+          <button key={v.id} type="button" role="tab" aria-selected={view === v.id} className={view === v.id ? 'active' : ''} onClick={() => changeView(v.id)}>{v.short}</button>
         ))}
       </div>
 
@@ -140,9 +159,9 @@ export default function History() {
       ) : shown.length === 0 ? (
         <div className="empty-state-friendly">
           <IconDoc width={34} height={34} />
-          <div className="title">{query || filter !== 'todo' ? 'Nada con ese filtro' : 'Todavía nada por aquí'}</div>
+          <div className="title">{filtered ? 'Nada con ese filtro' : 'Todavía nada por aquí'}</div>
           <div className="subtitle">
-            {query || filter !== 'todo'
+            {filtered
               ? (next ? 'Hay comprobantes más antiguos sin cargar; búscalos abajo.' : 'Prueba con otra palabra o quita el filtro.')
               : 'Cuando registres o recibas un comprobante, va a aparecer aquí.'}
           </div>
