@@ -438,7 +438,7 @@ export default function TopBar() {
       {menuOpen && (
         <>
           <button type="button" className="menu-overlay" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} />
-          <div className="menu-drawer" onClickCapture={closeOnLink}>
+          <div className={`menu-drawer${canSeeQueue ? ' menu-drawer-bar' : ''}`} role="dialog" aria-label="Más opciones" onClickCapture={closeOnLink}>
             <div className="menu-account-card">
               <div style={{ fontWeight: 600, fontSize: 14 }}>{membership?.organizations?.name}</div>
               {/* El correo de contacto de la empresa (informativo, no una

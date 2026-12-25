@@ -2427,3 +2427,31 @@ button.recent-all { background: none; border: 0; font-family: inherit; cursor: p
 /* Filtros: los cinco caben a lo ancho; si la pantalla es más angosta, bajan a otra línea en vez de cortarse. */
 .history-filters { flex-wrap: wrap; overflow: visible; margin: 0 0 14px; padding: 0; }
 .history-filters .chip { flex: 0 0 auto; padding: 6px 10px; }
+
+/* ---------- Menú Más en el celular: fijo a la pantalla (25-dic) ----------
+   Antes colgaba del encabezado y, con la página desplazada, se abría fuera de
+   la vista. Ahora siempre aparece a la vista: sobre la barra de abajo, junto a
+   Más, centrado y con su propio desplazamiento si es largo. */
+@media (max-width: 820px) {
+  .menu-drawer {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 64px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: 520px;
+    margin: 0 auto;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 64px - 96px - env(safe-area-inset-bottom, 0px));
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .menu-drawer.menu-drawer-bar {
+    top: auto;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px - 84px - env(safe-area-inset-bottom, 0px));
+    transform-origin: bottom right;
+    animation: menu-rise .18s ease-out;
+  }
+}
+@keyframes menu-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .menu-drawer.menu-drawer-bar { animation: none; } }
