@@ -2528,3 +2528,10 @@ button.recent-all { background: none; border: 0; font-family: inherit; cursor: p
   .menu-drawer.menu-drawer-bar.is-closing { animation: none !important; }
   .tabbar-mark:active .tabbar-mark-circle { transform: none; }
 }
+
+/* Barra de abajo: sin el recuadro gris que pinta iOS detrás de lo que se
+   toca. La respuesta al toque la dan el círculo de Registrar (se encoge) y
+   las pestañas (se atenúan un instante). */
+.bottom-tabbar, .bottom-tabbar a, .bottom-tabbar button { -webkit-tap-highlight-color: transparent; }
+.bottom-tabbar .tabbar-item { transition: opacity .15s ease; }
+.bottom-tabbar .tabbar-item:active { opacity: .6; }
