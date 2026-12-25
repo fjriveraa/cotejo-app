@@ -7,7 +7,10 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { SkeletonPaymentList } from '../components/Skeleton'
 import { IconUsers } from '../components/icons'
-import { money } from '../lib/settlement'
+import { money, sumByCurrency, sumByCurrencyLabel } from '../lib/settlement'
+import { groupByMonth } from '../lib/outgoing'
+import { hnDateOf, hnToday } from '../lib/dates'
+import { formatWhen } from '../lib/when'
 import { userMessage } from '../lib/friendlyErrors'
 
 // Plantillas: cada tipo de cobro arranca ya armado. En residenciales y torres
@@ -26,6 +29,10 @@ const PERIODS = [
   { id: 'installments', title: 'En cuotas', hint: '1, 2, 3, 4…' }
 ]
 const PERIOD_LABEL = { monthly: 'cada mes', once: 'una sola vez', installments: 'en cuotas' }
+
+const DONE = new Set(['confirmed', 'confirmed_manual'])
+const WAITING = new Set(['pending', 'under_review'])
+const IN_STATUS = { pending: 'Por confirmar', under_review: 'En revisión', not_confirmed: 'No confirmado', not_found: 'No encontrado' }
 
 const GROUP_DRAFT = { tpl: 'residencial', unitCount: '20', showForm: false, name: '', periodType: 'monthly', defaultAmount: '', instCount: 4, firstDue: '', dueDay: '' }
 
@@ -57,6 +64,12 @@ export default function PaymentGroups() {
   const [error, setError] = useState(null)
   const [parentOf, setParentOf] = useState({})
   const [creating, setCreating] = useState(false)
+  // Lo que llegó a cada grupo: para que Entradas muestre lo mismo que Salidas
+  // (total del mes, avance, orden y la vista por mes).
+  const [subs, setSubs] = useState([])
+  const [view, setView] = useState('grupos') // grupos | mes
+  const [sortBy, setSortBy] = useState(() => { try { return localStorage.getItem('cotejo:inSort') || 'reciente' } catch { return 'reciente' } })
+  function changeSort(v) { setSortBy(v); try { localStorage.setItem('cotejo:inSort', v) } catch { /* sin storage */ } }
 
   useEffect(() => {
     if (!membership) return
@@ -78,6 +91,13 @@ export default function PaymentGroups() {
     } catch (e) {
       res = { error: { message: String(e?.message || e) } }
     }
+    try {
+      const sr = await supabase.from('guest_submissions')
+        .select('id, group_id, group_member_id, amount, currency, status, created_at, submitter_name, reference_raw')
+        .eq('organization_id', membership.organization_id).not('group_id', 'is', null)
+        .order('created_at', { ascending: false }).limit(2000)
+      setSubs(sr.data || [])
+    } catch { setSubs([]) }
     try {
       const pr = await supabase.rpc('payment_group_parents', { p_organization_id: membership.organization_id })
       const map = {}
@@ -270,42 +290,107 @@ export default function PaymentGroups() {
           <div className="title">Todavía no tienes grupos</div>
           <div className="subtitle">Por ejemplo, la cuota mensual de tus clientes. Crea el primero con «+ Nuevo grupo».</div>
         </div>
-      ) : (
-        <div className="payment-list">
-          {groups.filter((g) => !parentOf[g.group_id]).map((g) => {
-            const kids = groups.filter((k) => parentOf[k.group_id]?.parent === g.group_id)
-            return (
-              <div key={g.group_id}>
-                <Link to={`/grupos/${g.group_id}`} className="payment-row" style={{ textDecoration: 'none', color: 'inherit' }}>
-                  <div>
-                    <div className="row-title">{g.name}</div>
-                    <div className="meta">
-                      {kids.length > 0
-                        ? `Grupo principal · ${kids.length} ${kids.length === 1 ? 'subgrupo' : 'subgrupos'}`
-                        : `${g.member_count} ${g.member_count === 1 ? 'persona' : 'personas'} en la lista · ${PERIOD_LABEL[g.period_type] || 'una sola vez'}`}
-                      {!g.active && ' · archivado'}
+      ) : (() => {
+        const month = hnToday().slice(0, 7)
+        const bySub = {}
+        subs.forEach((x) => { (bySub[x.group_id] ||= []).push(x) })
+        const statsOf = (ids, g) => {
+          const rows = ids.flatMap((id) => bySub[id] || [])
+          const monthDone = rows.filter((x) => DONE.has(x.status) && hnDateOf(x.created_at).slice(0, 7) === month)
+          const paid = new Set(monthDone.map((x) => x.group_member_id).filter(Boolean)).size
+          const members = ids.reduce((t, id) => t + Number(groups.find((k) => k.group_id === id)?.member_count || 0), 0)
+          return {
+            total: sumByCurrencyLabel(sumByCurrency(monthDone, { fallback: g.currency || 'HNL' })),
+            hasTotal: monthDone.length > 0,
+            paid, members,
+            waiting: rows.filter((x) => WAITING.has(x.status)).length,
+            last: rows[0]?.created_at || g.created_at || '',
+          }
+        }
+        const top = groups.filter((g) => !parentOf[g.group_id])
+        const kidsOf = (g) => groups.filter((k) => parentOf[k.group_id]?.parent === g.group_id)
+        const withStats = top.map((g) => { const kids = kidsOf(g); return { g, kids, st: statsOf([g.group_id, ...kids.map((k) => k.group_id)], g) } })
+        const sorted = [...withStats].sort((x, y) => sortBy === 'nombre' ? x.g.name.localeCompare(y.g.name, 'es', { numeric: true })
+          : sortBy === 'falta' ? (y.st.members - y.st.paid) - (x.st.members - x.st.paid)
+          : String(y.st.last).localeCompare(String(x.st.last)))
+        const card = (g, st, kids, child = false) => {
+          const monthly = g.period_type === 'monthly'
+          const pct = monthly && st.members > 0 ? Math.min(100, Math.round((st.paid / st.members) * 100)) : null
+          const done = monthly && st.members > 0 && st.paid >= st.members
+          const label = child ? (parentOf[g.group_id]?.label || g.name) : g.name
+          return (
+            <Link key={g.group_id} to={`/grupos/${g.group_id}`} className={`out-item${child ? ' in-item-child' : ''}`}>
+              <div className="out-item-top">
+                <span className="out-item-name">{label}</span>
+                <span className={`out-item-head${done ? ' is-done' : ''}`}>{st.hasTotal ? st.total : 'Sin pagos este mes'}</span>
+              </div>
+              <div className="out-item-meta">
+                {[kids.length ? `${kids.length} ${kids.length === 1 ? 'subgrupo' : 'subgrupos'}` : null,
+                  `${st.members} ${st.members === 1 ? 'persona' : 'personas'}`,
+                  child && g.default_expected_amount ? money(g.default_expected_amount, g.currency || 'HNL') : null,
+                  PERIOD_LABEL[g.period_type] ? `Se cobra ${PERIOD_LABEL[g.period_type]}` : null,
+                  !g.active ? 'archivado' : null].filter(Boolean).join(' · ')}
+              </div>
+              {pct !== null && <div className="share-bar"><span style={{ width: `${pct}%` }} /></div>}
+              <div className="out-item-detail">
+                {[monthly && st.members > 0 ? `${st.paid} de ${st.members} pagaron este mes${st.members - st.paid > 0 ? ` · faltan ${st.members - st.paid}` : ''}` : null,
+                  st.waiting ? `${st.waiting} por confirmar` : null].filter(Boolean).join(' · ') || 'Toca para ver quién pagó'}
+              </div>
+            </Link>
+          )
+        }
+        const groupName = Object.fromEntries(groups.map((g) => [g.group_id, parentOf[g.group_id]?.label || g.name]))
+        const monthRows = subs.filter((x) => DONE.has(x.status) || WAITING.has(x.status)).map((x) => ({ ...x, paid_on: hnDateOf(x.created_at) }))
+        return (
+          <>
+            <div className="att-seg att-seg-full out-view" role="tablist">
+              <button type="button" role="tab" aria-selected={view === 'grupos'} className={view === 'grupos' ? 'active' : ''} onClick={() => setView('grupos')}>Grupos</button>
+              <button type="button" role="tab" aria-selected={view === 'mes'} className={view === 'mes' ? 'active' : ''} onClick={() => setView('mes')}>Por mes</button>
+            </div>
+            {view === 'grupos' ? (
+              <>
+                <div className="out-sort">
+                  <label htmlFor="inSort">Ordenar</label>
+                  <select id="inSort" value={sortBy} onChange={(e) => changeSort(e.target.value)}>
+                    <option value="reciente">Actividad reciente</option>
+                    <option value="nombre">Nombre</option>
+                    <option value="falta">Los que más faltan</option>
+                  </select>
+                </div>
+                <div className="out-list">
+                  {sorted.map(({ g, kids, st }) => (
+                    <div key={g.group_id} className="in-item-wrap">
+                      {card(g, st, kids)}
+                      {kids.map((k) => card(k, statsOf([k.group_id], k), [], true))}
                     </div>
-                  </div>
-                </Link>
-                {kids.map((k) => (
-                  <Link key={k.group_id} to={`/grupos/${k.group_id}`} className="payment-row" style={{ textDecoration: 'none', color: 'inherit', marginLeft: 22, marginTop: 6, borderLeft: '3px solid #306950' }}>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: 16 }}>
-                        {parentOf[k.group_id]?.label || k.name}
-                        {k.default_expected_amount ? ` · ${money(k.default_expected_amount, k.currency || g.currency || 'HNL')}` : ''}
-                      </div>
-                      <div className="meta">
-                        {k.member_count} {k.member_count === 1 ? 'persona' : 'personas'} en la lista
-                        {!k.active && ' · archivado'}
-                      </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="out-payments out-bymonth">
+                {monthRows.length === 0 && <p className="field-hint">Todavía no hay comprobantes en tus grupos.</p>}
+                {groupByMonth(monthRows).map((m) => (
+                  <section key={m.key} className="out-month">
+                    <div className="out-month-head">
+                      <span className="out-month-name">{m.label}</span>
+                      <span className="out-month-sum">{sumByCurrencyLabel(sumByCurrency(m.items.filter((x) => DONE.has(x.status))))}</span>
                     </div>
-                  </Link>
+                    {m.items.map((x) => (
+                      <Link key={x.id} to={`/grupos/${x.group_id}`} className="out-pay out-pay-link">
+                        <div className="out-pay-text">
+                          <span className="out-pay-title">{groupName[x.group_id] || 'Grupo'}</span>
+                          <span className="out-pay-meta">{[x.submitter_name, formatWhen(x.created_at), x.reference_raw ? `Ref. ${x.reference_raw}` : null, IN_STATUS[x.status]].filter(Boolean).join(' · ')}</span>
+                        </div>
+                        <span className="out-pay-amt">{money(x.amount, x.currency || 'HNL')}</span>
+                      </Link>
+                    ))}
+                  </section>
                 ))}
               </div>
-            )
-          })}
-        </div>
-      )}
+            )}
+          </>
+        )
+      })()}
     </div>
   )
 }

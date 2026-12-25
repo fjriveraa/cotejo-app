@@ -70,6 +70,8 @@ export default function EmployeeDashboard() {
   const [success, setSuccess] = useState(null)
   const [recentKey, setRecentKey] = useState(0)
   const canChooseDest = ['propietario', 'admin', 'contador'].includes(membership?.role)
+  // Igual que el Historial: quien puede confirmar pagos ve los de toda la cuenta.
+  const seesAll = ['propietario', 'admin', 'contador', 'supervisor', 'auditor'].includes(membership?.role)
   const [dest, setDest] = useStoredState(draftKey && `${draftKey}:dest`, { kind: 'cobro' })
   // Primero: ¿entró o salió dinero? Solo quien puede guardar salidas lo elige;
   // los demás registran entradas.
@@ -846,9 +848,9 @@ export default function EmployeeDashboard() {
       </div>
       )}
 
-      <h3 style={canChooseDest ? { marginBottom: 2 } : undefined}>{canChooseDest ? 'Últimos comprobantes' : 'Tus últimos registros'}</h3>
-      {canChooseDest && <p className="recent-scope">De {membership.organizations?.name || 'esta cuenta'}: los que registra tu equipo y los que llegan por enlace.</p>}
-      <RecentRecords organizationId={membership.organization_id} membershipId={membership.id} refreshKey={recentKey} everyone={canChooseDest} />
+      <h3 style={seesAll ? { marginBottom: 2 } : undefined}>{seesAll ? 'Últimos comprobantes' : 'Tus últimos registros'}</h3>
+      {seesAll && <p className="recent-scope">De {membership.organizations?.name || 'esta cuenta'}: los que registra tu equipo y los que llegan por enlace.</p>}
+      <RecentRecords organizationId={membership.organization_id} membershipId={membership.id} refreshKey={recentKey} everyone={seesAll} />
     </div>
   )
 }

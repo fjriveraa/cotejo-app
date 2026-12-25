@@ -2364,17 +2364,56 @@ button.tabbar-item { background: none; border: 0; font: inherit; cursor: pointer
 .link-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--teal-text); text-decoration: underline; cursor: pointer; }
 .discard-top { width: 100%; min-height: 46px; margin: 2px 0 18px; }
 
-/* Historial (Por confirmar): mismo estilo que "Tus últimos registros" */
-.hist-icon { flex: 0 0 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
-.hist-icon.is-ok { color: var(--teal-text); background: rgba(48, 105, 80, .1); }
-.hist-icon.is-warn { color: var(--amber); background: rgba(196, 140, 40, .14); }
-.hist-icon.is-danger { color: var(--rust-text); background: rgba(166, 58, 54, .12); }
-.hist-badge.is-warn { color: var(--amber); background: rgba(196, 140, 40, .14); }
-.hist-badge.is-danger { color: var(--rust-text); background: rgba(166, 58, 54, .12); }
-.hist-title { font-size: 14.5px; }
 button.recent-all { background: none; border: 0; font-family: inherit; cursor: pointer; min-height: 44px; padding: 8px 16px; }
 .recent-end { align-self: center; margin: 0; font-size: 12px; color: rgba(23, 37, 29, .5); }
 .recent-where { font-size: 12px; font-weight: 600; color: var(--teal-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .recent-where.none { color: rgba(23, 37, 29, .45); font-weight: 500; }
 .recent-scope { margin: 0 0 12px; font-size: 13px; color: rgba(23, 37, 29, .58); }
 @media (prefers-color-scheme: dark) { .recent-where.none, .recent-scope { color: rgba(228, 236, 231, .55); } }
+
+/* Historial completo (/historial) y cabecera de Por confirmar */
+.recent-all-link { display: block; text-align: center; min-height: 44px; line-height: 36px; margin-top: 6px; }
+.recent-alert { font-size: 12px; font-weight: 600; color: var(--rust-text); }
+.recent-status.muted { color: rgba(23, 37, 29, .55); background: rgba(23, 37, 29, .06); }
+.history-title { margin: 0 0 4px; }
+.history-search { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 0 12px; min-height: 44px; margin-bottom: 10px; color: rgba(23, 37, 29, .5); }
+.history-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 15px; color: var(--ink); padding: 10px 0; }
+.history-search:focus-within { border-color: var(--teal-text); }
+.history-filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 16px; padding: 0 16px; }
+.history-filters::-webkit-scrollbar { display: none; }
+.history-filters .chip { min-height: 36px; padding: 6px 10px; font-size: 12.5px; white-space: nowrap; }
+.history-more, .history-end { display: block; margin: 12px auto 0; text-align: center; }
+.queue-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.queue-head h2 { margin: 0; display: inline-flex; align-items: center; gap: 8px; }
+.queue-history-link { font-size: 14px; font-weight: 600; color: var(--teal-text); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; }
+@media (prefers-color-scheme: dark) {
+  .history-search { background: var(--card-dark); color: rgba(228, 236, 231, .55); }
+  .history-search input { color: var(--ink-dark); }
+  .recent-status.muted { color: rgba(228, 236, 231, .6); background: rgba(228, 236, 231, .08); }
+}
+
+/* ---------- Barra del 25-dic: Registrar redondo al centro, sin «Menú» arriba en el teléfono ---------- */
+@media (max-width: 820px) {
+  .menu-toggle-has-more { display: none; }
+}
+.tabbar-fab { text-decoration: none; flex: 0 0 70px; color: var(--teal-text); }
+.tabbar-fab .tabbar-mark-circle { width: 54px; height: 54px; margin-top: -20px; background: #306950; color: #fff; box-shadow: 0 4px 14px rgba(23, 61, 46, 0.32); }
+.tabbar-fab.active .tabbar-mark-circle { background: #24533F; }
+.tabbar-fab > span:last-child { white-space: nowrap; font-size: 10.5px; }
+
+/* ---------- Historial por mes, banco o grupo (25-dic) ---------- */
+.history-view { margin: 10px 0 12px; }
+.history-sections { display: grid; gap: 12px; }
+.history-block { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; }
+.history-block > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; list-style: revert; }
+.history-block-name { font-weight: 700; font-size: 15.5px; }
+.history-block-meta { font-size: 13px; color: color-mix(in srgb, var(--ink) 62%, transparent); }
+.history-day { margin-top: 12px; padding-left: 10px; border-left: 2px solid #E5E0D8; }
+.history-day-head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; margin: 0 2px 6px; }
+.history-day-head span:last-child { font-weight: 500; color: color-mix(in srgb, var(--ink) 58%, transparent); text-align: right; }
+.history-day .recent-card { margin: 0; }
+@media (prefers-color-scheme: dark) { .history-block { background: var(--card-dark); border-color: var(--border-dark); } .history-day { border-left-color: var(--border-dark); } }
+
+/* ---------- Grupos: Entradas con la misma estructura que Salidas (25-dic) ---------- */
+.in-item-wrap { display: flex; flex-direction: column; gap: 6px; }
+.out-item.in-item-child { margin-left: 18px; border-left: 3px solid #306950; padding-top: 11px; padding-bottom: 11px; }

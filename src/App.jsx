@@ -18,6 +18,7 @@ import { supabase } from './lib/supabase'
 const Signup = lazy(() => import('./pages/Signup'))
 const Join = lazy(() => import('./pages/Join'))
 const EmployeeDashboard = lazy(() => import('./pages/EmployeeDashboard'))
+const History = lazy(() => import('./pages/History'))
 const AccountantQueue = lazy(() => import('./pages/AccountantQueue'))
 const InviteTeam = lazy(() => import('./pages/InviteTeam'))
 const Team = lazy(() => import('./pages/Team'))
@@ -334,6 +335,14 @@ export default function App() {
         element={
           <ProtectedLayout>
             <EmployeeDashboard />
+          </ProtectedLayout>
+        }
+      />
+      <Route
+        path="/historial"
+        element={
+          <ProtectedLayout>
+            <History />
           </ProtectedLayout>
         }
       />

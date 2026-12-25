@@ -361,9 +361,12 @@ export default function TopBar() {
         </Link>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <NotificationBell />
+          {/* Quien tiene «Más» en la barra de abajo no necesita este botón en
+              el teléfono (abrían el mismo menú). En computadora no hay barra
+              abajo, así que ahí se queda. */}
           <button
             type="button"
-            className="menu-toggle"
+            className={`menu-toggle${canSeeQueue ? ' menu-toggle-has-more' : ''}`}
             onClick={() => setMenuOpen((v) => !v)}
             aria-expanded={menuOpen}
           >
@@ -408,6 +411,11 @@ export default function TopBar() {
         {canSeeQueue && (
           <NavLink to="/cola" className={({ isActive }) => `nav-pill${isActive || location.pathname === '/comprobantes-invitados' ? ' active' : ''}`}>
             <IconCheckCircle /> Por confirmar <CountBadge count={pendingPayments + pendingGuests} />
+          </NavLink>
+        )}
+        {!isMarcador && (
+          <NavLink to="/historial" className={({ isActive }) => `nav-pill${isActive ? ' active' : ''}`}>
+            <IconDoc /> Historial
           </NavLink>
         )}
         {showGroups && (
@@ -499,6 +507,7 @@ export default function TopBar() {
                 {/* Equipo, cuentas, invitaciones, solicitudes y reportes vivían
                     como links sueltos acá -- ahora son una sola pantalla que
                     junta todo lo que le pertenece a esta empresa. */}
+                {showGroups && <NavLink to="/" end className="menu-link"><IconHome /> Inicio: resumen del día</NavLink>}
                 <NavLink to="/empresa" className="menu-link"><IconBuilding /> {isPersonalOrg ? 'Mi negocio' : 'Mi empresa'}</NavLink>
                 {attOn ? (
                   <NavLink to="/asistencia" className="menu-link"><IconUsers /> Asistencia del personal</NavLink>
@@ -530,6 +539,7 @@ export default function TopBar() {
               <div className="menu-section-title">Cuenta</div>
               {!isMarcador && (
                 <>
+                  <NavLink to="/historial" className="menu-link"><IconDoc /> Historial de comprobantes</NavLink>
                   {attOn && canSeeQueue && <button type="button" className="menu-link" onClick={() => { setMenuOpen(false); setAttendanceOpen(true) }}><IconCheckCircle /> Marcar llegada o salida del turno</button>}
                   {attOn && <NavLink to="/mi-asistencia" className="menu-link"><IconCheckCircle /> Mi asistencia (QR)</NavLink>}
                   {attOn && <NavLink to="/mi-horario" className="menu-link"><IconCheckCircle /> Mi horario</NavLink>}
@@ -576,38 +586,48 @@ export default function TopBar() {
 
       {isMarcador ? marcadorNav : (
       <nav className="bottom-tabbar" onClickCapture={closeOnLink}>
-        {/* Barra = navegar entre secciones (guía de Apple): Inicio, Registrar,
-            Por confirmar, Grupos (entradas y salidas) y Más (el menú, con
-            Asistencia y Ajustes). */}
-        {canSeeQueue && (
-          <NavLink to="/" end className={({ isActive }) => `tabbar-item${isActive ? ' active' : ''}`}>
-            <span className="tabbar-icon-wrap"><IconHome width={21} height={21} /></span>
-            <span>Inicio</span>
-          </NavLink>
-        )}
-        <NavLink to="/registrar" className={({ isActive }) => `tabbar-item${isActive ? ' active' : ''}`}>
-          <span className="tabbar-icon-wrap"><IconDoc width={21} height={21} /></span>
-          <span>Registrar</span>
-        </NavLink>
-        {canSeeQueue && (
-          <NavLink
-            to="/cola"
-            className={({ isActive }) => `tabbar-item${isActive || location.pathname === '/comprobantes-invitados' ? ' active' : ''}`}
-          >
-            <span className="tabbar-icon-wrap">
-              <IconCheckCircle width={21} height={21} />
-              <CountBadge count={pendingPayments + pendingGuests} />
-            </span>
-            <span>Por confirmar</span>
+        {/* Barra (25-dic, la que eligió Fernando): Por confirmar e Historial a
+            la izquierda, Registrar como botón redondo al centro, Grupos y Más a
+            la derecha. Inicio se abre tocando el logo o desde Más; si la cuenta
+            no usa Grupos, Inicio ocupa ese lugar. */}
+        {!canSeeQueue && (
+          <NavLink to="/registrar" className={({ isActive }) => `tabbar-item${isActive ? ' active' : ''}`}>
+            <span className="tabbar-icon-wrap"><IconDoc width={21} height={21} /></span>
+            <span>Registrar</span>
           </NavLink>
         )}
         {canSeeQueue ? (
           <>
-            {showGroups && (
-            <NavLink to="/grupos" className={({ isActive }) => `tabbar-item${!menuOpen && (isActive || location.pathname.startsWith('/pagos/')) ? ' active' : ''}`}>
-              <span className="tabbar-icon-wrap"><IconArrows width={21} height={21} /></span>
-              <span>Grupos</span>
+            <NavLink
+              to="/cola"
+              className={({ isActive }) => `tabbar-item${!menuOpen && (isActive || location.pathname === '/comprobantes-invitados') ? ' active' : ''}`}
+            >
+              <span className="tabbar-icon-wrap">
+                <IconCheckCircle width={21} height={21} />
+                <CountBadge count={pendingPayments + pendingGuests} />
+              </span>
+              <span>Por confirmar</span>
             </NavLink>
+            <NavLink to="/historial" className={({ isActive }) => `tabbar-item${!menuOpen && isActive ? ' active' : ''}`}>
+              <span className="tabbar-icon-wrap"><IconDoc width={21} height={21} /></span>
+              <span>Historial</span>
+            </NavLink>
+            <NavLink to="/registrar" className={({ isActive }) => `tabbar-mark tabbar-fab${!menuOpen && isActive ? ' active' : ''}`} aria-label="Registrar comprobante">
+              <span className="tabbar-mark-circle">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              </span>
+              <span>Registrar</span>
+            </NavLink>
+            {showGroups ? (
+              <NavLink to="/grupos" className={({ isActive }) => `tabbar-item${!menuOpen && (isActive || location.pathname.startsWith('/pagos/')) ? ' active' : ''}`}>
+                <span className="tabbar-icon-wrap"><IconArrows width={21} height={21} /></span>
+                <span>Grupos</span>
+              </NavLink>
+            ) : (
+              <NavLink to="/" end className={({ isActive }) => `tabbar-item${!menuOpen && isActive ? ' active' : ''}`}>
+                <span className="tabbar-icon-wrap"><IconHome width={21} height={21} /></span>
+                <span>Inicio</span>
+              </NavLink>
             )}
             <button type="button" className={`tabbar-item${menuOpen ? ' active' : ''}`} onClick={() => setMenuOpen((v) => !v)} aria-label={menuOpen ? 'Cerrar menú' : 'Más opciones'} aria-expanded={menuOpen}>
               <span className="tabbar-icon-wrap"><IconMore width={21} height={21} /></span>

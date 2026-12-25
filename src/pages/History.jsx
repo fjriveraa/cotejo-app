@@ -1,0 +1,187 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useAuth } from '../hooks/useAuth'
+import { loadFeed, isAlert, isPending, matches, totalsLabel } from '../lib/receiptFeed'
+import { byDay, ReceiptRows } from '../components/ReceiptList'
+import { hnDateOf, hnToday } from '../lib/dates'
+import { SkeletonListRow } from '../components/Skeleton'
+import { IconDoc, IconSearch } from '../components/icons'
+
+const PER = 60
+const FILTERS = [
+  { id: 'todo', label: 'Todo', test: () => true },
+  { id: 'in', label: 'Entradas', test: (it) => it.dir === 'in' },
+  { id: 'out', label: 'Salidas', test: (it) => it.dir === 'out' },
+  { id: 'pend', label: 'Por confirmar', test: isPending },
+  { id: 'alert', label: 'Alertas', test: isAlert },
+]
+
+const VIEWS = [
+  { id: 'fecha', label: 'Por fecha' },
+  { id: 'banco', label: 'Por banco' },
+  { id: 'grupo', label: 'Por grupo' },
+]
+const MONTH_FMT = { month: 'long', year: 'numeric', timeZone: 'America/Tegucigalpa' }
+const cap = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t)
+const countLabel = (n) => `${n} comprobante${n === 1 ? '' : 's'}`
+
+// Arma los bloques del Historial. Por fecha: un bloque por mes (el actual
+// abierto), con sus días adentro. Por banco o por grupo: un bloque por cada
+// banco o grupo (incluido «Sin banco» y «Sin grupo»), con los días adentro.
+function sectionsOf(items, view) {
+  const map = new Map()
+  for (const it of items) {
+    const key = view === 'fecha' ? hnDateOf(it.at).slice(0, 7)
+      : view === 'banco' ? (it.dir === 'out' ? 'Salidas (sin banco)' : it.bank || 'Sin banco')
+      : it.where || 'Sin grupo'
+    if (!map.has(key)) map.set(key, [])
+    map.get(key).push(it)
+  }
+  const list = [...map.entries()].map(([key, rows]) => ({
+    key, rows,
+    label: view === 'fecha' ? cap(new Date(rows[0].at).toLocaleDateString('es-HN', MONTH_FMT)) : key,
+  }))
+  if (view === 'fecha') return list.sort((a, b) => (a.key < b.key ? 1 : -1))
+  // Los que más tienen primero; «Sin …» al final.
+  const last = (k) => /^Sin |^Salidas \(/.test(k)
+  return list.sort((a, b) => (last(a.key) - last(b.key)) || (b.rows.length - a.rows.length) || a.key.localeCompare(b.key, 'es'))
+}
+
+// Historial completo: todos los comprobantes de la cuenta activa, de cualquier
+// fecha, de la misma fuente que "Últimos comprobantes" en Registrar. Dueños,
+// administradores y contadores ven todo; quien solo registra, lo suyo.
+export default function History() {
+  const { membership } = useAuth()
+  // Quien puede confirmar pagos ve todo; quien solo registra, lo suyo.
+  const everyone = ['propietario', 'admin', 'contador', 'supervisor', 'auditor'].includes(membership?.role)
+  const [items, setItems] = useState(null)
+  const [next, setNext] = useState(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [filter, setFilter] = useState('todo')
+  const [q, setQ] = useState('')
+  const [view, setView] = useState(() => { try { return localStorage.getItem('cotejo:histView') || 'fecha' } catch { return 'fecha' } })
+  function changeView(v) { setView(v); try { localStorage.setItem('cotejo:histView', v) } catch { /* sin storage */ } }
+
+  const orgId = membership?.organization_id
+  useEffect(() => {
+    if (!orgId) return
+    let alive = true
+    setItems(null); setNext(null)
+    loadFeed({ organizationId: orgId, membershipId: membership.id, everyone, per: PER, team: true }).then((r) => {
+      if (!alive) return
+      setItems(r.items); setNext(r.next); setFailed(r.failed > 0)
+    })
+    return () => { alive = false }
+  }, [orgId, membership?.id, everyone])
+
+  async function loadOlder() {
+    if (!next || loadingMore) return
+    setLoadingMore(true)
+    const r = await loadFeed({ organizationId: orgId, membershipId: membership.id, everyone, per: PER, before: next, team: true })
+    const seen = new Set(items.map((it) => it.key))
+    setItems([...items, ...r.items.filter((it) => !seen.has(it.key))])
+    setNext(r.next); setFailed(r.failed > 0)
+    setLoadingMore(false)
+  }
+
+  const query = q.trim()
+  const shown = useMemo(() => {
+    const f = FILTERS.find((x) => x.id === filter)
+    return (items || []).filter((it) => f.test(it) && matches(it, query))
+  }, [items, filter, query])
+
+  const sections = useMemo(() => sectionsOf(shown, view), [shown, view])
+  const thisMonth = hnToday().slice(0, 7)
+  const name = membership?.organizations?.name || 'esta cuenta'
+  return (
+    <div className="container history">
+      <h2 className="history-title">Historial</h2>
+      <p className="recent-scope">
+        {everyone ? `Todos los comprobantes de ${name}: los que registra tu equipo, los que llegan por enlace y las salidas.` : `Los comprobantes que registraste en ${name}.`}
+      </p>
+
+      <label className="history-search">
+        <IconSearch width={16} height={16} aria-hidden="true" />
+        <input
+          type="search"
+          inputMode="search"
+          placeholder="Buscar por nombre, monto o referencia"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="Buscar comprobantes"
+        />
+      </label>
+
+      <div className="history-filters" role="tablist" aria-label="Filtrar">
+        {FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            role="tab"
+            aria-selected={filter === f.id}
+            className={`chip${filter === f.id ? ' active' : ''}`}
+            onClick={() => setFilter(f.id)}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="att-seg att-seg-full history-view" role="tablist" aria-label="Ordenar">
+        {VIEWS.map((v) => (
+          <button key={v.id} type="button" role="tab" aria-selected={view === v.id} className={view === v.id ? 'active' : ''} onClick={() => changeView(v.id)}>{v.label}</button>
+        ))}
+      </div>
+
+      {failed && <p className="error-text">Una parte no se pudo cargar. Revisa tu conexión y vuelve a abrir esta pantalla.</p>}
+
+      {items === null ? (
+        <><SkeletonListRow /><SkeletonListRow /><SkeletonListRow /></>
+      ) : shown.length === 0 ? (
+        <div className="empty-state-friendly">
+          <IconDoc width={34} height={34} />
+          <div className="title">{query || filter !== 'todo' ? 'Nada con ese filtro' : 'Todavía nada por aquí'}</div>
+          <div className="subtitle">
+            {query || filter !== 'todo'
+              ? (next ? 'Hay comprobantes más antiguos sin cargar; búscalos abajo.' : 'Prueba con otra palabra o quita el filtro.')
+              : 'Cuando registres o recibas un comprobante, va a aparecer aquí.'}
+          </div>
+        </div>
+      ) : (
+        <div className="history-sections">
+          {sections.map((sec, i) => {
+            const totals = totalsLabel(sec.rows)
+            return (
+              <details key={`${view}-${sec.key}`} className="history-block" open={view === 'fecha' ? sec.key === thisMonth || i === 0 : sections.length <= 3}>
+                <summary>
+                  <span className="history-block-name">{sec.label}</span>
+                  <span className="history-block-meta">{countLabel(sec.rows.length)}{totals ? ` · ${totals}` : ''}</span>
+                </summary>
+                {byDay(sec.rows).map((d) => {
+                  const dt = totalsLabel(d.rows)
+                  return (
+                    <div key={d.label} className="history-day">
+                      <div className="history-day-head">
+                        <span>{d.label}</span>
+                        <span>{d.rows.length}{dt ? ` · ${dt.replace('confirmado: ', '')}` : ''}</span>
+                      </div>
+                      <ReceiptRows rows={d.rows} />
+                    </div>
+                  )
+                })}
+              </details>
+            )
+          })}
+        </div>
+      )}
+
+      {items !== null && (
+        next ? (
+          <button type="button" className="recent-all history-more" disabled={loadingMore} onClick={loadOlder}>
+            {loadingMore ? 'Cargando…' : 'Cargar más antiguos'}
+          </button>
+        ) : items.length > 0 && <p className="recent-end history-end">No hay comprobantes más antiguos</p>
+      )}
+    </div>
+  )
+}
