@@ -67,7 +67,9 @@ export default function PaymentGroups() {
   // Lo que llegó a cada grupo: para que Entradas muestre lo mismo que Salidas
   // (total del mes, avance, orden y la vista por mes).
   const [subs, setSubs] = useState([])
-  const [view, setView] = useState('grupos') // grupos | mes
+  // grupos | mes; se recuerda en la sesión para que al volver de un grupo siga igual.
+  const [view, setViewState] = useState(() => { try { return sessionStorage.getItem('cotejo:inView') || 'grupos' } catch { return 'grupos' } })
+  const setView = (v) => { setViewState(v); try { sessionStorage.setItem('cotejo:inView', v) } catch { /* sin storage */ } }
   const [sortBy, setSortBy] = useState(() => { try { return localStorage.getItem('cotejo:inSort') || 'reciente' } catch { return 'reciente' } })
   function changeSort(v) { setSortBy(v); try { localStorage.setItem('cotejo:inSort', v) } catch { /* sin storage */ } }
 

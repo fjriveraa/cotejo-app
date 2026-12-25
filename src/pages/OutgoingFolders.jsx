@@ -25,7 +25,9 @@ export default function OutgoingFolders() {
   const [form, setForm, clearDraft] = useDraft('new-folder', FOLDER_DRAFT)
   const showForm = form.open
   const setShowForm = (v) => setForm((f) => ({ ...f, open: v }))
-  const [view, setView] = useState('carpetas') // carpetas | mes
+  // carpetas | mes; se recuerda en la sesión para que al volver de una carpeta siga igual.
+  const [view, setViewState] = useState(() => { try { return sessionStorage.getItem('cotejo:outView') || 'carpetas' } catch { return 'carpetas' } })
+  const setView = (v) => { setViewState(v); try { sessionStorage.setItem('cotejo:outView', v) } catch { /* sin storage */ } }
   const [cat, setCat] = useState('todas')
   const [sortBy, setSortBy] = useState(() => { try { return localStorage.getItem('cotejo:outSort') || 'reciente' } catch { return 'reciente' } })
   function changeSort(v) { setSortBy(v); try { localStorage.setItem('cotejo:outSort', v) } catch { /* sin storage */ } }

@@ -329,7 +329,7 @@ export default function TopBar() {
   // Barra inferior de la Sucursal: Registrar y Reloj, pegados y al centro, en todas las pantallas.
   const marcadorNav = (
     <nav className="bottom-tabbar" style={{ justifyContent: 'center', gap: 6 }}>
-      <NavLink to="/registrar" className={({ isActive }) => `tabbar-item tabbar-item-primary${isActive ? ' active' : ''}`} style={{ flex: '0 0 72px' }}>
+      <NavLink to="/registrar" className={({ isActive }) => `tabbar-item tabbar-item-primary${isActive || location.pathname === '/historial' ? ' active' : ''}`} style={{ flex: '0 0 72px' }}>
         <IconDoc width={21} height={21} />
         <span>Registrar</span>
       </NavLink>
@@ -591,7 +591,7 @@ export default function TopBar() {
             la derecha. Inicio se abre tocando el logo o desde Más; si la cuenta
             no usa Grupos, Inicio ocupa ese lugar. */}
         {!canSeeQueue && (
-          <NavLink to="/registrar" className={({ isActive }) => `tabbar-item${isActive ? ' active' : ''}`}>
+          <NavLink to="/registrar" className={({ isActive }) => `tabbar-item${isActive || location.pathname === '/historial' ? ' active' : ''}`}>
             <span className="tabbar-icon-wrap"><IconDoc width={21} height={21} /></span>
             <span>Registrar</span>
           </NavLink>
